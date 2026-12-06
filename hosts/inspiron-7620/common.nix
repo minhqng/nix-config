@@ -11,11 +11,15 @@
     ../../modules/nixos/tools.nix
     ../../modules/nixos/fonts.nix
     ../../modules/nixos/keyring.nix
+    ../../modules/nixos/input-method.nix
     ../../modules/nixos/home-manager.nix
     ../../modules/nixos/hardware
   ];
 
   home-manager.users.minhqng = import ../../home/minhqng;
+
+  # Enable the Fcitx5-Lotus uinput helper instance for minhqng.
+  systemd.targets.multi-user.wants = [ "fcitx5-lotus-server@minhqng.service" ];
 
   networking = {
     hostName = "inspiron-7620";
