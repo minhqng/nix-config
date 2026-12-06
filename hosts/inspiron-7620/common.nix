@@ -1,0 +1,70 @@
+{ ... }:
+
+{
+  imports = [
+    ./hardware-configuration.nix
+
+    ../../modules/nixos/boot.nix
+    ../../modules/nixos/storage.nix
+    ../../modules/nixos/memory.nix
+    ../../modules/nixos/nix.nix
+    ../../modules/nixos/tools.nix
+    ../../modules/nixos/hardware
+  ];
+
+  networking = {
+    hostName = "inspiron-7620";
+    networkmanager.enable = true;
+  };
+
+  time.timeZone = "Asia/Ho_Chi_Minh";
+
+  i18n = {
+    defaultLocale = "en_US.UTF-8";
+
+    extraLocaleSettings = {
+      LC_ADDRESS = "vi_VN";
+      LC_IDENTIFICATION = "vi_VN";
+      LC_MEASUREMENT = "vi_VN";
+      LC_MONETARY = "vi_VN";
+      LC_NAME = "vi_VN";
+      LC_NUMERIC = "vi_VN";
+      LC_PAPER = "vi_VN";
+      LC_TELEPHONE = "vi_VN";
+      LC_TIME = "vi_VN";
+    };
+  };
+
+  services.xserver.xkb = {
+    layout = "us";
+    variant = "";
+  };
+
+  services.printing.enable = true;
+
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  users.users.minhqng = {
+    isNormalUser = true;
+    description = "Minh Quang Nguyen";
+
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+    ];
+  };
+
+  programs.firefox.enable = true;
+
+  nixpkgs.config.allowUnfree = true;
+
+  system.stateVersion = "26.11";
+}
