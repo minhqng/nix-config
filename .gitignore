@@ -1,0 +1,26 @@
+# Nix build outputs
+/result
+/result-*
+
+# Development environments
+.direnv/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.agekey
+
+secrets/private/
+.local/
+backups/
+hardware-audit-private/
+
+# Local editor files
+.vscode/
+.idea/
+*.swp
+*~
