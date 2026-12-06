@@ -9,8 +9,12 @@
     ../../modules/nixos/memory.nix
     ../../modules/nixos/nix.nix
     ../../modules/nixos/tools.nix
+    ../../modules/nixos/fonts.nix
+    ../../modules/nixos/home-manager.nix
     ../../modules/nixos/hardware
   ];
+
+  home-manager.users.minhqng = import ../../home/minhqng;
 
   networking = {
     hostName = "inspiron-7620";
