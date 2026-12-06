@@ -10,6 +10,7 @@
     ../../modules/nixos/nix.nix
     ../../modules/nixos/tools.nix
     ../../modules/nixos/fonts.nix
+    ../../modules/nixos/keyring.nix
     ../../modules/nixos/home-manager.nix
     ../../modules/nixos/hardware
   ];
