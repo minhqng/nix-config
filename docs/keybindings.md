@@ -1,6 +1,6 @@
 # NUN Keymap & Gesture Reference (`umbriel`)
 
-Authoritative reference derived directly from [`modules/home/desktop/nun/umbriel.nix`](../modules/home/desktop/nun/umbriel.nix) (`Mod = Super` on DRM sessions). Total configured keybinds: `120` (`0` validation diagnostics via `umbriel config validate`).
+Authoritative reference derived directly from [`modules/home/desktop/nun/umbriel.nix`](../modules/home/desktop/nun/umbriel.nix) (`Mod = Super` on DRM sessions). Total configured keybinds: `122` (`0` validation diagnostics via `umbriel config validate`).
 
 ---
 
