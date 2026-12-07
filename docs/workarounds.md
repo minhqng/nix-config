@@ -58,3 +58,15 @@ Every non-obvious workaround below records scope, validation, and explicit remov
 - **Scope**: NUN desktop profile only.
 - **Validation**: Verified cycle-free unit resolution via `systemd-analyze --user verify` against built NUN user units, guarded at evaluation time in [`tests/evaluation.nix`](../tests/evaluation.nix), and confirmed active (`noctalia.service`, `umbriel.service`, `umbriel-session.target`, zero failed units) on booted Gen 9 NUN.
 - **Removal condition**: Remove once upstream `noctalia/nix/nixos-module.nix` orders `After=umbriel.service` (instead of `umbriel-session.target`) or upstream `umbriel-session.target` sets `DefaultDependencies=no` (while preserving startup before `graphical-session.target`).
+
+## 7. Noctalia Mutable State Precedence (`~/.local/state/noctalia/settings.toml`)
+
+- **Problem**: Noctalia v5 merges configuration in precedence order `defaults -> /etc/xdg/noctalia -> ~/.config/noctalia/*.toml -> ~/.local/state/noctalia/settings.toml`. In the live Revision 3.0 user state, `settings.toml` (`config_version = 20`) contains `[lockscreen_widgets] enabled = false`, which overrides the declarative `[lockscreen_widgets]` clock + login-box design in `modules/home/desktop/nun/noctalia.nix`.
+- **Implementation & Safe boundary**: Declarative config stays cleanly in `~/.config/noctalia/config.toml` without destructive automated mutation of `~/.local/state/noctalia/` during implementation. During handover activation, the owner removes only the stale `[lockscreen_widgets]` section from a timestamped backup of `settings.toml`.
+- **Removal condition**: Stays resolved once the stale override is removed (or if upstream Noctalia separates lockscreen-widget overrides into opt-in keys).
+
+## 8. `noctalia-greeter 1.7.1` Single-Panel vs Multi-Monitor Policy & Keymap Collisions
+
+- **Greeter multi-monitor limit**: Verified in pinned `noctalia-greeter` `1.7.1` documentation (`displays.md`): the greeter either renders the login interface on all enabled connectors (`[output].name` unset, synced scales `eDP-1:1.5; HDMI-A-1:1` and refresh rates `eDP-1:60; HDMI-A-1:100`) or disables unselected connectors at KMS level. Placing the login card on one monitor with a wallpaper-only second monitor is not supported natively without upstream support.
+- **Keymap collision resolution**: Remapped screen lock from `Mod+Alt+L` to `Mod+Ctrl+Escape` (paired alongside `Mod+Escape` Session menu) so `Mod+Alt+H/L` owns monitor focus unambiguously; assigned `Mod+Period` cleanly to Noctalia launcher `/emo` picker and relocated consume/expel to `Mod+BracketLeft` / `Mod+BracketRight`.
+- **Removal condition**: Re-evaluate greeter secondary-display wallpaper mode if upstream `noctalia-greeter` adds a passive secondary-output option.

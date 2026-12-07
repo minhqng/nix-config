@@ -28,18 +28,23 @@ nix-config/
 │   ├── common.nix             # Shared identity, locale, packages, unfree policy, invariants
 │   ├── default.nix            # Production composition (NUN parent + non-inherited GNOME specialisation)
 │   └── hardware-configuration.nix
+├── assets/
+│   ├── theme/                 # Authoritative Mineral Jade, Glacier, AurumSlate tokens
+│   └── wallpapers/            # Aspect-matched lossless WebP wallpapers (eDP-1 & HDMI-A-1)
 ├── profiles/
-│   ├── desktop-nun.nix        # NUN stack, greetd/noctalia-greeter, Wayland Fcitx5, shared NUN utilities
+│   ├── desktop-nun.nix        # NUN stack, Mineral Jade noctalia-greeter, Wayland Fcitx5, NUN utilities
 │   └── desktop-gnome.nix      # Curated GNOME stack, GDM, service exclusions, uinput Lotus helper
 ├── modules/
-│   ├── nixos/                 # System subsystems (boot, lanzaboote readiness, storage, nix, containers, virt, backup, etc.)
-│   └── home/                  # User configs (bash, starship, ghostty, git/delta/gh, apps, dev toolchains, vscode, desktop/)
+│   ├── nixos/                 # System subsystems (boot/kernel policy, lanzaboote, storage, containers, virt, backup)
+│   └── home/                  # User configs (bash, starship, ghostty, git/delta/gh, apps, dev toolchains, vscode, desktop/nun/*)
 ├── home/minhqng/default.nix   # Shared user Home Manager entry point
 ├── tests/
-│   ├── evaluation.nix         # Pure-Nix architectural and isolation assertion checks
+│   ├── evaluation.nix         # Pure-Nix architectural, design-invariant, and isolation assertions
 │   └── acceptance.md          # Bare-metal runtime acceptance checklist
 ├── docs/
 │   ├── architecture.md        # System design, isolation boundaries, and trade-offs
+│   ├── desktop-design.md      # Mineral Jade design system, contrast matrix, bar & wallpaper spec
+│   ├── keybindings.md         # Collision-audited Umbriel keymap and touchpad gesture reference
 │   ├── software-manifest.md   # Complete evaluated package and integration inventory
 │   ├── state-inventory.md     # Machine hardware, partitions, closures, and persistent state baseline
 │   ├── workarounds.md         # Scoped compatibility decisions and removal conditions
@@ -63,6 +68,8 @@ nix build .#nixosConfigurations.inspiron-7620.config.system.build.toplevel --no-
 ## Operational Documentation
 
 - Architecture: [`docs/architecture.md`](docs/architecture.md)
+- Desktop design system: [`docs/desktop-design.md`](docs/desktop-design.md)
+- Keymap & gestures: [`docs/keybindings.md`](docs/keybindings.md)
 - Software manifest: [`docs/software-manifest.md`](docs/software-manifest.md)
 - Machine and state inventory: [`docs/state-inventory.md`](docs/state-inventory.md)
 - Workarounds: [`docs/workarounds.md`](docs/workarounds.md)

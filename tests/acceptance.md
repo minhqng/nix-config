@@ -94,5 +94,33 @@ Status values: `PASS` (verified empirically), `FAIL`, `PENDING` (awaiting approv
 | Boot time (`systemd-analyze`) | `17.618s` total (`3.989s` userspace) | `17.768s` total (`3.415s` userspace) | `firmware` (`6.08s`/`7.66s`) + `loader` (`3.11s`/`2.99s`) + `kernel` + `initrd` + `userspace` |
 | Memory (`free -h`, active desktop) | `5.4Gi` used / `33Gi` avail (`38Gi` total) | `5.7Gi` used / `33Gi` avail (`38Gi` total) | Interactive session snapshots (`ghostty` + terminal/agent workload) |
 | ZRAM (`zramctl`) | `19.4G` `zstd` (`4K` data / `0B` swap) | `19.4G` `zstd` (`4K` data / `20K` total / `0B` swap) | Zero swap pressure on both desktops |
-| Intel GPU telemetry (`intel_gpu_top`) | Active (`48%`–`55%` RC6, `0.28W`–`0.34W` GPU) | Active (`29%`–`64%` RC6, `0.26W`–`0.62W` GPU) | `i915` Iris Xe (`8086:46a6`) |
+| GPU telemetry (`intel_gpu_top`) | Active (`48%`–`55%` RC6, `0.28W`–`0.34W` GPU) | Active (`29%`–`64%` RC6, `0.26W`–`0.62W` GPU) | `i915` Iris Xe (`8086:46a6`) |
 | Suspend/resume, 20m battery drain, responsiveness | `User-confirmed PASS` | `User-confirmed PASS` | Confirmed by user prior to §3 finalization |
+
+---
+
+## 7. Revision 3.1 Candidate Validation (Mineral Jade & Kernel `7.3.7`)
+
+### Automated Pre-Activation Verification (`feature/signature-desktop`)
+
+| Check | Status | Evidence / Target |
+|---|---|---|
+| Contrast math verification (`MineralJade`, `Glacier`, `AurumSlate` dark/light) | `PASS` | Every normal text & accent pair >= `4.5:1` (`15.08:1` primary text dark, `14.92:1` light) & UI/focus pairs >= `3.0:1` |
+| Static assets (`assets/wallpapers/{edp-1,hdmi-a-1}/{01-mineral,02-stillwater,03-monolith}.webp`) | `PASS` | Native `3072x1920` & `3440x1440` lossless WebP; dark top scrim (`top48_max_rgb <= 47`) |
+| Formatter & diff hygiene (`nix fmt -- --fail-on-change`, `git diff --check`) | `PASS` | Clean across all tracked Nix files and working tree |
+| Static & secret checks (`statix`, `deadnix`, `actionlint`, `gitleaks dir/git`) | `PASS` | Clean across flake tree and 23 Git commits |
+| Offline config validators (`umbriel config validate --json`, `noctalia config validate`, `luciole config validate`) | `PASS` | `umbriel`: `valid: true`, `0` diagnostics (`113` keybinds); `noctalia`: `✓ Config is valid` with custom palettes; `luciole`: `Configuration is valid` |
+| Flake & evaluation assertions (`nix flake check --no-update-lock-file`) | `PASS` | `169` pure evaluation assertions passed (`NUN`, `GNOME`, `specialisation.gnome`, `lanzabooteEval`, Mineral Jade tokens, greeter config, zero ordering cycle) |
+| Candidate A builds (`6.18.66` design-only) | `PASS` | `result-production` `22.0 GiB` (`+13.7 MiB` over Rev 3.0 Gen 10); zero GNOME leakage |
+| Candidate B builds (`linuxPackages_latest` -> `7.3.7`) | `PASS` | Fetched `linux-7.3.7`, `linux-7.3.7-modules`, `turbostat-7.3.7` from `cache.nixos.org` (`0` local compiles); `result-nun` (`21.3 GiB`), `result-gnome` (`21.8 GiB`), `result-production` (`22.0 GiB`, `+7.2 MiB` over Candidate A) built cleanly; both NUN & GNOME resolve `kernel -> linux-7.3.7/bzImage` |
+
+### Post-Activation Interactive Checks (`PENDING` User-Authorized `nixos-rebuild boot`)
+
+| Check | Status | Procedure |
+|---|---|---|
+| Clean `noctalia-greeter` Mineral Jade login screen on `eDP-1` & `HDMI-A-1` | `PENDING` | Confirm pre-selected `minhqng` + `Umbriel`, hidden brand/scheme switcher, `Inter` 84px clock, Mineral Jade palette, `1.5x` / `1.0x @ 100 Hz` scaling |
+| Floating-capsule transparent bar visual geometry (`32 px` capsules, `dock = false`) | `PENDING` | Confirm clean `eDP-1` & `HDMI-A-1` pill lanes, centered `RAM · Clock · Weather`, click-through empty gap, launcher Nix icon, privacy/tray/connectivity pills |
+| `MineralJade` light/dark toggle & Luciole live `colors.toml` theme sync | `PENDING` | Toggle `noctalia msg theme-mode-toggle`, inspect Luciole & `noctalia` legibility and switch back to `dark` |
+| Umbriel `HDMI-A-1` `3440x1440@99.982` + scrolling extent presets + `Mod+Grave` Ghostty scratchpad | `PENDING` | Verify `umbriel outputs` shows `99.982 Hz`, test `Mod+R` (`1/3`, `1/2`, `2/3`), `Mod+Grave`, `Mod+Period` emoji, `Mod+Slash` cheatsheet, `Print`/`Shift+Print`/`Alt+Print` |
+| Stale lockscreen override cleanup & lockscreen clock + login box verification | `PENDING` | After user backs up `~/.local/state/noctalia` and clears stale `[lockscreen_widgets]`, lock via `Mod+Ctrl+Escape` and confirm Mineral Jade lockscreen layout |
+| Rolling Linux `7.3.7` runtime hardware & GNOME specialisation validation | `PENDING` | Verify `uname -r` (`7.3.7`), `xe` graphics + VA-API/Vulkan, AX211 Wi-Fi/BT, SOF audio, KVM, suspend/resume, and booted `specialisation.gnome` isolation |

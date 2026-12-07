@@ -24,11 +24,12 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 
 ## 2. Desktop-Specific Components
 
-### NUN (`profiles/desktop-nun.nix` & `modules/home/desktop/nun.nix`)
+### NUN (`profiles/desktop-nun.nix`, `modules/home/desktop/nun/*`, `assets/*`)
 - `umbriel` `0.1.0` (`d8be2f4`) + `xdg-desktop-portal-umbriel` `0.1.0` + `xdg-desktop-portal-gtk` `1.15.3`
-- `noctalia` `v5.6.0` (`6025fe6`)
+- `noctalia` `v5.6.0` (`6025fe6`) + custom Mineral Jade / Glacier / AurumSlate palettes & static wallpapers
 - `luciole` `1.0.0` (`568413e`)
-- `noctalia-greeter` `1.7.1` + `greetd`
+- `noctalia-greeter` `1.7.1` + `greetd` + `adwaita-icon-theme` cursor theme
+- `nixos-icons` monochrome NixOS SVG launcher emblem (`nix-snowflake-white.svg`)
 - `gvfs` + `udisks2`
 
 ### GNOME (`profiles/desktop-gnome.nix`)
@@ -44,7 +45,7 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 
 ## 4. Infrastructure, Virtualization, Input Method, and Backup
 
-- **Kernel & Hardware**: Linux `6.18.66`, `i915`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
+- **Kernel & Hardware**: Linux `7.3.7` (`pkgs.linuxPackages_latest`; runtime Gen 10 baseline is `6.18.66` with `xe` GPU driver active), `i915`/`xe`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
 - **Security & Secret Service**: `gnome-keyring` `50.0`, `libsecret`, `gnupg` `2.4.9`, `openssh` client (`sshd` disabled), `sbctl` `0.18` (+ `lanzaboote` v1.2.0 inactive).
 - **Input Method**: `fcitx5` `5.1.23`, `fcitx5-lotus` `6.1.1`.
 - **Printing & Scanning**: `cups` `2.4.20`, `cups-filters` `2.0.1`, `cups-browsed` `2.1.1`, `avahi` `0.8`, `sane-airscan` `0.99.38`.
@@ -61,7 +62,7 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 - **Process/perf**: `btop` `1.4.8`, `htop` `3.5.3`, `iotop` `0.6`, `sysstat` `12.8.1`, `lsof` `4.99.7`, `smem` `1.5`, `perf` `7.3.7`, `stress-ng` `0.22.02`, `psmisc` `23.7`.
 - **Networking (`modules/nixos/networking.nix`)**: `dig` (`bind` `9.20.31`), `mtr` `0.96` (setcap wrapper), `traceroute` `2.1.6`, `tcpdump` `4.99.7`, `nmap` `7.991`, `netcat-openbsd` `1.238-1`, `socat` `1.8.1.3`, `iperf3` `3.21`, `ethtool` `7.2`, `iw` `6.17`, `whois` `5.6.6`, `ldns` `1.9.2`.
 - **Storage & archives**: `btrfs-progs` `7.3`, `parted` `3.8`, `gptfdisk` `1.0.10`, `e2fsprogs` `1.47.4`, `dosfstools` `4.2`, `exfatprogs` `1.4.5`, `ntfs3g` `2026.9.28`, `xfsprogs` `7.2.1`, `lvm2` `2.03.41`, `cryptsetup` `2.8.8`, `smartmontools` `7.5`, `nvme-cli` `2.16`, `efibootmgr` `18`, `ncdu` `2.13.0`, `testdisk` `7.2`, `zip` `3.0`, `unzip` `6.0`, `_7zz` `26.06`, `lz4` `1.10.0`, `libarchive` `3.8.10`.
-- **Hardware diagnostics**: `pciutils` `3.15.0`, `usbutils` `019`, `dmidecode` `3.7`, `hwinfo` `26.0`, `lm_sensors`, `mesa-demos` `9.0.0`, `vulkan-tools` `1.4.363.0`, `libva-utils` `2.24.0`, `intel-gpu-tools` `2.6`, `drm_info` `2.10.0`, `nvtop` `3.4.0`, `powertop` `2.16.1`, `turbostat` `6.18.66`, `alsa-utils` `1.2.16`, `v4l-utils` `1.32.0`, `brightnessctl` `0.5.1`, `libinput` `1.31.3`, `fwupd`.
+- **Hardware diagnostics**: `pciutils` `3.15.0`, `usbutils` `019`, `dmidecode` `3.7`, `hwinfo` `26.0`, `lm_sensors`, `mesa-demos` `9.0.0`, `vulkan-tools` `1.4.363.0`, `libva-utils` `2.24.0`, `intel-gpu-tools` `2.6`, `drm_info` `2.10.0`, `nvtop` `3.4.0`, `powertop` `2.16.1`, `turbostat` `7.3.7` (tracks `boot.kernelPackages`), `alsa-utils` `1.2.16`, `v4l-utils` `1.32.0`, `brightnessctl` `0.5.1`, `libinput` `1.31.3`, `fwupd`.
 - **Nix inspection & ELF tools**: `nix-tree` `0.8.0`, `nix-output-monitor` `2.2.0`, `nvd` `0.2.4`, `patchelf` `0.15.2`, `binutils` `2.46`, `pax-utils` `1.3.11`.
 
 ## 6. User Shell, Toolchains, IDE, and Repository DevShell
