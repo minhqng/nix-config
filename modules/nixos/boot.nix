@@ -1,9 +1,10 @@
-{ ... }:
+{ lib, ... }:
 
 {
   boot.loader = {
     systemd-boot = {
-      enable = true;
+      # Keep systemd-boot as default until Lanzaboote Secure Boot activation is explicitly approved.
+      enable = lib.mkDefault true;
       configurationLimit = 10;
     };
 

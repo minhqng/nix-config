@@ -4,7 +4,6 @@
   fonts = {
     packages = with pkgs; [
       inter
-
       nerd-fonts.jetbrains-mono
 
       noto-fonts
@@ -13,6 +12,9 @@
       noto-fonts-color-emoji
 
       liberation_ttf
+      carlito
+      caladea
+      stix-two
     ];
 
     fontconfig = {
