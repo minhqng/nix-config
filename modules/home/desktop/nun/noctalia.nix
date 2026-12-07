@@ -93,9 +93,9 @@ in
           launcher_position = "center";
           clipboard_placement = "floating";
           clipboard_position = "center";
-          control_center_placement = "attached";
+          control_center_placement = "floating";
           control_center_position = "auto";
-          wallpaper_placement = "attached";
+          wallpaper_placement = "floating";
           wallpaper_position = "auto";
           session_placement = "floating";
           session_position = "center";

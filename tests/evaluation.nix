@@ -120,6 +120,8 @@ let
         hm.programs.noctalia.settings.bar.default.background_opacity == 0.0
         && hm.programs.noctalia.settings.bar.default.thickness == 34
         && hm.programs.noctalia.settings.bar.default.capsule
+        && hm.programs.noctalia.settings.shell.panel.control_center_placement == "floating"
+        && hm.programs.noctalia.settings.shell.panel.wallpaper_placement == "floating"
         && hm.programs.noctalia.settings.widget.control-center.glyph == "adjustments-horizontal"
         && !hm.programs.noctalia.settings.location.auto_locate
         && !hm.programs.noctalia.settings.dock.enabled
