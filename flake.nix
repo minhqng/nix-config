@@ -94,6 +94,18 @@
               touch $out
             '';
 
+        umbriel-config =
+          pkgs.runCommand "umbriel-config-validate"
+            {
+              nativeBuildInputs = [ inputs.umbriel.packages.${system}.default ];
+            }
+            ''
+              umbriel config validate -c ${
+                self.nixosConfigurations.inspiron-7620-nun.config.home-manager.users.minhqng.xdg.configFile."umbriel/config.toml".source
+              }
+              touch $out
+            '';
+
         evaluation = import ./tests/evaluation.nix {
           inherit inputs pkgs self;
           inherit (nixpkgs) lib;

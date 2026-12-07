@@ -7,6 +7,8 @@
 
 let
   luciolePkg = inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  mineralJade = import ../assets/theme/mineral-jade.nix;
+  wallpapersDir = ../assets/wallpapers;
 in
 {
   imports = [
@@ -48,7 +50,79 @@ in
 
       noctalia-greeter = {
         enable = true;
-        settings.keyboard.layout = "us";
+
+        cursorTheme = {
+          package = pkgs.adwaita-icon-theme;
+          name = "Adwaita";
+        };
+
+        settings = {
+          session.default = "Umbriel";
+          user.default = "minhqng";
+
+          appearance = {
+            scheme = "Synced";
+            password_style = "default";
+            hide_logo = true;
+            power_buttons_position = "bottom-right";
+            scheme_selector_position = "hidden";
+            theme_mode = "dark";
+            corner_radius_scale = 1.6;
+            font_family = "Inter";
+            palette = mineralJade.greeterPalette;
+
+            wallpaper = {
+              path = "${wallpapersDir}/edp-1/01-mineral.webp";
+              fill_mode = "crop";
+              blur = 0.25;
+              tint = 0.25;
+            };
+
+            wallpapers = {
+              eDP-1 = {
+                path = "${wallpapersDir}/edp-1/01-mineral.webp";
+                fill_mode = "crop";
+              };
+
+              HDMI-A-1 = {
+                path = "${wallpapersDir}/hdmi-a-1/01-mineral.webp";
+                fill_mode = "crop";
+              };
+            };
+          };
+
+          clock = {
+            enabled = true;
+            position = "above-panel";
+            time_format = "{:%H:%M}";
+            date_format = "%A, %d %b";
+            time_font_size = 84;
+            date_font_size = 15;
+          };
+
+          output = {
+            use_synced_settings = false;
+            layout = "eDP-1:0,0; HDMI-A-1:2048,0";
+            scales = "eDP-1:1.5; HDMI-A-1:1";
+            refresh_rate = "eDP-1:60; HDMI-A-1:100";
+            transforms = "eDP-1:normal; HDMI-A-1:normal";
+          };
+
+          idle.timeout = 300;
+
+          pointer.accel_profile = "flat";
+
+          keyboard = {
+            layout = "us";
+            variant = "";
+            numlock = true;
+          };
+
+          auth = {
+            allow_empty_password = false;
+            request_timeout = 60;
+          };
+        };
       };
     };
   };

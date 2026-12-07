@@ -106,8 +106,33 @@ let
       (assertCheck "${prefix}: hm noctalia enabled without hm systemd" (
         hm.programs.noctalia.enable && !hm.programs.noctalia.systemd.enable
       ))
-      (assertCheck "${prefix}: hm umbriel & luciole enabled" (
-        hm.programs.umbriel.enable && hm.programs.luciole.enable
+      (assertCheck "${prefix}: hm noctalia Mineral Jade signature theme" (
+        hm.programs.noctalia.settings.theme.source == "custom"
+        && hm.programs.noctalia.settings.theme.custom_palette == "MineralJade"
+        && hm.programs.noctalia.customPalettes ? MineralJade
+        && hm.programs.noctalia.customPalettes ? Glacier
+        && hm.programs.noctalia.customPalettes ? AurumSlate
+      ))
+      (assertCheck "${prefix}: hm noctalia floating capsule bar without dock" (
+        hm.programs.noctalia.settings.bar.default.background_opacity == 0.0
+        && hm.programs.noctalia.settings.bar.default.capsule
+        && !hm.programs.noctalia.settings.dock.enabled
+      ))
+      (assertCheck "${prefix}: hm umbriel & luciole enabled with Mineral Jade defaults" (
+        hm.programs.umbriel.enable
+        && hm.programs.luciole.enable
+        && hm.programs.luciole.settings.browser.color_scheme == "auto"
+        && (
+          hm.programs.umbriel.settings.output."ASUSTek COMPUTER INC VG34VQL3A S6LMDW009353".mode
+          == "3440x1440@99.982"
+        )
+      ))
+      (assertCheck "${prefix}: greeter Mineral Jade signature configuration without passwordless sync" (
+        cfg.services.displayManager.noctalia-greeter.passwordlessSyncUsers == [ ]
+        && cfg.services.displayManager.noctalia-greeter.settings.user.default == "minhqng"
+        && cfg.services.displayManager.noctalia-greeter.settings.session.default == "Umbriel"
+        && cfg.services.displayManager.noctalia-greeter.settings.appearance.hide_logo
+        && cfg.services.displayManager.noctalia-greeter.settings.appearance.scheme == "Synced"
       ))
       (assertCheck "${prefix}: toplevel drvPath evaluates" (
         builtins.isString cfg.system.build.toplevel.drvPath
@@ -146,6 +171,8 @@ let
         !(hm.programs.noctalia.enable or false)
         && !(hm.programs.umbriel.enable or false)
         && !(hm.programs.luciole.enable or false)
+        && !(hm.xdg.configFile ? "noctalia/config.toml")
+        && !(hm.xdg.configFile ? "umbriel/config.toml")
       ))
       (assertCheck "${prefix}: toplevel drvPath evaluates" (
         builtins.isString cfg.system.build.toplevel.drvPath
