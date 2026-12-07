@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import datetime
+import io
 import json
 import os
 import shutil
 import subprocess
+import tarfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -159,6 +161,51 @@ def get_head_commit(paths: SyncPaths) -> str | None:
         return None
     proc = _run_git(["rev-parse", "HEAD"], cwd=paths.worktree_dir, check=False)
     return proc.stdout.strip() if proc.returncode == 0 else None
+
+
+def export_revision_tree(paths: SyncPaths, rev: str, dest_dir: Path) -> str:
+    """Safely extract a historical state commit tree into dest_dir without mutating the branch."""
+    if not _worktree_is_valid(paths.worktree_dir):
+        raise GitSyncError("State worktree is not initialized; run with --fetch first")
+    clean_rev = rev.strip()
+    if not clean_rev or clean_rev.startswith("-"):
+        raise GitSyncError(f"Invalid Git revision specifier: {rev!r}")
+    sha_proc = _run_git(["rev-parse", "--verify", f"{clean_rev}^{{commit}}"], cwd=paths.worktree_dir, check=False)
+    if sha_proc.returncode != 0:
+        raise GitSyncError(f"Unknown snapshot revision '{clean_rev}': {(sha_proc.stderr or sha_proc.stdout).strip()}")
+    commit_sha = sha_proc.stdout.strip()
+
+    arch = subprocess.run(
+        ["git", "-C", str(paths.worktree_dir), "archive", "--format=tar", commit_sha],
+        env=_git_env(),
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    if arch.returncode != 0:
+        raise GitSyncError(f"git archive {commit_sha} failed: {arch.stderr.decode('utf-8', errors='replace').strip()}")
+
+    dest_real = dest_dir.resolve()
+    with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode="r:") as tf:
+        for member in tf.getmembers():
+            if not (member.isreg() or member.isdir()):
+                raise GitSyncError(f"Refusing non-regular entry in historical snapshot: {member.name}")
+            rel = Path(member.name)
+            if rel.is_absolute() or ".." in rel.parts:
+                raise GitSyncError(f"Refusing unsafe path in historical snapshot: {member.name}")
+            target = (dest_real / rel).resolve()
+            if target != dest_real and dest_real not in target.parents:
+                raise GitSyncError(f"Refusing escaping path in historical snapshot: {member.name}")
+            if member.isdir():
+                target.mkdir(parents=True, exist_ok=True)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                extracted = tf.extractfile(member)
+                if extracted is None:
+                    raise GitSyncError(f"Unable to read archived member: {member.name}")
+                with extracted:
+                    target.write_bytes(extracted.read())
+    return commit_sha
 
 
 def read_committed_content_hash(paths: SyncPaths) -> str | None:

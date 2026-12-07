@@ -77,6 +77,7 @@ NOCTALIA_LOCKSCREEN_ALLOWED = frozenset(
     {
         "dnd",
         "blurred_desktop",
+        "transition",
         "transition_duration",
         "edge_smoothness",
         "blur_intensity",
@@ -256,7 +257,15 @@ NOCTALIA_WALLPAPER_ALLOWED_SCALARS = frozenset(
     }
 )
 NOCTALIA_WALLPAPER_FAVORITE_ALLOWED = frozenset(
-    {"path", "fill_mode", "fill_color", "mode", "dark_mode", "custom_palette", "builtin", "community_palette", "wallpaper_scheme"}
+    {
+        "path",
+        "theme_mode",
+        "palette_source",
+        "builtin_palette",
+        "wallpaper_scheme",
+        "community_palette",
+        "custom_palette",
+    }
 )
 
 NOCTALIA_LOCATION_ALLOWED = frozenset({"auto_locate", "custom_schedule", "sunset", "sunrise"})
@@ -265,6 +274,7 @@ NOCTALIA_BAR_FIELDS = frozenset(
     {
         "name",
         "position",
+        "layer",
         "enabled",
         "auto_hide",
         "auto_hide_delay_ms",
@@ -277,6 +287,7 @@ NOCTALIA_BAR_FIELDS = frozenset(
         "compositor_blur",
         "border",
         "border_width",
+        "radius",
         "radius_top_left",
         "radius_top_right",
         "radius_bottom_left",
@@ -294,13 +305,19 @@ NOCTALIA_BAR_FIELDS = frozenset(
         "scale",
         "font_scale",
         "font_weight",
+        "font_family",
         "start",
         "center",
         "end",
         "capsule",
         "capsule_fill",
+        "capsule_foreground",
+        "color",
+        "icon_color",
         "capsule_padding",
+        "capsule_radius",
         "capsule_opacity",
+        "capsule_border",
         "capsule_border_width",
         "hover_highlight",
         "show_tooltip",
@@ -308,6 +325,26 @@ NOCTALIA_BAR_FIELDS = frozenset(
         "dead_zone",
         "capsule_group",
         "monitor",
+        "match",
+    }
+)
+NOCTALIA_BAR_CAPSULE_GROUP_FIELDS = frozenset(
+    {
+        "id",
+        "enabled",
+        "members",
+        "fill",
+        "border",
+        "border_width",
+        "foreground",
+        "padding",
+        "radius",
+        "opacity",
+        "accordion",
+        "accordion_direction",
+        "accordion_duration",
+        "accordion_delay_ms",
+        "widget_spacing",
     }
 )
 
@@ -347,8 +384,40 @@ DANGEROUS_LEAF_KEYS = frozenset(
 LUCIOLE_BROWSER_DENIED = frozenset({"terminal_command", "keybinds"})
 LUCIOLE_BROWSER_ALLOWED = frozenset(
     {
+        "activation_mode",
+        "typing_mode",
+        "drop_action",
+        "always_show_full_path",
+        "single_click_location_edit",
+        "browse_archives",
+        "confirm_permanent_deletion",
+        "confirm_drive_removal",
+        "show_permanent_deletion",
+        "switch_to_new_tab",
+        "restore_last_window",
+        "single_window",
         "default_folder",
         "show_hidden",
+        "show_backups",
+        "always_show_tab_bar",
+        "center_tabs",
+        "always_show_status_bar",
+        "compact_menus",
+        "context_menu_icons",
+        "show_close_buttons",
+        "show_sidebar_button",
+        "show_parent_button",
+        "show_new_folder_button",
+        "show_sort_button",
+        "show_view_switch",
+        "operations_button",
+        "toolbar_order",
+        "reduce_animations",
+        "use_ssd",
+        "show_folder_in_title",
+        "color_scheme",
+        "background_opacity",
+        "corner_radius_scale",
         "directories_first",
         "hidden_last",
         "sort_by",
@@ -782,7 +851,7 @@ def _sanitize_wallpaper(
                 m_out: dict[str, Any] = {}
                 for mk, mv in mon_val.items():
                     mkp = f"{kp}.{mon_name}.{mk}"
-                    if mk in {"match", "fill_mode", "fill_color"}:
+                    if mk in {"match", "enabled", "fill_mode", "fill_color"}:
                         m_out[mk] = mv
                     elif mk == "path" and isinstance(mv, str):
                         c = classify_image_or_dir_path(
@@ -796,7 +865,7 @@ def _sanitize_wallpaper(
                         )
                         if c is not None:
                             m_out[mk] = c
-                    elif mk == "directory" and isinstance(mv, str):
+                    elif mk in {"directory", "directory_light", "directory_dark"} and isinstance(mv, str):
                         c = classify_image_or_dir_path(
                             mv,
                             paths=paths,
@@ -818,7 +887,7 @@ def _sanitize_wallpaper(
             auto_out: dict[str, Any] = {}
             for ak, av in v.items():
                 akp = f"{kp}.{ak}"
-                if ak in {"enabled", "interval_seconds", "recursive", "pause_on_fullscreen"}:
+                if ak in {"enabled", "interval_seconds", "order", "recursive", "pause_on_fullscreen"}:
                     auto_out[ak] = av
                 elif ak == "directory" and isinstance(av, str):
                     c = classify_image_or_dir_path(
@@ -896,6 +965,11 @@ def _sanitize_lockscreen(
             )
             if c is not None:
                 out[k] = c
+        elif k == "monitors" and isinstance(v, list):
+            if all(isinstance(item, str) for item in v):
+                out[k] = list(v)
+            else:
+                result.add_scrub(kp, "DENY_INVALID_TYPE", "Expected string list for lockscreen.monitors")
         elif k == "monitors" and isinstance(v, dict):
             mon_map: dict[str, Any] = {}
             for mname, mval in v.items():
@@ -964,6 +1038,86 @@ def _sanitize_shell(tbl: dict[str, Any], result: PolicyResult) -> dict[str, Any]
     return out
 
 
+def _sanitize_bar_dead_zone(bv: Any, bkp: str, result: PolicyResult) -> dict[str, Any] | None:
+    if not isinstance(bv, dict):
+        result.add_scrub(bkp, "DENY_INVALID_TYPE", "Expected table for dead_zone")
+        return None
+    dz_out: dict[str, Any] = {}
+    for dk, dv in bv.items():
+        if dk == "actions":
+            san = _sanitize_widget_actions(dv, f"{bkp}.actions", result)
+            if san:
+                dz_out["actions"] = san
+        elif dk == "click_through":
+            dz_out[dk] = dv
+        else:
+            result.add_scrub(f"{bkp}.{dk}", "DENY_UNKNOWN", f"Unknown dead_zone key: {dk}")
+    return dz_out or None
+
+
+def _sanitize_bar_capsule_groups(bv: Any, bkp: str, result: PolicyResult) -> list[dict[str, Any]] | None:
+    if not isinstance(bv, list):
+        result.add_scrub(bkp, "DENY_INVALID_TYPE", "Expected array of tables for capsule_group")
+        return None
+    groups_out: list[dict[str, Any]] = []
+    for idx, item in enumerate(bv):
+        if not isinstance(item, dict):
+            result.add_scrub(f"{bkp}[{idx}]", "DENY_INVALID_TYPE", "Expected table in capsule_group")
+            continue
+        g_out: dict[str, Any] = {}
+        for gk, gv in item.items():
+            gkp = f"{bkp}[{idx}].{gk}"
+            if gk in DANGEROUS_LEAF_KEYS or _is_exec_action(gv):
+                result.add_scrub(gkp, "DENY_EXECUTABLE_OR_SECRET", f"Key '{gk}' cannot be synchronized publicly")
+            elif gk in NOCTALIA_BAR_CAPSULE_GROUP_FIELDS:
+                g_out[gk] = gv
+            else:
+                result.add_scrub(gkp, "DENY_UNKNOWN", f"Unrecognized capsule_group key: {gk}")
+        if g_out:
+            groups_out.append(g_out)
+    return groups_out if groups_out or bv == [] else None
+
+
+def _sanitize_bar_table(
+    tbl: dict[str, Any],
+    kp: str,
+    result: PolicyResult,
+    *,
+    allow_monitor: bool,
+) -> dict[str, Any]:
+    bar_out: dict[str, Any] = {}
+    for bk, bv in tbl.items():
+        bkp = f"{kp}.{bk}"
+        if bk not in NOCTALIA_BAR_FIELDS or (not allow_monitor and bk == "monitor"):
+            result.add_scrub(bkp, "DENY_UNKNOWN", f"Unrecognized bar key: {bk}")
+            continue
+        if bk == "actions":
+            san = _sanitize_widget_actions(bv, bkp, result)
+            if san:
+                bar_out[bk] = san
+        elif bk == "dead_zone":
+            dz = _sanitize_bar_dead_zone(bv, bkp, result)
+            if dz:
+                bar_out[bk] = dz
+        elif bk == "capsule_group":
+            cg = _sanitize_bar_capsule_groups(bv, bkp, result)
+            if cg is not None:
+                bar_out[bk] = cg
+        elif bk == "monitor" and isinstance(bv, dict):
+            mon_out: dict[str, Any] = {}
+            for mname, mval in bv.items():
+                if not isinstance(mval, dict):
+                    continue
+                mo = _sanitize_bar_table(mval, f"{bkp}.{mname}", result, allow_monitor=False)
+                if mo:
+                    mon_out[mname] = mo
+            if mon_out:
+                bar_out[bk] = mon_out
+        else:
+            bar_out[bk] = bv
+    return bar_out
+
+
 def _sanitize_bar(tbl: dict[str, Any], result: PolicyResult) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for k, v in tbl.items():
@@ -974,51 +1128,7 @@ def _sanitize_bar(tbl: dict[str, Any], result: PolicyResult) -> dict[str, Any]:
         if not isinstance(v, dict):
             result.add_scrub(kp, "DENY_INVALID_TYPE", "Expected bar table")
             continue
-        bar_out: dict[str, Any] = {}
-        for bk, bv in v.items():
-            bkp = f"{kp}.{bk}"
-            if bk not in NOCTALIA_BAR_FIELDS:
-                result.add_scrub(bkp, "DENY_UNKNOWN", f"Unrecognized bar key: {bk}")
-                continue
-            if bk == "actions":
-                san = _sanitize_widget_actions(bv, bkp, result)
-                if san:
-                    bar_out[bk] = san
-            elif bk == "dead_zone" and isinstance(bv, dict):
-                dz_out: dict[str, Any] = {}
-                for dk, dv in bv.items():
-                    if dk == "actions":
-                        san = _sanitize_widget_actions(dv, f"{bkp}.actions", result)
-                        if san:
-                            dz_out["actions"] = san
-                    elif dk == "click_through":
-                        dz_out[dk] = dv
-                    else:
-                        result.add_scrub(f"{bkp}.{dk}", "DENY_UNKNOWN", f"Unknown dead_zone key: {dk}")
-                if dz_out:
-                    bar_out[bk] = dz_out
-            elif bk == "monitor" and isinstance(bv, dict):
-                mon_out: dict[str, Any] = {}
-                for mname, mval in bv.items():
-                    if not isinstance(mval, dict):
-                        continue
-                    mo: dict[str, Any] = {}
-                    for mk, mv in mval.items():
-                        mkp = f"{bkp}.{mname}.{mk}"
-                        if mk == "actions":
-                            san = _sanitize_widget_actions(mv, mkp, result)
-                            if san:
-                                mo["actions"] = san
-                        elif mk in NOCTALIA_BAR_FIELDS:
-                            mo[mk] = mv
-                        else:
-                            result.add_scrub(mkp, "DENY_UNKNOWN", f"Unknown monitor override key: {mk}")
-                    if mo:
-                        mon_out[mname] = mo
-                if mon_out:
-                    bar_out[bk] = mon_out
-            else:
-                bar_out[bk] = bv
+        bar_out = _sanitize_bar_table(v, kp, result, allow_monitor=True)
         if bar_out:
             out[k] = bar_out
     return out

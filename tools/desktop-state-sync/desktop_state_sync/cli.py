@@ -67,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     p_restore = sub.add_parser("restore", help="Restore desktop preferences from synchronized state branch")
     p_restore.add_argument("--fetch", action="store_true", help="Fetch latest snapshot from Git remote before restoring")
     p_restore.add_argument("--force", action="store_true", help="Back up existing local state and overwrite it")
+    p_restore.add_argument("--rev", metavar="COMMIT", help="Restore a specific historical snapshot commit or Git ref")
     p_restore.add_argument("--json", action="store_true", help="Emit JSON result")
 
     # Internal lifecycle subcommands invoked by systemd user units.
@@ -156,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "restore":
-        res = restore(paths, fetch=args.fetch, force=args.force)
+        res = restore(paths, fetch=args.fetch, force=args.force, rev=args.rev)
         if as_json:
             print(json.dumps(res, indent=2))
         else:

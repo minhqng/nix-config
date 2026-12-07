@@ -133,7 +133,7 @@ in
           RemainAfterExit = true;
           ExecStart = "${pkgs.coreutils}/bin/true";
           ExecStop = "${nixConfigStatePkg}/bin/nix-config-state flush-on-logout";
-          TimeoutStopSec = "4s";
+          TimeoutStopSec = "5s";
         };
         Install.WantedBy = [ "umbriel-session.target" ];
       };

@@ -165,10 +165,23 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
                     "bar": {
                         "default": {
                             "thickness": 42,
+                            "layer": "overlay",
+                            "radius": 10,
+                            "capsule_border": "primary",
                             "start": ["workspaces", "taskbar", "launcher"],
+                            "capsule_group": [
+                                {"id": "net_io", "members": ["sysmon_rx", "sysmon_tx"], "radius": 8.0, "command": "evil"}
+                            ],
+                            "monitor": {
+                                "eDP-1": {
+                                    "match": "eDP-1",
+                                    "dead_zone": {"click_through": False, "actions": {"left": "exec kitty"}},
+                                }
+                            },
                         }
                     },
                     "widget": {"clock": {"format": "HH:mm:ss"}},
+                    "lockscreen": {"transition": ["fade"], "monitors": ["eDP-1"]},
                     "theme": {"mode": "light"},
                 }
             ),
@@ -177,6 +190,14 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         self.assertTrue(res["ok"], msg=res)
         self.assertEqual(res["capture"]["status"], "committed")
         self.assertEqual(res["push"]["status"], "pushed")
+        first_snap = tomllib.loads((self.worktree / "noctalia" / "settings.toml").read_text(encoding="utf-8"))
+        self.assertEqual(first_snap["bar"]["default"]["layer"], "overlay")
+        self.assertEqual(first_snap["bar"]["default"]["capsule_border"], "primary")
+        self.assertNotIn("command", first_snap["bar"]["default"]["capsule_group"][0])
+        self.assertEqual(first_snap["bar"]["default"]["monitor"]["eDP-1"]["match"], "eDP-1")
+        self.assertNotIn("actions", first_snap["bar"]["default"]["monitor"]["eDP-1"]["dead_zone"])
+        self.assertEqual(first_snap["lockscreen"]["transition"], ["fade"])
+        self.assertEqual(first_snap["lockscreen"]["monitors"], ["eDP-1"])
 
         # Main repo branch must stay untouched & clean!
         self.assertEqual(_git(self.main_repo, "symbolic-ref", "--short", "HEAD"), "feature/signature-desktop")
@@ -267,12 +288,18 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
                         }
                     },
                     "wallpaper": {
+                        "edge_smoothness": 0.4,
                         "default": {"path": str(synced_wp)},
                         "monitors": {"HDMI-A-1": {"path": str(personal_pic)}},
                         "favorite": [
-                            {"path": str(personal_pic), "mode": "dark"},
+                            {"path": str(personal_pic), "theme_mode": "dark"},
                             {"path": "color:#112233"},
-                            {"path": str(self.main_repo / "assets" / "wallpapers" / "edp-1" / "02-glacier.webp")},
+                            {
+                                "path": str(self.main_repo / "assets" / "wallpapers" / "edp-1" / "02-glacier.webp"),
+                                "theme_mode": "light",
+                                "palette_source": "builtin",
+                                "builtin_palette": "Noctalia",
+                            },
                         ],
                     },
                 }
@@ -297,11 +324,20 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         self.assertNotIn("settings", snap["desktop_widgets"]["widget"]["stk1"])
 
         # Wallpapers normalized cleanly:
+        self.assertEqual(snap["wallpaper"]["edge_smoothness"], 0.4)
         self.assertEqual(snap["wallpaper"]["default"]["path"], "@SYNCED_WALLPAPER@/emerald-ridge.webp")
         self.assertNotIn("monitors", snap["wallpaper"])
         self.assertEqual(
             snap["wallpaper"]["favorite"],
-            [{"path": "color:#112233"}, {"path": "@REPO_WALLPAPERS@/edp-1/02-glacier.webp"}],
+            [
+                {"path": "color:#112233"},
+                {
+                    "path": "@REPO_WALLPAPERS@/edp-1/02-glacier.webp",
+                    "theme_mode": "light",
+                    "palette_source": "builtin",
+                    "builtin_palette": "Noctalia",
+                },
+            ],
         )
         self.assertTrue((self.worktree / "wallpapers" / "emerald-ridge.webp").is_file())
 
@@ -343,6 +379,9 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
                     "browser": {
                         "view_mode": "list",
                         "show_hidden": True,
+                        "color_scheme": "dark",
+                        "corner_radius_scale": 1.4,
+                        "compact_menus": False,
                         "terminal_command": "kitty -e fish",
                     },
                 }
@@ -355,7 +394,7 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
                     "config_version": 20,
                     "theme": {"custom_palette": "JadeMist"},
                     "wallpaper": {
-                        "automation": {"enabled": True},
+                        "automation": {"enabled": True, "order": "alphabetical"},
                         "default": {"path": str(self.main_repo / "assets" / "wallpapers" / "edp-1" / "01-mineral.webp")},
                     },
                 }
@@ -367,8 +406,19 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         self.assertFalse((self.worktree / "palettes" / "MineralJade.json").exists())
 
         luc_snap = tomllib.loads((self.worktree / "luciole" / "settings.toml").read_text(encoding="utf-8"))
-        self.assertEqual(luc_snap["browser"], {"show_hidden": True, "view_mode": "list"})
+        self.assertEqual(
+            luc_snap["browser"],
+            {
+                "color_scheme": "dark",
+                "compact_menus": False,
+                "corner_radius_scale": 1.4,
+                "show_hidden": True,
+                "view_mode": "list",
+            },
+        )
         self.assertNotIn("terminal_command", luc_snap["browser"])
+        wt_snap = tomllib.loads((self.worktree / "noctalia" / "settings.toml").read_text(encoding="utf-8"))
+        self.assertEqual(wt_snap["wallpaper"]["automation"]["order"], "alphabetical")
 
         # Automated wallpaper rotation change ONLY must not create churn commit!
         _atomic_replace(
@@ -378,7 +428,7 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
                     "config_version": 20,
                     "theme": {"custom_palette": "JadeMist"},
                     "wallpaper": {
-                        "automation": {"enabled": True},
+                        "automation": {"enabled": True, "order": "alphabetical"},
                         "default": {"path": str(self.main_repo / "assets" / "wallpapers" / "edp-1" / "02-glacier.webp")},
                     },
                 }
@@ -429,27 +479,56 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         # Watch cycle after restore must see NO uncaptured edits (no feedback loop!).
         self.assertEqual(mark_dirty(self.paths)["action"], "unchanged")
 
-        # Newer local offline edit must remain authoritative on login.
+        # Newer local offline edit must remain authoritative on login without network delay.
+        _git(self.worktree, "remote", "set-url", "origin", str(self.root / "missing-remote.git"))
         _atomic_replace(
             self.paths.noctalia_settings_toml,
             toml_dumps({"config_version": 20, "bar": {"default": {"thickness": 52}}}),
         )
         rlog2 = reconcile_login(self.paths)
         self.assertEqual(rlog2["status"], "local_authoritative")
+        self.assertEqual(rlog2["pull"], "skipped_local_authoritative")
         self.assertTrue(rlog2["changed_while_away"])
         self.assertEqual(
             tomllib.loads(self.paths.noctalia_settings_toml.read_text(encoding="utf-8"))["bar"]["default"]["thickness"],
             52,
         )
+        _git(self.worktree, "remote", "set-url", "origin", self.bare_remote.as_uri())
+
+        # Create a second commit with Luciole settings, then test historical recovery (--rev) to first commit!
+        first_commit = sync_res["capture"]["commit"]
+        _atomic_replace(
+            self.paths.luciole_settings_toml,
+            toml_dumps({"schema_version": 1, "browser": {"view_mode": "grid"}}),
+        )
+        _atomic_replace(
+            self.paths.noctalia_settings_toml,
+            toml_dumps({"config_version": 20, "bar": {"default": {"thickness": 52}}}),
+        )
+        second_res = sync_now(self.paths, force=True)
+        self.assertEqual(second_res["capture"]["status"], "committed")
+        second_commit = second_res["capture"]["commit"]
+        self.assertNotEqual(first_commit, second_commit)
+
+        hist = restore(self.paths, fetch=False, force=True, rev=first_commit)
+        self.assertTrue(hist["restored"], msg=hist)
+        self.assertEqual(hist["commit"], first_commit)
+        # Branch HEAD must NOT have been rewritten!
+        self.assertEqual(_git(self.worktree, "rev-parse", "HEAD"), second_commit)
+        self.assertEqual(
+            tomllib.loads(self.paths.noctalia_settings_toml.read_text(encoding="utf-8"))["bar"]["default"]["thickness"],
+            40,
+        )
+        self.assertFalse(self.paths.luciole_settings_toml.exists())
 
         # Force restore must create pre-restore backup and overwrite safely.
         forced = restore(self.paths, fetch=False, force=True)
         self.assertTrue(forced["restored"], msg=forced)
         backups = list(self.paths.backups_dir.glob("pre-restore-*"))
-        self.assertEqual(len(backups), 1)
+        self.assertGreaterEqual(len(backups), 2)
         self.assertEqual(
             tomllib.loads(self.paths.noctalia_settings_toml.read_text(encoding="utf-8"))["bar"]["default"]["thickness"],
-            40,
+            52,
         )
 
         # Incompatible future config_version (both >20 schema version check and bounds check) must fail closed cleanly!
@@ -466,7 +545,7 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         self.assertIn("newer than supported", incompat.get("error", "").lower())
         self.assertEqual(
             tomllib.loads(self.paths.noctalia_settings_toml.read_text(encoding="utf-8"))["bar"]["default"]["thickness"],
-            40,
+            52,
         )
 
         # Pause/resume honored.

@@ -21,6 +21,7 @@ from .git_store import (
     GitSyncError,
     PushOutcome,
     ensure_worktree,
+    export_revision_tree,
     get_head_commit,
     pull_remote_if_safe,
     push_fast_forward,
@@ -701,7 +702,7 @@ def capture_once(paths: SyncPaths, *, force: bool = False) -> dict[str, Any]:
         runtime["last_capture_at"] = _utc_now_iso()
         if created:
             runtime["pending_push"] = True
-            _systemctl_user_timer("start", "noctalia-state-push.timer")
+            _systemctl_user_timer("restart", "noctalia-state-push.timer")
         _save_runtime(paths, runtime)
         return {
             "status": "committed" if created else "unchanged",
@@ -811,16 +812,27 @@ def flush_on_logout(paths: SyncPaths) -> dict[str, Any]:
         runtime = _load_runtime(paths)
         if runtime.get("paused"):
             return {"status": "paused"}
+    t0 = time.monotonic()
     cap = capture_once(paths, force=False)
     psh = None
-    if _load_runtime(paths).get("pending_push"):
-        psh = push_pending(paths, force=False, timeout_sec=2)
+    with _state_lock(paths):
+        pending = bool(_load_runtime(paths).get("pending_push"))
+    if pending and (time.monotonic() - t0) < 2.2:
+        psh = push_pending(paths, force=False, timeout_sec=1)
     return {"status": "flushed", "capture": cap, "push": psh}
 
 
-def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: bool) -> dict[str, Any]:
-    manifest_file = paths.worktree_dir / "manifest.json"
-    snap_noctalia = paths.worktree_dir / "noctalia" / "settings.toml"
+def _apply_snapshot_locked(
+    paths: SyncPaths,
+    runtime: dict[str, Any],
+    *,
+    force: bool,
+    snapshot_dir: Path | None = None,
+    commit_sha: str | None = None,
+) -> dict[str, Any]:
+    src_root = snapshot_dir or paths.worktree_dir
+    manifest_file = src_root / "manifest.json"
+    snap_noctalia = src_root / "noctalia" / "settings.toml"
     if not manifest_file.is_file() or not snap_noctalia.is_file():
         return {"status": "no_snapshot", "restored": False}
 
@@ -828,7 +840,7 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
         manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
         snap_data = toml_loads(snap_noctalia.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, tomllib.TOMLDecodeError) as exc:
-        raise SyncValidationError(f"Corrupt snapshot in {paths.worktree_dir}: {exc}") from exc
+        raise SyncValidationError(f"Corrupt snapshot in {src_root}: {exc}") from exc
 
     # Re-run strict policy on the snapshot being restored (defense against hand-edited remote repo).
     policy_check = sanitize_noctalia_settings(snap_data, paths)
@@ -849,7 +861,7 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
             rel_name = rel_file[len("wallpapers/") :]
             if not rel_name or ".." in Path(rel_name).parts:
                 raise SyncValidationError(f"Unsafe snapshot wallpaper path: {rel_name}")
-            src = paths.worktree_dir / rel_file
+            src = src_root / rel_file
             if not src.is_file():
                 raise SyncValidationError(f"Missing wallpaper asset in snapshot: {rel_file}")
             blob = src.read_bytes()
@@ -859,14 +871,14 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
             staged_wallpapers[rel_name] = blob
 
     staged_palettes: dict[str, bytes] = {}
-    snap_pal_dir = paths.worktree_dir / "palettes"
+    snap_pal_dir = src_root / "palettes"
     if snap_pal_dir.is_dir():
         for pal in sorted(snap_pal_dir.glob("*.json")):
             if not SAFE_PALETTE_NAME_RE.match(pal.stem):
                 raise SyncValidationError(f"Unsafe palette filename in snapshot: {pal.name}")
             staged_palettes[pal.name] = pal.read_bytes()
 
-    snap_luciole = paths.worktree_dir / "luciole" / "settings.toml"
+    snap_luciole = src_root / "luciole" / "settings.toml"
     luciole_data: dict[str, Any] | None = None
     if snap_luciole.is_file():
         raw_luc = toml_loads(snap_luciole.read_text(encoding="utf-8"))
@@ -966,8 +978,13 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
     # Backup existing state cleanly before replacing if force-restoring.
     if force and (paths.noctalia_settings_toml.exists() or paths.luciole_settings_toml.exists()):
         ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        paths.backups_dir.mkdir(parents=True, exist_ok=True)
         bdir = paths.backups_dir / f"pre-restore-{ts}"
-        bdir.mkdir(parents=True, exist_ok=True)
+        suffix = 1
+        while bdir.exists():
+            bdir = paths.backups_dir / f"pre-restore-{ts}-{suffix}"
+            suffix += 1
+        bdir.mkdir(parents=True, exist_ok=False)
         if paths.noctalia_settings_toml.is_file():
             shutil.copyfile(paths.noctalia_settings_toml, bdir / "noctalia-settings.toml")
         if paths.luciole_settings_toml.is_file():
@@ -997,6 +1014,8 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
 
     if luciole_data is not None:
         _atomic_write_text(paths.luciole_settings_toml, toml_dumps(luciole_data), mode=0o644)
+    elif force and paths.luciole_settings_toml.is_file() and not paths.luciole_settings_toml.is_symlink():
+        paths.luciole_settings_toml.unlink()
 
     # Update observed_raw_sha256 immediately so watcher does not treat restored files as new GUI edits.
     content_hash = str(manifest.get("content_hash") or "")
@@ -1010,6 +1029,7 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
     return {
         "status": "restored",
         "restored": True,
+        "commit": commit_sha or get_head_commit(paths),
         "content_hash": content_hash,
         "missing_assets": missing_real,
     }
@@ -1018,7 +1038,7 @@ def _apply_snapshot_locked(paths: SyncPaths, runtime: dict[str, Any], *, force: 
 def reconcile_login(paths: SyncPaths) -> dict[str, Any]:
     """Session-start reconciliation before noctalia.service starts.
 
-    - Preserves newer/existing local settings.toml cleanly without clobbering.
+    - Preserves newer/existing local settings.toml cleanly without blocking login on network.
     - Restores missing Layer B state cleanly on fresh install / cleared state dir.
     """
     with _state_lock(paths):
@@ -1030,8 +1050,8 @@ def reconcile_login(paths: SyncPaths) -> dict[str, Any]:
         except GitSyncError as exc:
             return {"status": "git_error", "error": str(exc), "restored": False}
 
-        pull_outcome = pull_remote_if_safe(paths, timeout_sec=5)
         if not live_present:
+            pull_outcome = pull_remote_if_safe(paths, timeout_sec=5)
             try:
                 res = _apply_snapshot_locked(paths, runtime, force=False)
                 return {"status": res["status"], "restored": res["restored"], "pull": pull_outcome.status}
@@ -1049,7 +1069,7 @@ def reconcile_login(paths: SyncPaths) -> dict[str, Any]:
                 )
                 return {"status": "restore_error", "error": err, "restored": False}
 
-        # Live local settings exist -> local state stays authoritative.
+        # Live local settings exist -> local state stays authoritative (never delay login on GitHub).
         current_hashes = _watched_hashes(paths)
         changed_while_away = current_hashes != runtime.get("observed_raw_sha256")
         if changed_while_away and not runtime.get("paused"):
@@ -1057,18 +1077,24 @@ def reconcile_login(paths: SyncPaths) -> dict[str, Any]:
             _save_runtime(paths, runtime)
             _systemctl_user_timer("restart", "noctalia-state-debounce.timer")
         elif runtime.get("pending_push") and not runtime.get("paused"):
-            _systemctl_user_timer("start", "noctalia-state-push.timer")
+            _systemctl_user_timer("restart", "noctalia-state-push.timer")
 
         return {
             "status": "local_authoritative",
             "restored": False,
             "changed_while_away": changed_while_away,
-            "pull": pull_outcome.status,
+            "pull": "skipped_local_authoritative",
         }
 
 
-def restore(paths: SyncPaths, *, fetch: bool = False, force: bool = False) -> dict[str, Any]:
-    """Explicit restore command (fresh setup with --fetch or intentional recovery with --force)."""
+def restore(
+    paths: SyncPaths,
+    *,
+    fetch: bool = False,
+    force: bool = False,
+    rev: str | None = None,
+) -> dict[str, Any]:
+    """Explicit restore command (fresh setup with --fetch or intentional recovery with --force/--rev)."""
     with _state_lock(paths):
         runtime = _load_runtime(paths)
         live_present = paths.noctalia_settings_toml.is_file()
@@ -1088,7 +1114,7 @@ def restore(paths: SyncPaths, *, fetch: bool = False, force: bool = False) -> di
             return {"status": "git_error", "restored": False, "error": str(exc)}
 
         pull_res = pull_remote_if_safe(paths, timeout_sec=10) if fetch else None
-        if fetch and pull_res and pull_res.status == "diverged" and not force:
+        if fetch and pull_res and pull_res.status == "diverged" and not force and not rev:
             return {
                 "status": "diverged",
                 "restored": False,
@@ -1096,9 +1122,21 @@ def restore(paths: SyncPaths, *, fetch: bool = False, force: bool = False) -> di
             }
 
         try:
-            res = _apply_snapshot_locked(paths, runtime, force=force)
+            if rev:
+                with tempfile.TemporaryDirectory(prefix="ncs-rev-") as rev_tmp:
+                    rev_dir = Path(rev_tmp)
+                    resolved_sha = export_revision_tree(paths, rev, rev_dir)
+                    res = _apply_snapshot_locked(
+                        paths,
+                        runtime,
+                        force=force,
+                        snapshot_dir=rev_dir,
+                        commit_sha=resolved_sha,
+                    )
+            else:
+                res = _apply_snapshot_locked(paths, runtime, force=force)
             return {**res, "pull": pull_res.status if pull_res else None}
-        except (SyncValidationError, ValueError) as exc:
+        except (SyncValidationError, GitSyncError, ValueError) as exc:
             err = str(exc)
             runtime["last_validation_error"] = err
             _save_runtime(paths, runtime)
