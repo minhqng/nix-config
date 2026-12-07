@@ -13,6 +13,24 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
+
+    umbriel.url = "github:noctalia-dev/umbriel/cachix";
+
+    luciole.url = "github:noctalia-dev/luciole/cachix";
+
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -28,21 +46,26 @@
       pkgs = nixpkgs.legacyPackages.${system};
 
       treefmtEval = treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
+
+      mkHost =
+        modules:
+        nixpkgs.lib.nixosSystem {
+          inherit system modules;
+          specialArgs = {
+            inherit inputs;
+          };
+        };
     in
     {
-      nixosConfigurations.inspiron-7620 = nixpkgs.lib.nixosSystem {
-        inherit system;
-
-        specialArgs = {
-          inherit inputs;
-        };
-
-        modules = [
-          ./hosts/inspiron-7620
-
-          {
-            system.configurationRevision = self.rev or null;
-          }
+      nixosConfigurations = {
+        inspiron-7620 = mkHost [ ./hosts/inspiron-7620 ];
+        inspiron-7620-nun = mkHost [
+          ./hosts/inspiron-7620/common.nix
+          ./profiles/desktop-nun.nix
+        ];
+        inspiron-7620-gnome = mkHost [
+          ./hosts/inspiron-7620/common.nix
+          ./profiles/desktop-gnome.nix
         ];
       };
 
@@ -50,6 +73,31 @@
 
       checks.${system} = {
         formatting = treefmtEval.config.build.check self;
+
+        statix =
+          pkgs.runCommand "statix-check"
+            {
+              nativeBuildInputs = [ pkgs.statix ];
+            }
+            ''
+              statix check -u -i '*hardware-configuration.nix' ${self}
+              touch $out
+            '';
+
+        deadnix =
+          pkgs.runCommand "deadnix-check"
+            {
+              nativeBuildInputs = [ pkgs.deadnix ];
+            }
+            ''
+              deadnix --fail --exclude hardware-configuration.nix ${self}
+              touch $out
+            '';
+
+        evaluation = import ./tests/evaluation.nix {
+          inherit inputs pkgs self;
+          inherit (nixpkgs) lib;
+        };
       };
 
       devShells.${system}.default = pkgs.mkShell {
@@ -60,6 +108,8 @@
           deadnix
           gitleaks
           shellcheck
+          nix-diff
+          actionlint
           treefmtEval.config.build.wrapper
         ];
       };
