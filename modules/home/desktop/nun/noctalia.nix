@@ -485,7 +485,7 @@ in
         };
 
         control-center = {
-          glyph = "sliders";
+          glyph = "adjustments-horizontal";
           color = "on_surface";
           actions = {
             left = "panel-toggle control-center";

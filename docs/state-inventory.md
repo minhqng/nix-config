@@ -46,3 +46,12 @@ Observed pre-activation Revision 3.0 live runtime baseline (`Gen 10`) and Revisi
 | Candidate B `result-production` (`linuxPackages_latest` `7.3.7`) | `22.0 GiB` | Parent NUN + non-inherited GNOME specialisation (`kernel -> 7.3.7`) |
 
 - **Physical storage after Rev 3.1 Candidate A & B builds**: `/` `23G` used / `703G` free (4% of `726 GiB`); `/boot` `102M` used / `3.9G` free (3% of `4.0 GiB`).
+
+## 5. Observed Booted Generation 11 Runtime (`Linux 7.3.7` NUN)
+
+- **Booted System**: `/nix/store/7ric54sv4jyzxhzsn8s8cjpz25gfm8nw-nixos-system-inspiron-7620-NUN-27.05.20261201.c555305` (Generation 11, revision `33887c0`, Linux `7.3.7`)
+- **Boot Time**: `15.916s` total (`5.821s` firmware + `3.123s` loader + `1.040s` kernel + `1.783s` initrd + `4.147s` userspace via `systemd-analyze`)
+- **Session Memory**: `2.0Gi`–`2.1Gi` used / `36Gi` avail (`38Gi` total), `zram0` `19.4G` `zstd` (`0B` swap used); `noctalia` RSS `~211.7 MiB`, `umbriel` RSS `~106.6 MiB`
+- **GPU & Media**: PCI `0000:00:02.0` (`8086:46a6`) bound to `i915` (`xe` module loaded without PCI binding); Mesa `26.3.1` (`4.6 Core`), Vulkan `1.4.363`, Intel iHD VA-API `26.3.5`, `intel_gpu_top` active (`51%`–`65%` RC6, `0.22W`–`0.37W` GPU)
+- **Live Display & Sleep**: `eDP-1` (`BOE 0x09d5`, `3072x1920@60.001 Hz`, `1.5x` scale, `2048x1241+0+39` usable area); `HDMI-A-1` disconnected at validation time; `s2idle` active in `/sys/power/mem_sleep`
+- **Mutable State Post-Reboot**: `~/.local/state/noctalia/settings.toml` stayed clean (`20` bytes, `config_version = 20`); `noctalia config export` kept `lockscreen_widgets.enabled = true` and `MineralJade`; `~/.config/luciole/colors.toml` regenerated cleanly with Mineral Jade dark/light tokens

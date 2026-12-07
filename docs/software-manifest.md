@@ -30,7 +30,7 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 - `luciole` `1.0.0` (`568413e`)
 - `noctalia-greeter` `1.7.1` + `greetd` + `adwaita-icon-theme` cursor theme
 - `nixos-icons` monochrome NixOS SVG launcher emblem (`nix-snowflake-white.svg`)
-- `gvfs` + `udisks2`
+- `gvfs` + `udisks2` + `glib.bin` (`gapplication` for `DBusActivatable` GNOME entries such as `org.gnome.Weather`)
 
 ### GNOME (`profiles/desktop-gnome.nix`)
 - `gdm`, `gnome-shell` `51.1`, `mutter` `51.1`, `nautilus` `51.1`, `xdg-desktop-portal-gnome` `51.0`, `sushi`

@@ -151,8 +151,10 @@ in
   i18n.inputMethod.fcitx5.waylandFrontend = true;
 
   # Shared desktop utilities installed automatically under GNOME; expose them in NUN without duplicating GNOME ownership.
+  # Include glib.bin so DBusActivatable entries (e.g. org.gnome.Weather using `gapplication launch`) work from Noctalia.
   environment.systemPackages = with pkgs; [
     baobab
+    glib.bin
     gnome-calculator
     gnome-characters
     gnome-clocks
