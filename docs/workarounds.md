@@ -9,7 +9,7 @@ Every non-obvious workaround below records scope, validation, and explicit remov
 - **Root cause**: Observed directly in built `/nix/store/...-gnome-keyring-50.0/share/xdg-desktop-portal/portals/gnome-keyring.portal` (`UseIn=gnome`).
 - **Implementation**: Explicitly set `"org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];` in `xdg.portal.config.umbriel` so `/etc/xdg/xdg-desktop-portal/umbriel-portals.conf` routes Secret portal requests to GNOME Keyring in NUN.
 - **Scope**: NUN desktop profile only.
-- **Validation**: Verified generated `/etc/xdg/xdg-desktop-portal/umbriel-portals.conf`; runtime verification via desktop portal Secret calls pending boot.
+- **Validation**: Verified generated `/etc/xdg/xdg-desktop-portal/umbriel-portals.conf` and live D-Bus `org.freedesktop.secrets` exposing `org.freedesktop.impl.portal.Secret` (`RetrieveSecret`) plus `secret-tool` round-trip in booted Gen 9 NUN.
 - **Removal condition**: Remove once upstream `gnome-keyring.portal` drops `UseIn=gnome` or adds `umbriel`.
 
 ## 2. Lotus `uinput_proxy` Scoped Strictly to GNOME
@@ -29,7 +29,7 @@ Every non-obvious workaround below records scope, validation, and explicit remov
 - **Root cause**: Built-in systemd `70-uaccess.rules` only tags specific security/AV/wallet HID categories with `uaccess`.
 - **Implementation**: Package `70-webhid-uaccess.rules` (sorted right after `70-uaccess.rules` and before `71-seat.rules` / `73-seat-late.rules`) applying `TAG+="uaccess"` to `SUBSYSTEM=="hidraw"`, explicitly excluding `ID_SECURITY_TOKEN`, `ID_SMARTCARD_READER`, and `ID_HARDWARE_WALLET` so security-device rules stay authoritative.
 - **Trade-off / Risk**: Active-seat user processes receive broader `hidraw` access than per-device VID/PID rules would grant; `0666` world-writable rules and input-device `event*` blanket access are deliberately avoided.
-- **Validation**: Verified rule presence and ordering in `result-nun/etc/udev/rules.d/70-webhid-uaccess.rules`; live `getfacl /dev/hidraw*` and WebHID browser prompt pending boot.
+- **Validation**: Verified rule presence and ordering in `result-nun/etc/udev/rules.d/70-webhid-uaccess.rules` and live `getfacl /dev/hidraw0..6` granting `user:minhqng:rw-` in Gen 9 NUN; browser WebHID prompt pending interactive test.
 - **Removal condition**: Replace with per-device rules if threat model changes or upstream browser WebHID mediates per-interface descriptors via portal.
 
 ## 4. ONLYOFFICE Copied Font Bundle & Private Font Directory
@@ -56,5 +56,5 @@ Every non-obvious workaround below records scope, validation, and explicit remov
 - **Root cause**: Upstream `noctalia`'s NixOS module generates `After=<target>` (`After=umbriel-session.target`) alongside `Before=graphical-session.target`. Meanwhile upstream `umbriel`'s `umbriel-session.target` sets `Wants=graphical-session.target` without `DefaultDependencies=no`, causing systemd to synthesize an implicit `After=graphical-session.target` on `umbriel-session.target`, closing the 3-way cycle. Upstream's non-Nix `assets/noctalia.service.in` explicitly orders `After=umbriel.service` instead.
 - **Implementation**: Set `systemd.user.services.noctalia.after = lib.mkForce [ "umbriel.service" ];` in `profiles/desktop-nun.nix`, preserving `WantedBy=umbriel-session.target`, `PartOf=umbriel-session.target`, and `Before=graphical-session.target`.
 - **Scope**: NUN desktop profile only.
-- **Validation**: Verified cycle-free unit resolution via `systemd-analyze --user verify` against built NUN user units and guarded at evaluation time in [`tests/evaluation.nix`](../tests/evaluation.nix). Live NUN boot acceptance pending re-staging via `nixos-rebuild boot`.
+- **Validation**: Verified cycle-free unit resolution via `systemd-analyze --user verify` against built NUN user units, guarded at evaluation time in [`tests/evaluation.nix`](../tests/evaluation.nix), and confirmed active (`noctalia.service`, `umbriel.service`, `umbriel-session.target`, zero failed units) on booted Gen 9 NUN.
 - **Removal condition**: Remove once upstream `noctalia/nix/nixos-module.nix` orders `After=umbriel.service` (instead of `umbriel-session.target`) or upstream `umbriel-session.target` sets `DefaultDependencies=no` (while preserving startup before `graphical-session.target`).
