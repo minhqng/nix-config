@@ -8,7 +8,7 @@ Automated, privacy-sanitized capture and restoration of interactive GUI preferen
 
 | Layer | Location / Mechanism | Owner | Purpose | Public Git Sync |
 |---|---|---|---|---|
-| **A — Declarative Baseline** | NixOS & Home Manager (`modules/home/desktop/nun/*.nix`) -> `~/.config/noctalia/config.toml`, `~/.config/noctalia/palettes/{MineralJade,Glacier,AurumSlate}.json`, `~/.config/luciole/config.toml` | NixOS / Git (`main`, `feature/*`) | System policy, security (`lockscreen.enabled`, `lock_before_suspend`, `polkit`, `idle`), hardware display layout, keybindings, Mineral Jade defaults | Tracked in main Nix source tree |
+| **A — Declarative Baseline** | NixOS & Home Manager (`modules/home/desktop/nun/*.nix`) -> `~/.config/noctalia/config.toml`, `~/.config/noctalia/palettes/{MineralJade,Glacier,AurumSlate}.json`, `~/.config/luciole/config.toml` | NixOS / Git (`main`) | System policy, security (`lockscreen.enabled`, `lock_before_suspend`, `polkit`, `idle`), hardware display layout, keybindings, Mineral Jade defaults | Tracked in main Nix source tree |
 | **B — Mutable GUI Overrides** | `$NOCTALIA_STATE_HOME/noctalia/settings.toml` (`~/.local/state/noctalia/settings.toml`), `$XDG_CONFIG_HOME/noctalia/palettes/<User>.json`, optional `$XDG_CONFIG_HOME/luciole/settings.toml` | Running Noctalia / Luciole apps (writable regular files, **never** nix-store symlinks) | Personal graphical overrides recorded automatically when customizing via Noctalia Settings; cleared automatically by Noctalia when reset to Layer A defaults | Read-only source for sanitizer; never overwritten during capture |
 | **C — Versioned Snapshot** | Dedicated isolated Git worktree (`~/.local/state/nix-config-state/worktrees/inspiron-7620`) on orphan branch `state/inspiron-7620` | `nix-config-state` (`tools/desktop-state-sync/`) | Sanitized TOML overrides, `manifest.json`, portable user custom palettes (`palettes/`), and approved non-repo wallpapers (`wallpapers/`) | Pushed fast-forward to `origin state/inspiron-7620` |
 | **D — Private Application State** | `~/.local/state/noctalia/{notification_history.enc,clipboard/,recently_used.json,usage_counts.json,state.toml,plugins/}`, `calendar.*`, personal media (`~/Pictures/`) | Local encrypted home / offline Restic & Btrfs backups (`backup.md`) | Credentials, history, caches, personal photos, local executable hooks | **Excluded permanently** from public Git |
@@ -35,8 +35,8 @@ Every TOML key parsed via `tomllib` in `tools/desktop-state-sync/desktop_state_s
 | `system` | `system.monitor.*` poll intervals & thresholds | `ALLOW_WITH_SANITIZATION` | Excludes hardware-specific `cpu_temp_sensor_path` (`DENY_LOCAL_HARDWARE`) |
 | `hot_corners` | `enabled`, `delay_ms`, non-command built-in corner `action` | `ALLOW_WITH_SANITIZATION` | Strips `command` and `"exec ..."` actions |
 | `hooks`, `idle`, `storage`, `keybinds`, `plugins`, `plugin_settings`, `calendar`, `include`, `config` | Whole top-level sections | `DENY` | Security, compositor keybinds, untrusted plugins, shell hooks, calendar URLs/certs, or local includes never enter Layer C |
-| `luciole` (`~/.config/luciole/settings.toml`) | `schema_version = 1` + UI view/sort/column/sidebar/preview/chooser `[browser]` settings | `ALLOW_WITH_SANITIZATION` | Excludes `browser.terminal_command`, `browser.keybinds`, and unknown keys (`DENY_COMMAND_OR_KEYBIND`) |
-| Content / Secret Guard | Every surviving string value & `manifest.json` | `FAIL_CLOSED` | Rejects commit/push if `gitleaks dir --redact --exit-code 1`, PEM headers, API tokens, `.ics`/auth URLs, or `/home/<user>/` paths appear anywhere in staged output |
+| `luciole` (`~/.config/luciole/settings.toml`) | `schema_version = 1` + portable UI view/sort/column/sidebar/preview/chooser `[browser]` settings | `ALLOW_WITH_SANITIZATION` | Excludes `browser.terminal_command`, `browser.keybinds`, local `default_folder`/`chooser_start_folder` filesystem paths (`DENY_LOCAL_PRIVATE_PATH`), and unknown keys |
+| Content / Secret Guard | Every surviving string value & `manifest.json` | `FAIL_CLOSED` | Rejects commit/push if `gitleaks dir --redact --exit-code 1`, PEM headers, API tokens, `.ics`/auth URLs, or `/home/<user>` paths appear anywhere in staged output. **Defense-in-depth note**: `gitleaks` alone does not guarantee complete privacy protection; privacy relies on the combination of default-deny AST allowlisting, symlink/path containment checks, asset allowlists, and manual snapshot review |
 
 ---
 
@@ -46,14 +46,15 @@ Defined strictly inside [`modules/home/desktop/nun/state-sync.nix`](../../module
 
 1. **Login / Pre-Noctalia Restore (`noctalia-state-restore.service`)**: Runs `Before=noctalia.service` (`After=umbriel.service`, `ConditionEnvironment=XDG_CURRENT_DESKTOP=umbriel`).
    - Preserves existing newer/local `settings.toml` untouched without delaying login on network I/O (local state is authoritative; schedules background debounce/push if dirty).
-   - If local `settings.toml` is absent (fresh install / cleared state), fetches `state/inspiron-7620` if online, checks compatibility against installed Noctalia, materializes portable assets, and writes `~/.local/state/noctalia/settings.toml` before Noctalia starts.
+   - If local `settings.toml` is absent (fresh install / cleared state), fetches `state/inspiron-7620` anonymously via public HTTPS (`https://github.com/minhqng/nix-config.git`, requiring zero SSH credentials), checks compatibility against installed Noctalia/Luciole, verifies no symlink/path traversal, materializes portable assets, and writes `~/.local/state/noctalia/settings.toml` before Noctalia starts.
+   - If the machine is offline during initial login, desktop startup proceeds unaffected with Mineral Jade defaults and sets a guard so missing-state recovery **cannot** commit or push an empty snapshot over existing remote preferences.
 2. **Watch & Coalesce (`noctalia-state-watch.path` -> `noctalia-state-debounce.service` -> `noctalia-state-debounce.timer`)**:
    - Kernel `inotify` (`PathChanged`) watches `settings.toml`, `luciole/settings.toml`, and `palettes/` (handles atomic temp+rename and absent-to-created transitions with zero polling).
    - `mark-dirty` resets a monotonic **25-second quiet timer** (`restart --no-block noctalia-state-debounce.timer`) so rapid slider/widget bursts coalesce into one capture.
 3. **Validate & Local Commit (`noctalia-state-sync.service`)**:
    - Sanitizes Layer B AST -> checks `gitleaks dir` -> validates standalone & merged configs via `noctalia config validate` and `noctalia config export --credentials omit` (plus `luciole config validate` if present) -> commits atomically to `state/inspiron-7620` worktree -> restarts 2-minute batch push (`noctalia-state-push.timer`).
 4. **Batched Push & Offline Retry (`noctalia-state-push.timer`, `noctalia-state-reconcile.timer`)**:
-   - Batch-publishes queued commits after 2 minutes via non-interactive `git push` (`BatchMode=yes`, fast-forward only, never force-pushes).
+   - Batch-publishes queued commits after 2 minutes via authenticated SSH (`git@github.com:minhqng/nix-config.git`, `BatchMode=yes`, fast-forward only, never force-pushes).
    - `reconcile.timer` runs every 3 minutes to catch missed writes and retry deferred offline pushes.
 5. **Best-Effort Logout Flush (`noctalia-state-logout.service`)**:
    - Uses `RemainAfterExit=yes` with `ExecStop=... flush-on-logout` (`TimeoutStopSec=5s`) to commit immediate pre-logout edits cleanly without delaying shutdown or logout.
@@ -85,7 +86,7 @@ nix-config-state restore --rev HEAD~1 --force  # Recover an earlier historical s
   nix develop --no-update-lock-file --command python3 -m unittest -v tests/desktop-state-sync/test_state_sync.py
   ```
 - **Live GUI Verification Checklist** (post-activation):
-  1. Toggle a benign setting in Noctalia Settings (e.g. bar thickness / clock seconds), confirm immediate apply and automatic commit + push to `origin state/inspiron-7620` within ~3 minutes without touching `/home/minhqng/Projects/nix-config` (`feature/*` or `main`).
+  1. Toggle a benign setting in Noctalia Settings (e.g. bar thickness / clock seconds), confirm immediate apply and automatic commit + push to `origin state/inspiron-7620` within ~3 minutes without touching `/home/minhqng/Projects/nix-config` (`main`).
   2. Reset that setting to default cleanly and verify the key disappears from `state/inspiron-7620:noctalia/settings.toml`.
   3. Select a personal photo from `~/Pictures/` and confirm a local notification warns it stays local while other edits still sync.
   4. Move a shared wallpaper into `~/.local/share/noctalia/synced-wallpapers/`, select it, and verify it syncs under `wallpapers/` on `state/inspiron-7620`.

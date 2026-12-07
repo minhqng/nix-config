@@ -31,6 +31,7 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 - `noctalia-greeter` `1.7.1` + `greetd` + `adwaita-icon-theme` cursor theme
 - `nixos-icons` monochrome NixOS SVG launcher emblem (`nix-snowflake-white.svg`)
 - `gvfs` + `udisks2` + `glib.bin` (`gapplication` for `DBusActivatable` GNOME entries such as `org.gnome.Weather`)
+- `nix-config-state` `1.0.0` ([`tools/desktop-state-sync/`](../tools/desktop-state-sync) + `gitleaks` `8.30.1` runtime check in `modules/home/desktop/nun/state-sync.nix`)
 
 ### GNOME (`profiles/desktop-gnome.nix`)
 - `gdm`, `gnome-shell` `51.1`, `mutter` `51.1`, `nautilus` `51.1`, `xdg-desktop-portal-gnome` `51.0`, `sushi`

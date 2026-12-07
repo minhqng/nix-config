@@ -12,9 +12,10 @@ import subprocess
 import tempfile
 import time
 import tomllib
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from . import __version__
 from .git_store import (
@@ -23,12 +24,16 @@ from .git_store import (
     ensure_worktree,
     export_revision_tree,
     get_head_commit,
+    has_head_commit,
     pull_remote_if_safe,
     push_fast_forward,
     stage_and_commit_snapshot,
 )
 from .paths import SyncPaths, discover_repo_wallpapers_root
 from .policy import (
+    ALLOWED_WALLPAPER_EXTENSIONS,
+    MAX_CUSTOM_PALETTE_BYTES,
+    MAX_SYNCED_WALLPAPER_BYTES,
     SAFE_PALETTE_NAME_RE,
     PolicyResult,
     collect_user_palettes,
@@ -47,7 +52,71 @@ class SyncValidationError(RuntimeError):
 
 
 def _utc_now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _read_system_revision() -> dict[str, str] | None:
+    """Capture active NixOS configuration and kernel revision when running on NixOS."""
+    nv = shutil.which("nixos-version")
+    if not nv:
+        return None
+    try:
+        proc = subprocess.run([nv, "--json"], capture_output=True, text=True, timeout=3, check=False)
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return None
+        parsed = json.loads(proc.stdout)
+        if not isinstance(parsed, dict):
+            return None
+        info: dict[str, str] = {}
+        for k in ("configurationRevision", "nixosVersion", "kernelVersion"):
+            val = parsed.get(k)
+            if isinstance(val, str) and val:
+                info[k] = val
+        return info or None
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+
+
+def _is_empty_noctalia_overrides(data: dict[str, Any]) -> bool:
+    return set(data.keys()) <= {"config_version"}
+
+
+def _is_empty_snapshot(
+    noctalia_sanitized: dict[str, Any],
+    luciole_present: bool,
+    palettes: dict[str, bytes],
+    synced_wallpapers: dict[str, bytes],
+) -> bool:
+    return (
+        _is_empty_noctalia_overrides(noctalia_sanitized)
+        and not luciole_present
+        and not palettes
+        and not synced_wallpapers
+    )
+
+
+def _local_state_is_strictly_empty(paths: SyncPaths) -> bool:
+    """Return True if no non-trivial user preferences or custom assets exist locally."""
+    if paths.luciole_settings_toml.is_file() and not paths.luciole_settings_toml.is_symlink():
+        try:
+            luc = toml_loads(paths.luciole_settings_toml.read_text(encoding="utf-8"))
+            if luc and luc != {"schema_version": 1}:
+                return False
+        except (OSError, tomllib.TOMLDecodeError):
+            return False
+
+    if paths.noctalia_palettes_dir.is_dir():
+        for pal in paths.noctalia_palettes_dir.iterdir():
+            if pal.suffix == ".json" and not pal.is_symlink() and pal.is_file():
+                return False
+
+    if not paths.noctalia_settings_toml.is_file():
+        return True
+    try:
+        raw = toml_loads(paths.noctalia_settings_toml.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return False
+    return _is_empty_noctalia_overrides(raw)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -129,10 +198,13 @@ def _load_runtime(paths: SyncPaths) -> dict[str, Any]:
     default: dict[str, Any] = {
         "paused": False,
         "paused_since": None,
+        "awaiting_initial_restore": False,
         "dirty_since": None,
         "observed_raw_sha256": {},
         "last_captured_content_hash": None,
+        "last_captured_commit": None,
         "last_applied_content_hash": None,
+        "last_applied_commit": None,
         "last_capture_at": None,
         "last_push_at": None,
         "last_push_attempt_at": None,
@@ -419,7 +491,7 @@ def _build_snapshot_files(
             raw_luciole = toml_loads(paths.luciole_settings_toml.read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as exc:
             raise SyncValidationError(f"Invalid TOML in {paths.luciole_settings_toml}: {exc}") from exc
-        luciole_res = sanitize_luciole_settings(raw_luciole)
+        luciole_res = sanitize_luciole_settings(raw_luciole, paths)
         if not luciole_res.sanitized or luciole_res.sanitized == {"schema_version": 1}:
             luciole_present = False
 
@@ -457,6 +529,21 @@ def _build_snapshot_files(
             )
         elif asset.kind == "noctalia_asset":
             asset_manifest_entries.append({"asset_id": asset.asset_id, "kind": "builtin"})
+
+    scrub_entries = list(noctalia_res.scrubbed)
+    if luciole_res:
+        scrub_entries.extend(luciole_res.scrubbed)
+    scrub_report = [{"path": s.path, "reason_code": s.reason_code, "detail": s.detail} for s in scrub_entries]
+
+    # Never allow missing-state recovery or an uninitialized worktree to publish an empty snapshot
+    # over pre-existing remote preferences before initial restoration has occurred.
+    uninitialized_sync = (
+        not has_head_commit(paths)
+        or bool(runtime.get("awaiting_initial_restore"))
+        or (not runtime.get("last_captured_content_hash") and not runtime.get("last_applied_content_hash"))
+    )
+    if uninitialized_sync and _is_empty_snapshot(noctalia_res.sanitized, luciole_present, palettes, synced_wallpapers):
+        return (False, {}, runtime.get("last_captured_content_hash") or "", scrub_report, raw_hashes)
 
     # Suppress pure wallpaper-rotation churn when wallpaper automation is enabled.
     automation_enabled = _is_wallpaper_automation_enabled(paths, raw_noctalia)
@@ -500,11 +587,6 @@ def _build_snapshot_files(
         if luciole_present
         else ""
     )
-
-    scrub_entries = list(noctalia_res.scrubbed)
-    if luciole_res:
-        scrub_entries.extend(luciole_res.scrubbed)
-    scrub_report = [{"path": s.path, "reason_code": s.reason_code, "detail": s.detail} for s in scrub_entries]
 
     files: dict[str, bytes] = {
         "noctalia/settings.toml": noctalia_toml_str.encode("utf-8"),
@@ -553,6 +635,7 @@ def _build_snapshot_files(
         "profile": paths.profile,
         "captured_at": _utc_now_iso(),
         "content_hash": content_hash,
+        "system_revision": _read_system_revision(),
         "apps": {
             "noctalia": {
                 "config_version": config_version,
@@ -684,6 +767,10 @@ def capture_once(paths: SyncPaths, *, force: bool = False) -> dict[str, Any]:
 
         summary_msg = f"state({paths.host}): capture validated desktop preferences"
         try:
+            # If local worktree is unborn (e.g., offline initial boot) and network is now available,
+            # pull existing remote history before committing so history stays fast-forward.
+            if not has_head_commit(paths):
+                pull_remote_if_safe(paths, timeout_sec=3)
             created, commit_sha = stage_and_commit_snapshot(
                 paths,
                 files,
@@ -698,7 +785,9 @@ def capture_once(paths: SyncPaths, *, force: bool = False) -> dict[str, Any]:
 
         runtime["observed_raw_sha256"] = raw_hashes
         runtime["dirty_since"] = None
+        runtime["awaiting_initial_restore"] = False
         runtime["last_captured_content_hash"] = content_hash
+        runtime["last_captured_commit"] = commit_sha
         runtime["last_capture_at"] = _utc_now_iso()
         if created:
             runtime["pending_push"] = True
@@ -833,6 +922,8 @@ def _apply_snapshot_locked(
     src_root = snapshot_dir or paths.worktree_dir
     manifest_file = src_root / "manifest.json"
     snap_noctalia = src_root / "noctalia" / "settings.toml"
+    if manifest_file.is_symlink() or snap_noctalia.is_symlink():
+        raise SyncValidationError("Refusing restore: snapshot contains symlinked metadata/config")
     if not manifest_file.is_file() or not snap_noctalia.is_file():
         return {"status": "no_snapshot", "restored": False}
 
@@ -861,10 +952,14 @@ def _apply_snapshot_locked(
             rel_name = rel_file[len("wallpapers/") :]
             if not rel_name or ".." in Path(rel_name).parts:
                 raise SyncValidationError(f"Unsafe snapshot wallpaper path: {rel_name}")
+            if Path(rel_name).suffix.lower() not in ALLOWED_WALLPAPER_EXTENSIONS:
+                raise SyncValidationError(f"Unsupported snapshot wallpaper extension: {rel_name}")
             src = src_root / rel_file
-            if not src.is_file():
-                raise SyncValidationError(f"Missing wallpaper asset in snapshot: {rel_file}")
+            if src.is_symlink() or not src.is_file():
+                raise SyncValidationError(f"Missing or unsafe wallpaper asset in snapshot: {rel_file}")
             blob = src.read_bytes()
+            if len(blob) > MAX_SYNCED_WALLPAPER_BYTES:
+                raise SyncValidationError(f"Oversized snapshot wallpaper asset: {rel_file}")
             expected_sha = wp_entry.get("sha256")
             if expected_sha and _sha256_bytes(blob) != expected_sha:
                 raise SyncValidationError(f"Wallpaper SHA-256 mismatch for {rel_file}")
@@ -874,15 +969,28 @@ def _apply_snapshot_locked(
     snap_pal_dir = src_root / "palettes"
     if snap_pal_dir.is_dir():
         for pal in sorted(snap_pal_dir.glob("*.json")):
+            if pal.is_symlink() or not pal.is_file():
+                raise SyncValidationError(f"Unsafe palette entry in snapshot: {pal.name}")
             if not SAFE_PALETTE_NAME_RE.match(pal.stem):
                 raise SyncValidationError(f"Unsafe palette filename in snapshot: {pal.name}")
-            staged_palettes[pal.name] = pal.read_bytes()
+            pbytes = pal.read_bytes()
+            if len(pbytes) > MAX_CUSTOM_PALETTE_BYTES:
+                raise SyncValidationError(f"Oversized palette in snapshot: {pal.name}")
+            try:
+                parsed_pal = json.loads(pbytes.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise SyncValidationError(f"Invalid JSON in snapshot palette {pal.name}: {exc}") from exc
+            if not isinstance(parsed_pal, dict):
+                raise SyncValidationError(f"Snapshot palette root must be a JSON object: {pal.name}")
+            staged_palettes[pal.name] = pbytes
 
     snap_luciole = src_root / "luciole" / "settings.toml"
     luciole_data: dict[str, Any] | None = None
+    if snap_luciole.is_symlink():
+        raise SyncValidationError("Refusing restore: snapshot Luciole settings cannot be a symlink")
     if snap_luciole.is_file():
         raw_luc = toml_loads(snap_luciole.read_text(encoding="utf-8"))
-        luc_check = sanitize_luciole_settings(raw_luc)
+        luc_check = sanitize_luciole_settings(raw_luc, paths)
         if luc_check.scrubbed:
             raise SyncValidationError("Refusing restore: snapshot Luciole settings contain disallowed keys")
         luciole_data = luc_check.sanitized
@@ -977,7 +1085,7 @@ def _apply_snapshot_locked(
 
     # Backup existing state cleanly before replacing if force-restoring.
     if force and (paths.noctalia_settings_toml.exists() or paths.luciole_settings_toml.exists()):
-        ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        ts = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
         paths.backups_dir.mkdir(parents=True, exist_ok=True)
         bdir = paths.backups_dir / f"pre-restore-{ts}"
         suffix = 1
@@ -1018,9 +1126,12 @@ def _apply_snapshot_locked(
         paths.luciole_settings_toml.unlink()
 
     # Update observed_raw_sha256 immediately so watcher does not treat restored files as new GUI edits.
+    applied_commit = commit_sha or get_head_commit(paths)
     content_hash = str(manifest.get("content_hash") or "")
     runtime["observed_raw_sha256"] = _watched_hashes(paths)
+    runtime["awaiting_initial_restore"] = False
     runtime["last_applied_content_hash"] = content_hash
+    runtime["last_applied_commit"] = applied_commit
     runtime["last_captured_content_hash"] = content_hash
     runtime["dirty_since"] = None
     runtime["last_validation_error"] = None
@@ -1029,7 +1140,7 @@ def _apply_snapshot_locked(
     return {
         "status": "restored",
         "restored": True,
-        "commit": commit_sha or get_head_commit(paths),
+        "commit": applied_commit,
         "content_hash": content_hash,
         "missing_assets": missing_real,
     }
@@ -1044,19 +1155,32 @@ def reconcile_login(paths: SyncPaths) -> dict[str, Any]:
     with _state_lock(paths):
         runtime = _load_runtime(paths)
         live_present = paths.noctalia_settings_toml.is_file()
+        retry_pending_restore = bool(runtime.get("awaiting_initial_restore")) and _local_state_is_strictly_empty(paths)
+        should_restore = (not live_present) or retry_pending_restore
 
         try:
-            ensure_worktree(paths, fetch_remote=not live_present, network_timeout=5)
-        except GitSyncError as exc:
+            ensure_worktree(paths, fetch_remote=should_restore, network_timeout=5)
+        except (GitSyncError, OSError, subprocess.SubprocessError) as exc:
+            if should_restore:
+                runtime["awaiting_initial_restore"] = True
+                _save_runtime(paths, runtime)
             return {"status": "git_error", "error": str(exc), "restored": False}
 
-        if not live_present:
-            pull_outcome = pull_remote_if_safe(paths, timeout_sec=5)
+        if should_restore:
+            try:
+                pull_outcome = pull_remote_if_safe(paths, timeout_sec=5)
+            except (GitSyncError, OSError, subprocess.SubprocessError) as exc:
+                pull_outcome = PushOutcome(status="offline", message=str(exc))
+
             try:
                 res = _apply_snapshot_locked(paths, runtime, force=False)
+                if not res["restored"]:
+                    runtime["awaiting_initial_restore"] = True
+                    _save_runtime(paths, runtime)
                 return {"status": res["status"], "restored": res["restored"], "pull": pull_outcome.status}
             except (SyncValidationError, ValueError) as exc:
                 err = str(exc)
+                runtime["awaiting_initial_restore"] = True
                 runtime["last_validation_error"] = err
                 _save_runtime(paths, runtime)
                 _notify_rate_limited(
@@ -1070,6 +1194,9 @@ def reconcile_login(paths: SyncPaths) -> dict[str, Any]:
                 return {"status": "restore_error", "error": err, "restored": False}
 
         # Live local settings exist -> local state stays authoritative (never delay login on GitHub).
+        if runtime.get("awaiting_initial_restore"):
+            runtime["awaiting_initial_restore"] = False
+            _save_runtime(paths, runtime)
         current_hashes = _watched_hashes(paths)
         changed_while_away = current_hashes != runtime.get("observed_raw_sha256")
         if changed_while_away and not runtime.get("paused"):
@@ -1173,9 +1300,13 @@ def get_status(paths: SyncPaths) -> dict[str, Any]:
             "branch": paths.branch,
             "remote": paths.remote,
             "remote_url": paths.remote_url,
+            "read_remote_url": paths.read_remote_url,
             "worktree_dir": str(paths.worktree_dir),
             "worktree_present": (paths.worktree_dir / ".git").exists(),
             "head_commit": head_commit,
+            "last_captured_commit": runtime.get("last_captured_commit"),
+            "last_applied_commit": runtime.get("last_applied_commit"),
+            "awaiting_initial_restore": bool(runtime.get("awaiting_initial_restore")),
             "noctalia_settings_toml": str(paths.noctalia_settings_toml),
             "noctalia_settings_exists": paths.noctalia_settings_toml.is_file(),
             "luciole_settings_toml": str(paths.luciole_settings_toml),

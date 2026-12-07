@@ -35,11 +35,10 @@ Reboot cleanly (`systemctl reboot`), then verify:
 
 Compare candidate and active system packages before or after reboot using `nvd diff /run/current-system ./result-production`.
 
-## 3. Post-Acceptance Cleanup & Promotion to `main`
+## 3. Post-Acceptance Promotion to `main`
 
 Only after completing [`tests/acceptance.md`](../../tests/acceptance.md):
 
-1. Remove temporary baseline fallbacks in [`profiles/desktop-gnome.nix`](../../profiles/desktop-gnome.nix) (`gnome-console`, `gnome-system-monitor`, `papers`) and temporary `qt6Packages.fcitx5-unikey` in [`modules/nixos/input-method.nix`](../../modules/nixos/input-method.nix) once replacements are validated.
-2. Adjust `boot.loader.systemd-boot.configurationLimit` from `10` to `5` in [`modules/nixos/boot.nix`](../../modules/nixos/boot.nix) after confirming `/boot` usage stays minimal.
-3. Re-evaluate, rebuild, fast-forward/merge the validated candidate branch into `main` cleanly, tag the accepted release, and push.
-4. Keep at least 2–3 known-good system generations retained before any future garbage collection.
+1. Verify `boot.loader.systemd-boot.configurationLimit` stays at `10` in [`modules/nixos/boot.nix`](../../modules/nixos/boot.nix) while known-good recovery generations (including `Gen 10`) remain directly selectable in `systemd-boot`.
+2. Re-evaluate, build all three targets (`inspiron-7620-nun`, `inspiron-7620-gnome`, `inspiron-7620`), fast-forward promote the validated branch into `main`, tag the accepted release, and push.
+3. Keep at least 2–3 known-good system generations retained before any future garbage collection.

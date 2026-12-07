@@ -11,7 +11,6 @@ from typing import Any
 
 from .paths import (
     NOCTALIA_ASSET_TOKEN,
-    NOCTALIA_EXPECTED_MAX_CONFIG_VERSION,
     REPO_WALLPAPER_TOKEN,
     SYNCED_WALLPAPER_TOKEN,
     SyncPaths,
@@ -553,6 +552,13 @@ def _sanitize_relative_asset(rel: Path) -> bool:
     return all(part not in {"", ".", ".."} and "/" not in part and "\x00" not in part for part in rel.parts)
 
 
+def _is_safe_image_token(text: str) -> bool:
+    if not IMAGE_TOKEN_RE.match(text):
+        return False
+    _, _, rest = text.partition("/")
+    return bool(rest) and _sanitize_relative_asset(Path(rest))
+
+
 def classify_image_or_dir_path(
     raw: str,
     *,
@@ -569,7 +575,7 @@ def classify_image_or_dir_path(
         return ""
     if not expect_dir and text.startswith("color:"):
         return text
-    if IMAGE_TOKEN_RE.match(text):
+    if _is_safe_image_token(text):
         return text
 
     expanded = Path(text).expanduser() if text.startswith("~") else Path(text)
@@ -749,7 +755,7 @@ def _sanitize_widget_tree(
             continue
         if k == "path" and isinstance(v, str):
             home_str = str(paths.home)
-            if v.startswith(home_str) or v.startswith("~"):
+            if v.startswith((home_str, "~")):
                 result.add_scrub(child_path, "DENY_LOCAL_PRIVATE_PATH", "User home path in widget kept local-only")
                 continue
             out[k] = v
@@ -790,10 +796,9 @@ def _sanitize_theme(tbl: dict[str, Any], paths: SyncPaths, result: PolicyResult)
             if tpl_out:
                 out["templates"] = tpl_out
         elif k in NOCTALIA_THEME_ALLOWED:
-            if k == "custom_palette":
-                if not isinstance(v, str) or (v and not SAFE_PALETTE_NAME_RE.match(v)):
-                    result.add_scrub(kp, "DENY_UNSAFE_NAME", "Invalid custom palette name")
-                    continue
+            if k == "custom_palette" and (not isinstance(v, str) or (v and not SAFE_PALETTE_NAME_RE.match(v))):
+                result.add_scrub(kp, "DENY_UNSAFE_NAME", "Invalid custom palette name")
+                continue
             out[k] = v
         else:
             result.add_scrub(kp, "DENY_UNKNOWN", f"Unrecognized theme field: {k}")
@@ -1028,7 +1033,9 @@ def _sanitize_shell(tbl: dict[str, Any], result: PolicyResult) -> dict[str, Any]
                     result.add_scrub(skp, "DENY_SECURITY_OR_PRIVATE", f"Shell setting '{skp}' excluded")
                     continue
                 if allowed_keys is None or sk in allowed_keys:
-                    sub_out[sk] = sv
+                    san_sv = _sanitize_cosmetic_tree(sv, skp, result)
+                    if san_sv is not None:
+                        sub_out[sk] = san_sv
                 else:
                     result.add_scrub(skp, "DENY_UNKNOWN", f"Unrecognized shell field: {skp}")
             if sub_out:
@@ -1310,9 +1317,10 @@ def sanitize_noctalia_settings(raw: dict[str, Any], paths: SyncPaths) -> PolicyR
     return result
 
 
-def sanitize_luciole_settings(raw: dict[str, Any]) -> PolicyResult:
+def sanitize_luciole_settings(raw: dict[str, Any], paths: SyncPaths | None = None) -> PolicyResult:
     """Filter Luciole overrides using explicit allowlist (UI prefs only; no commands/keybinds)."""
     result = PolicyResult(sanitized={})
+    home_str = str(paths.home).rstrip("/") if paths else "/home/minhqng"
     for root_key, val in raw.items():
         if root_key == "schema_version":
             if not isinstance(val, int) or isinstance(val, bool) or val != 1:
@@ -1323,6 +1331,14 @@ def sanitize_luciole_settings(raw: dict[str, Any]) -> PolicyResult:
             for bk, bv in val.items():
                 if bk in LUCIOLE_BROWSER_DENIED:
                     result.add_scrub(f"browser.{bk}", "DENY_COMMAND_OR_KEYBIND", f"Luciole browser.{bk} stays local/declarative")
+                elif bk in {"default_folder", "chooser_start_folder"} and isinstance(bv, str) and (
+                    bv.startswith(("~", "/")) or home_str in bv
+                ):
+                    result.add_scrub(
+                        f"browser.{bk}",
+                        "DENY_LOCAL_PRIVATE_PATH",
+                        f"Local folder path in browser.{bk} kept local-only",
+                    )
                 elif bk in LUCIOLE_BROWSER_ALLOWED:
                     b_out[bk] = bv
                 else:
@@ -1371,7 +1387,8 @@ def collect_user_palettes(paths: SyncPaths, result: PolicyResult) -> dict[str, b
 def scan_for_secrets_and_private_paths(data: Any, paths: SyncPaths, prefix: str = "") -> list[str]:
     """Fail-closed deep inspection across all serialized snapshot values."""
     findings: list[str] = []
-    home_prefix = str(paths.home).rstrip("/") + "/"
+    home_str = str(paths.home).rstrip("/")
+    home_prefix = home_str + "/"
     if isinstance(data, dict):
         for k, v in data.items():
             findings.extend(scan_for_secrets_and_private_paths(v, paths, f"{prefix}.{k}" if prefix else str(k)))
@@ -1382,9 +1399,28 @@ def scan_for_secrets_and_private_paths(data: Any, paths: SyncPaths, prefix: str 
         for name, rx in SECRET_PATTERNS:
             if rx.search(data):
                 findings.append(f"{prefix}: matched secret pattern '{name}'")
-        if home_prefix in data or "/home/minhqng/" in data:
+        if data == home_str or home_prefix in data or data == "/home/minhqng" or "/home/minhqng/" in data:
             findings.append(f"{prefix}: un-normalized home directory path leaked in public snapshot")
     return findings
+
+
+def _safe_contained_target(root: Path, rel: str, *, allow_symlink: bool = True) -> Path | None:
+    rel_path = Path(rel)
+    if not _sanitize_relative_asset(rel_path):
+        return None
+    try:
+        root_real = root.resolve()
+        candidate = root / rel_path
+        if not allow_symlink and (candidate.is_symlink() or _contains_symlink_component(root_real, rel_path)):
+            return None
+        cand_real = candidate.resolve()
+        if cand_real != root_real and root_real not in cand_real.parents:
+            return None
+        if candidate.exists():
+            return candidate
+    except OSError:
+        return None
+    return None
 
 
 def materialize_portable_tokens(
@@ -1443,23 +1479,25 @@ def materialize_portable_tokens(
             return None
         if data.startswith(REPO_WALLPAPER_TOKEN + "/"):
             rel = data[len(REPO_WALLPAPER_TOKEN) + 1 :]
-            if repo_wp_root is not None and (repo_wp_root / rel).exists():
-                return str(repo_wp_root / rel)
+            target = _safe_contained_target(repo_wp_root, rel) if repo_wp_root is not None else None
+            if target is not None:
+                return str(target)
             missing_assets.append(data)
             return None
         if data == SYNCED_WALLPAPER_TOKEN:
             return str(paths.synced_wallpapers_dir)
         if data.startswith(SYNCED_WALLPAPER_TOKEN + "/"):
             rel = data[len(SYNCED_WALLPAPER_TOKEN) + 1 :]
-            target = paths.synced_wallpapers_dir / rel
-            if target.exists():
+            target = _safe_contained_target(paths.synced_wallpapers_dir, rel, allow_symlink=False)
+            if target is not None:
                 return str(target)
             missing_assets.append(data)
             return None
         if data.startswith(NOCTALIA_ASSET_TOKEN + "/"):
             rel = data[len(NOCTALIA_ASSET_TOKEN) + 1 :]
-            if noctalia_asset_root is not None and (noctalia_asset_root / rel).exists():
-                return str(noctalia_asset_root / rel)
+            target = _safe_contained_target(noctalia_asset_root, rel) if noctalia_asset_root is not None else None
+            if target is not None:
+                return str(target)
             missing_assets.append(data)
             return None
     return data

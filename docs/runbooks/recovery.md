@@ -8,7 +8,7 @@ Note the strict distinction:
 
 ## 2. Boot-Level Recovery
 
-1. **Previous known-good generation**: Hold Space (or wait 3s) at the `systemd-boot` menu and select the previous NixOS generation (`Gen 7` GNOME baseline or prior accepted build).
+1. **Previous known-good generation**: Hold Space (or wait 3s) at the `systemd-boot` menu and select a previous known-good NixOS generation (for example `Gen 10`, the Revision 3.0 `6.18.66` baseline, or the immediately preceding accepted generation).
 2. **GNOME fallback within current generation**: In `systemd-boot`, pick the `nixos-generation-*-GNOME-*` entry (built by `specialisation.gnome`) if NUN fails after login/greeter update.
 3. **Emergency single-desktop build**: If one desktop module breaks upstream, build or boot the independent flake output:
    ```bash
@@ -35,7 +35,7 @@ Note the strict distinction:
   ```bash
   nix-config-state status
   nix-config-state pause                    # Prevent automatic overwrites while debugging
-  nix-config-state restore --fetch --force  # Backs up ~/.local/state/noctalia to backups/ first
+  nix-config-state restore --fetch --force  # Fetches anonymously via HTTPS, backs up ~/.local/state/noctalia to backups/ first, and applies
   systemctl --user status noctalia-state-restore.service noctalia-state-watch.path
   ```
   Note: If booting an older NixOS generation (e.g., Generation 10) whose Noctalia binary rejects a newer remote `config_version`, `nix-config-state` fails closed cleanly and keeps Layer A defaults intact rather than corrupting `~/.local/state/noctalia/settings.toml`. See [`desktop-state-sync.md`](desktop-state-sync.md).

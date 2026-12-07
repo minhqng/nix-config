@@ -15,7 +15,7 @@ Observed pre-activation Revision 3.0 live runtime baseline (`Gen 10`) and Revisi
 - **Active OS**: NixOS `27.05.20261201.c555305 (Axolotl)`, `nix (Nix) 2.35.6`, Linux `6.18.66` (`umbriel 0.1.0`, `noctalia 5.6.0`, `fcitx5 5.1.23`)
 - **Booted & Current System**: `/nix/store/ryjvr66g48q0s7p03amr7568xnw5q63j-nixos-system-inspiron-7620-NUN-27.05.20261201.c555305` (Generation 10, `workstation-rev3.0` at `e747da2`)
 - **Boot Time Baseline**: `17.741s` total (`3.165s` userspace via `systemd-analyze`; `noctalia` RSS `196620 KiB`, `umbriel` RSS `118072 KiB`)
-- **Retained System Generations**: Prior known-good generations retained in `/nix/var/nix/profiles/system` with `configurationLimit = 5` in `systemd-boot`
+- **Retained System Generations**: Prior known-good generations retained in `/nix/var/nix/profiles/system` with `configurationLimit = 10` in `systemd-boot` (keeping Generation 10 directly selectable alongside newer generations)
 - **UEFI / Secure Boot / TPM**: UEFI 2.70 (Dell 1.00), `systemd-boot 262.2`, `Secure Boot: disabled (unknown)`, `TPM2 Support: yes`
 
 ## 2. Partition & Btrfs Layout

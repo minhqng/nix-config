@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import io
 import json
 import os
@@ -20,8 +19,8 @@ TOOL_DIR = REPO_ROOT / "tools" / "desktop-state-sync"
 if str(TOOL_DIR) not in sys.path:
     sys.path.insert(0, str(TOOL_DIR))
 
-from desktop_state_sync.cli import main as cli_main  # noqa: E402
-from desktop_state_sync.engine import (  # noqa: E402
+from desktop_state_sync.cli import main as cli_main
+from desktop_state_sync.engine import (
     capture_once,
     flush_on_logout,
     get_status,
@@ -33,8 +32,13 @@ from desktop_state_sync.engine import (  # noqa: E402
     set_paused,
     sync_now,
 )
-from desktop_state_sync.paths import SyncPaths  # noqa: E402
-from desktop_state_sync.toml_codec import dumps as toml_dumps  # noqa: E402
+from desktop_state_sync.paths import SyncPaths, derive_public_read_url
+from desktop_state_sync.policy import (
+    materialize_portable_tokens,
+    sanitize_noctalia_settings,
+    scan_for_secrets_and_private_paths,
+)
+from desktop_state_sync.toml_codec import dumps as toml_dumps
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -346,7 +350,7 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         self.assertEqual(local_after["lockscreen"]["enabled"], False)
 
         # Synthetic GitHub PAT secret (built dynamically so repo gitleaks stays clean) MUST fail closed!
-        synthetic_pat = "".join(["token=", "ghp", "_", "1234567890", "abcdefghij", "1234567890abcd"])
+        synthetic_pat = f"token=ghp{'_'}1234567890abcdefghij1234567890abcd"
         _atomic_replace(
             self.paths.noctalia_settings_toml,
             toml_dumps(
@@ -687,6 +691,141 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
             tomllib.loads(self.paths.noctalia_settings_toml.read_text(encoding="utf-8"))["bar"]["default"]["thickness"],
             36,
         )
+
+    def test_09_public_read_url_and_missing_state_empty_guard(self) -> None:
+        """Uses anonymous read URL without SSH auth and never overwrites remote with an empty snapshot."""
+        self.assertEqual(
+            derive_public_read_url("git@github.com:minhqng/nix-config.git"),
+            "https://github.com/minhqng/nix-config.git",
+        )
+        self.assertEqual(
+            derive_public_read_url("ssh://git@github.com/minhqng/nix-config"),
+            "https://github.com/minhqng/nix-config.git",
+        )
+
+        # Publish valid remote preferences first.
+        _atomic_replace(
+            self.paths.noctalia_settings_toml,
+            toml_dumps({"config_version": 20, "bar": {"default": {"thickness": 41}}}),
+        )
+        pub = sync_now(self.paths, force=True)
+        self.assertTrue(pub["ok"], msg=pub)
+        remote_head_before = _git(self.bare_remote, "rev-parse", "refs/heads/state/test-host")
+
+        # 1. Offline fresh boot: missing main_repo + missing local state + unreachable network.
+        shutil.rmtree(self.main_repo)
+        shutil.rmtree(self.state)
+        self.state.mkdir(parents=True, exist_ok=True)
+        (self.state / "noctalia").mkdir(parents=True, exist_ok=True)
+
+        old_read = os.environ.get("NIX_CONFIG_STATE_READ_URL")
+        old_remote = os.environ.get("NIX_CONFIG_STATE_REMOTE_URL")
+        try:
+            os.environ["NIX_CONFIG_STATE_REMOTE_URL"] = str(self.root / "missing-push.git")
+            os.environ["NIX_CONFIG_STATE_READ_URL"] = str(self.root / "missing-read.git")
+            offline_paths = SyncPaths.from_env()
+
+            r_off = reconcile_login(offline_paths)
+            self.assertFalse(r_off["restored"], msg=r_off)
+            self.assertTrue(get_status(offline_paths)["awaiting_initial_restore"])
+
+            # Noctalia starts and writes bare config_version = 20 -> must NOT commit/push empty snapshot!
+            _atomic_replace(offline_paths.noctalia_settings_toml, toml_dumps({"config_version": 20}))
+            cap_empty = capture_once(offline_paths, force=True)
+            self.assertFalse(cap_empty["committed"], msg=cap_empty)
+            sync_empty = sync_now(offline_paths, force=True)
+            self.assertFalse(sync_empty["capture"]["committed"], msg=sync_empty)
+            self.assertEqual(
+                _git(self.bare_remote, "rev-parse", "refs/heads/state/test-host"),
+                remote_head_before,
+            )
+
+            # 2. Anonymous read URL recovers even when push URL is SSH-only / inaccessible.
+            os.environ["NIX_CONFIG_STATE_REMOTE_URL"] = "git@invalid.example:minhqng/nix-config.git"
+            os.environ["NIX_CONFIG_STATE_READ_URL"] = self.bare_remote.as_uri()
+            shutil.rmtree(self.state)
+            self.state.mkdir(parents=True, exist_ok=True)
+            (self.state / "noctalia").mkdir(parents=True, exist_ok=True)
+            anon_paths = SyncPaths.from_env()
+
+            r_anon = reconcile_login(anon_paths)
+            self.assertTrue(r_anon["restored"], msg=r_anon)
+            self.assertEqual(
+                tomllib.loads(anon_paths.noctalia_settings_toml.read_text(encoding="utf-8"))["bar"]["default"]["thickness"],
+                41,
+            )
+            self.assertEqual(_git(anon_paths.worktree_dir, "remote", "get-url", "origin"), self.bare_remote.as_uri())
+            self.assertEqual(
+                _git(anon_paths.worktree_dir, "remote", "get-url", "--push", "origin"),
+                "git@invalid.example:minhqng/nix-config.git",
+            )
+        finally:
+            for k, v in (("NIX_CONFIG_STATE_READ_URL", old_read), ("NIX_CONFIG_STATE_REMOTE_URL", old_remote)):
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_10_security_traversal_symlinks_and_luciole_private_paths(self) -> None:
+        """Blocks token traversal, symlinks in snapshots, exact home leaks, and private Luciole folders."""
+        # Token path traversal rejected by both sanitizer and token materializer.
+        trav = sanitize_noctalia_settings(
+            {
+                "config_version": 20,
+                "wallpaper": {"default": {"path": "@REPO_WALLPAPERS@/../../etc/passwd"}},
+            },
+            self.paths,
+        )
+        self.assertNotIn("wallpaper", trav.sanitized)
+        self.assertTrue(any(s.reason_code in {"DENY_RELATIVE_PATH", "DENY_LOCAL_PRIVATE_ASSET"} for s in trav.scrubbed))
+
+        missing_mat: list[str] = []
+        mat = materialize_portable_tokens(
+            {"wallpaper": {"default": {"path": "@REPO_WALLPAPERS@/../../etc/passwd"}}},
+            paths=self.paths,
+            repo_wp_root=self.main_repo / "assets" / "wallpapers",
+            noctalia_asset_root=None,
+            missing_assets=missing_mat,
+        )
+        self.assertNotIn("path", mat.get("wallpaper", {}).get("default", {}))
+        self.assertEqual(missing_mat, ["@REPO_WALLPAPERS@/../../etc/passwd"])
+
+        # Exact home path without trailing slash rejected by deep scanner.
+        leaks = scan_for_secrets_and_private_paths({"x": str(self.home)}, self.paths, "test")
+        self.assertEqual(len(leaks), 1)
+
+        # Luciole local folder paths scrubbed cleanly while keeping portable view prefs.
+        _atomic_replace(
+            self.paths.noctalia_settings_toml,
+            toml_dumps({"config_version": 20, "theme": {"mode": "dark"}}),
+        )
+        _atomic_replace(
+            self.paths.luciole_settings_toml,
+            toml_dumps(
+                {
+                    "schema_version": 1,
+                    "browser": {
+                        "view_mode": "grid",
+                        "default_folder": str(self.home / "PrivateWork"),
+                        "chooser_start_folder": "~/Secret",
+                    },
+                }
+            ),
+        )
+        cap = capture_once(self.paths, force=True)
+        self.assertEqual(cap["status"], "committed", msg=cap)
+        luc_snap = tomllib.loads((self.worktree / "luciole" / "settings.toml").read_text(encoding="utf-8"))
+        self.assertEqual(luc_snap["browser"], {"view_mode": "grid"})
+
+        # Symlink inside snapshot worktree must fail restore closed.
+        evil_target = self.root / "secret.txt"
+        evil_target.write_text('config_version = 20\n[bar.default]\nthickness = 99\n', encoding="utf-8")
+        snap_toml = self.worktree / "noctalia" / "settings.toml"
+        snap_toml.unlink()
+        snap_toml.symlink_to(evil_target)
+        res = restore(self.paths, fetch=False, force=True)
+        self.assertEqual(res["status"], "validation_error")
+        self.assertIn("symlink", res["error"].lower())
 
 
 if __name__ == "__main__":

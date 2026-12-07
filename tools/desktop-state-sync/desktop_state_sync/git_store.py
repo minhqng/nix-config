@@ -6,14 +6,16 @@ import datetime
 import io
 import json
 import os
-import shutil
+import re
 import subprocess
 import tarfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from .paths import SyncPaths
+from .paths import SyncPaths, derive_public_read_url
+
+_GITHUB_URL_RE = re.compile(r"^(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)(?P<repo>[^/\s]+/[^/\s]+?)(?:\.git)?/?$")
 
 
 class GitSyncError(RuntimeError):
@@ -47,14 +49,25 @@ def _run_git(
     timeout_sec: int = 12,
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
-    proc = subprocess.run(
-        ["git", "-C", str(cwd), *args],
-        env=_git_env(timeout_sec=max(2, min(timeout_sec, 10))),
-        capture_output=True,
-        text=True,
-        timeout=timeout_sec,
-        check=False,
-    )
+    cmd = ["git", "-C", str(cwd), *args]
+    try:
+        proc = subprocess.run(
+            cmd,
+            env=_git_env(timeout_sec=max(2, min(timeout_sec, 10))),
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        if check:
+            raise GitSyncError(f"git {' '.join(args)} timed out after {timeout_sec}s") from exc
+        return subprocess.CompletedProcess(cmd, returncode=124, stdout="", stderr=f"Connection timed out after {timeout_sec}s")
+    except OSError as exc:
+        if check:
+            raise GitSyncError(f"git {' '.join(args)} failed: {exc}") from exc
+        return subprocess.CompletedProcess(cmd, returncode=127, stdout="", stderr=str(exc))
+
     if check and proc.returncode != 0:
         detail = (proc.stderr or proc.stdout).strip()
         raise GitSyncError(f"git {' '.join(args)} failed: {detail}")
@@ -70,10 +83,54 @@ def _has_head_commit(repo_dir: Path) -> bool:
     return proc.returncode == 0
 
 
+def has_head_commit(paths: SyncPaths) -> bool:
+    """Return True if the state worktree exists and has at least one commit."""
+    return _worktree_is_valid(paths.worktree_dir) and _has_head_commit(paths.worktree_dir)
+
+
+def _github_repo_slug(url: str) -> str | None:
+    m = _GITHUB_URL_RE.match(url.strip())
+    return m.group("repo").lower() if m else None
+
+
+def _configured_remote_url(repo_dir: Path, remote: str, *, push: bool = False) -> str | None:
+    args = ["remote", "get-url", "--push", remote] if push else ["remote", "get-url", remote]
+    proc = _run_git(args, cwd=repo_dir, check=False)
+    if proc.returncode != 0:
+        return None
+    val = proc.stdout.strip()
+    return val or None
+
+
+def _resolve_read_target(repo_dir: Path, paths: SyncPaths) -> str | None:
+    """Use unauthenticated HTTPS for public GitHub snapshot reads without altering main repo config."""
+    configured = _configured_remote_url(repo_dir, paths.remote, push=False)
+    if configured is None:
+        return None
+    derived_default_read = derive_public_read_url(paths.remote_url)
+    if paths.read_remote_url != derived_default_read and configured == paths.remote_url:
+        return paths.read_remote_url
+    return derive_public_read_url(configured)
+
+
+def _resolve_push_target(repo_dir: Path, paths: SyncPaths) -> tuple[str, bool]:
+    """Use configured authenticated remote (or SSH remote_url if main was cloned via public HTTPS)."""
+    configured_push = _configured_remote_url(repo_dir, paths.remote, push=True)
+    if configured_push is None:
+        return (paths.remote, False)
+    if (
+        configured_push.startswith("https://github.com/")
+        and paths.remote_url.startswith(("git@github.com:", "ssh://git@github.com/"))
+        and _github_repo_slug(configured_push) == _github_repo_slug(paths.remote_url)
+    ):
+        return (paths.remote_url, True)
+    return (paths.remote, False)
+
+
 def ensure_worktree(paths: SyncPaths, *, fetch_remote: bool = False, network_timeout: int = 8) -> bool:
     """Ensure isolated state worktree exists on branch `state/<host>`.
 
-    Returns True if a remote state branch was checked out cleanly.
+    Returns True if a state branch with at least one commit is checked out cleanly.
     """
     if _worktree_is_valid(paths.worktree_dir):
         head_branch = _run_git(["symbolic-ref", "--short", "HEAD"], cwd=paths.worktree_dir, check=False)
@@ -92,8 +149,9 @@ def ensure_worktree(paths: SyncPaths, *, fetch_remote: bool = False, network_tim
     if main_git.exists():
         _run_git(["worktree", "prune", "--expire", "now"], cwd=paths.main_repo_dir, check=False)
         if fetch_remote:
+            read_target = _resolve_read_target(paths.main_repo_dir, paths) or paths.read_remote_url
             _run_git(
-                ["fetch", paths.remote, f"refs/heads/{paths.branch}:refs/remotes/{paths.remote}/{paths.branch}"],
+                ["fetch", read_target, f"refs/heads/{paths.branch}:refs/remotes/{paths.remote}/{paths.branch}"],
                 cwd=paths.main_repo_dir,
                 timeout_sec=network_timeout,
                 check=False,
@@ -121,28 +179,46 @@ def ensure_worktree(paths: SyncPaths, *, fetch_remote: bool = False, network_tim
         )
         return False
 
-    # Standalone clone fallback for fresh installs where full repo is absent.
+    # Standalone clone fallback for fresh installs where full repo is absent (uses anonymous read URL).
     if fetch_remote:
-        clone_proc = subprocess.run(
-            [
-                "git",
-                "clone",
-                "--branch",
-                paths.branch,
-                "--single-branch",
-                "--depth",
-                "50",
-                paths.remote_url,
-                str(paths.worktree_dir),
-            ],
-            env=_git_env(timeout_sec=network_timeout),
-            capture_output=True,
-            text=True,
-            timeout=network_timeout + 5,
-            check=False,
-        )
-        if clone_proc.returncode == 0:
-            return True
+        try:
+            clone_proc = subprocess.run(
+                [
+                    "git",
+                    "clone",
+                    "--branch",
+                    paths.branch,
+                    "--single-branch",
+                    "--depth",
+                    "50",
+                    paths.read_remote_url,
+                    str(paths.worktree_dir),
+                ],
+                env=_git_env(timeout_sec=network_timeout),
+                capture_output=True,
+                text=True,
+                timeout=network_timeout + 5,
+                check=False,
+            )
+            if clone_proc.returncode == 0:
+                if paths.read_remote_url != paths.remote_url:
+                    _run_git(
+                        ["remote", "set-url", "--push", paths.remote, paths.remote_url],
+                        cwd=paths.worktree_dir,
+                        check=False,
+                    )
+                return True
+        except (subprocess.TimeoutExpired, OSError):
+            pass
+
+        # Clean up any partial directory left by an interrupted clone.
+        if paths.worktree_dir.exists() and not (paths.worktree_dir / ".git").exists():
+            for child in sorted(paths.worktree_dir.rglob("*"), reverse=True):
+                if child.is_dir() and not child.is_symlink():
+                    child.rmdir()
+                else:
+                    child.unlink()
+            paths.worktree_dir.rmdir()
 
     paths.worktree_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(
@@ -152,7 +228,9 @@ def ensure_worktree(paths: SyncPaths, *, fetch_remote: bool = False, network_tim
         text=True,
         check=True,
     )
-    _run_git(["remote", "add", paths.remote, paths.remote_url], cwd=paths.worktree_dir, check=False)
+    _run_git(["remote", "add", paths.remote, paths.read_remote_url], cwd=paths.worktree_dir, check=False)
+    if paths.read_remote_url != paths.remote_url:
+        _run_git(["remote", "set-url", "--push", paths.remote, paths.remote_url], cwd=paths.worktree_dir, check=False)
     return False
 
 
@@ -305,23 +383,55 @@ def _classify_git_network_error(stderr: str) -> Literal["offline", "auth_failed"
     low = stderr.lower()
     if any(tok in low for tok in ("does not appear to be a git repository", "no such remote")):
         return "no_remote"
-    if any(tok in low for tok in ("could not resolve", "network is unreachable", "timed out", "connection refused")):
+    if any(
+        tok in low
+        for tok in (
+            "could not resolve",
+            "unable to access",
+            "failed to connect",
+            "network is unreachable",
+            "timed out",
+            "connection refused",
+        )
+    ):
         return "offline"
-    if any(tok in low for tok in ("permission denied", "publickey", "could not read from remote", "host key", "sign_and_send_pubkey")):
+    if any(
+        tok in low
+        for tok in (
+            "permission denied",
+            "publickey",
+            "could not read from remote",
+            "could not read username",
+            "terminal prompts disabled",
+            "authentication failed",
+            "host key",
+            "sign_and_send_pubkey",
+        )
+    ):
         return "auth_failed"
     return "offline"
 
 
 def _remote_branch_exists(paths: SyncPaths, timeout_sec: int) -> tuple[bool | None, PushOutcome | None]:
-    """Query origin branch ref cleanly via git ls-remote."""
-    proc = subprocess.run(
-        ["git", "-C", str(paths.worktree_dir), "ls-remote", "--heads", paths.remote, f"refs/heads/{paths.branch}"],
-        env=_git_env(timeout_sec=timeout_sec),
-        capture_output=True,
-        text=True,
-        timeout=timeout_sec + 3,
-        check=False,
-    )
+    """Query origin branch ref cleanly via anonymous read URL (when public) using git ls-remote."""
+    read_target = _resolve_read_target(paths.worktree_dir, paths)
+    if read_target is None:
+        return (None, PushOutcome(status="no_remote", message=f"Git remote '{paths.remote}' is not configured"))
+
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(paths.worktree_dir), "ls-remote", "--heads", read_target, f"refs/heads/{paths.branch}"],
+            env=_git_env(timeout_sec=timeout_sec),
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec + 3,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return (None, PushOutcome(status="offline", message="Remote reachability check timed out"))
+    except OSError as exc:
+        return (None, PushOutcome(status="offline", message=str(exc)))
+
     if proc.returncode != 0:
         err_kind = _classify_git_network_error(proc.stderr)
         return (None, PushOutcome(status=err_kind, message=(proc.stderr or proc.stdout).strip()))
@@ -334,18 +444,18 @@ def pull_remote_if_safe(paths: SyncPaths, *, timeout_sec: int = 8) -> PushOutcom
         ensure_worktree(paths, fetch_remote=True, network_timeout=timeout_sec)
 
     head = get_head_commit(paths)
-    remote_check = _run_git(["remote", "get-url", paths.remote], cwd=paths.worktree_dir, check=False)
-    if remote_check.returncode != 0:
-        return PushOutcome(status="no_remote", message=f"Git remote '{paths.remote}' is not configured")
+    read_target = _resolve_read_target(paths.worktree_dir, paths)
+    if read_target is None:
+        return PushOutcome(status="no_remote", message=f"Git remote '{paths.remote}' is not configured", head_commit=head)
 
     exists, err_outcome = _remote_branch_exists(paths, timeout_sec)
     if err_outcome is not None:
-        return err_outcome
+        return PushOutcome(status=err_outcome.status, message=err_outcome.message, head_commit=head)
     if not exists:
         return PushOutcome(status="up_to_date", message="Remote state branch does not exist yet", head_commit=head)
 
     fetch = _run_git(
-        ["fetch", paths.remote, f"refs/heads/{paths.branch}:refs/remotes/{paths.remote}/{paths.branch}"],
+        ["fetch", read_target, f"refs/heads/{paths.branch}:refs/remotes/{paths.remote}/{paths.branch}"],
         cwd=paths.worktree_dir,
         timeout_sec=timeout_sec + 3,
         check=False,
@@ -390,29 +500,22 @@ def push_fast_forward(paths: SyncPaths, *, timeout_sec: int = 8) -> PushOutcome:
         return PushOutcome(status="uninitialized", message="No local state commit yet to push")
 
     head = get_head_commit(paths)
-    remote_check = _run_git(["remote", "get-url", paths.remote], cwd=paths.worktree_dir, check=False)
-    if remote_check.returncode != 0:
+    read_target = _resolve_read_target(paths.worktree_dir, paths)
+    if read_target is None:
         return PushOutcome(status="no_remote", message=f"Git remote '{paths.remote}' is not configured", head_commit=head)
 
-    try:
-        exists, err_outcome = _remote_branch_exists(paths, timeout_sec)
-    except subprocess.TimeoutExpired:
-        return PushOutcome(status="offline", message="Remote reachability check timed out", head_commit=head)
-
+    exists, err_outcome = _remote_branch_exists(paths, timeout_sec)
     if err_outcome is not None:
-        return err_outcome
+        return PushOutcome(status=err_outcome.status, message=err_outcome.message, head_commit=head)
 
     remote_sha: str | None = None
     if exists:
-        try:
-            fetch = _run_git(
-                ["fetch", paths.remote, f"refs/heads/{paths.branch}:refs/remotes/{paths.remote}/{paths.branch}"],
-                cwd=paths.worktree_dir,
-                timeout_sec=timeout_sec + 3,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return PushOutcome(status="offline", message="Git fetch timed out", head_commit=head)
+        fetch = _run_git(
+            ["fetch", read_target, f"refs/heads/{paths.branch}:refs/remotes/{paths.remote}/{paths.branch}"],
+            cwd=paths.worktree_dir,
+            timeout_sec=timeout_sec + 3,
+            check=False,
+        )
         if fetch.returncode != 0:
             err_kind = _classify_git_network_error(fetch.stderr)
             return PushOutcome(status=err_kind, message=fetch.stderr.strip(), head_commit=head)
@@ -432,7 +535,7 @@ def push_fast_forward(paths: SyncPaths, *, timeout_sec: int = 8) -> PushOutcome:
                 remote_commit=remote_sha,
             )
         if ahead > 0 and behind > 0:
-            ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            ts = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
             backup_ref = f"refs/backups/state-conflict-{ts}"
             _run_git(["update-ref", backup_ref, head or "HEAD"], cwd=paths.worktree_dir, check=False)
             return PushOutcome(
@@ -445,15 +548,13 @@ def push_fast_forward(paths: SyncPaths, *, timeout_sec: int = 8) -> PushOutcome:
                 remote_commit=remote_sha,
             )
 
-    try:
-        push_proc = _run_git(
-            ["push", paths.remote, f"HEAD:refs/heads/{paths.branch}"],
-            cwd=paths.worktree_dir,
-            timeout_sec=timeout_sec + 5,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return PushOutcome(status="offline", message="Git push timed out", head_commit=head, remote_commit=remote_sha)
+    push_target, is_explicit_url = _resolve_push_target(paths.worktree_dir, paths)
+    push_proc = _run_git(
+        ["push", push_target, f"HEAD:refs/heads/{paths.branch}"],
+        cwd=paths.worktree_dir,
+        timeout_sec=timeout_sec + 5,
+        check=False,
+    )
 
     if push_proc.returncode != 0:
         err = push_proc.stderr.strip()
@@ -461,6 +562,9 @@ def push_fast_forward(paths: SyncPaths, *, timeout_sec: int = 8) -> PushOutcome:
             return PushOutcome(status="diverged", message=f"Push rejected as non-fast-forward: {err}", head_commit=head)
         err_kind = _classify_git_network_error(err)
         return PushOutcome(status=err_kind, message=err, head_commit=head, remote_commit=remote_sha)
+
+    if is_explicit_url and head:
+        _run_git(["update-ref", f"refs/remotes/{paths.remote}/{paths.branch}", head], cwd=paths.worktree_dir, check=False)
 
     return PushOutcome(
         status="pushed",

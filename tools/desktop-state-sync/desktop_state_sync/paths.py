@@ -3,14 +3,24 @@
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-NOCTALIA_EXPECTED_MAX_CONFIG_VERSION = 20
 REPO_WALLPAPER_TOKEN = "@REPO_WALLPAPERS@"
 SYNCED_WALLPAPER_TOKEN = "@SYNCED_WALLPAPER@"
 NOCTALIA_ASSET_TOKEN = "@NOCTALIA_ASSET@"
+
+_GITHUB_SSH_RE = re.compile(r"^(?:ssh://)?git@github\.com[:/](?P<repo>[^/\s]+/[^/\s]+?)(?:\.git)?/?$")
+
+
+def derive_public_read_url(remote_url: str) -> str:
+    """Map an authenticated GitHub SSH URL to its anonymous HTTPS read URL."""
+    m = _GITHUB_SSH_RE.match(remote_url.strip())
+    if m:
+        return f"https://github.com/{m.group('repo')}.git"
+    return remote_url.strip()
 
 
 def _env_path(name: str, default: Path) -> Path:
@@ -44,12 +54,13 @@ class SyncPaths:
     branch: str
     remote: str
     remote_url: str
+    read_remote_url: str
     main_repo_dir: Path
     worktree_dir: Path
     repo_wallpapers_override: Path | None = None
 
     @classmethod
-    def from_env(cls) -> "SyncPaths":
+    def from_env(cls) -> SyncPaths:
         home = Path(os.environ.get("HOME", str(Path.home()))).expanduser()
         xdg_config_home = _env_path("XDG_CONFIG_HOME", home / ".config")
         xdg_state_home = _env_path("XDG_STATE_HOME", home / ".local" / "state")
@@ -67,6 +78,7 @@ class SyncPaths:
         branch = os.environ.get("NIX_CONFIG_STATE_BRANCH", "").strip() or f"state/{host}"
         remote = os.environ.get("NIX_CONFIG_STATE_REMOTE", "").strip() or "origin"
         remote_url = os.environ.get("NIX_CONFIG_STATE_REMOTE_URL", "").strip() or "git@github.com:minhqng/nix-config.git"
+        read_remote_url = os.environ.get("NIX_CONFIG_STATE_READ_URL", "").strip() or derive_public_read_url(remote_url)
 
         main_repo_dir = _env_path("NIX_CONFIG_REPO", home / "Projects" / "nix-config")
         sync_state_dir = _env_path("NIX_CONFIG_STATE_DIR", xdg_state_home / "nix-config-state")
@@ -102,6 +114,7 @@ class SyncPaths:
             branch=branch,
             remote=remote,
             remote_url=remote_url,
+            read_remote_url=read_remote_url,
             main_repo_dir=main_repo_dir,
             worktree_dir=worktree_dir,
             repo_wallpapers_override=repo_wallpapers_override,

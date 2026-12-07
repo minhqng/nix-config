@@ -25,10 +25,12 @@ from .paths import SyncPaths
 
 def _print_status_human(st: dict[str, Any]) -> None:
     print(f"Host / Profile:    {st['host']} ({st['profile']})")
-    print(f"Branch / Remote:   {st['branch']} -> {st['remote']} ({st['remote_url']})")
+    print(f"Branch / Remote:   {st['branch']} -> {st['remote']} (push={st['remote_url']}, read={st['read_remote_url']})")
     print(f"Worktree:          {st['worktree_dir']} ({'ready' if st['worktree_present'] else 'not initialized'})")
     print(f"HEAD commit:       {st['head_commit'] or 'none'}")
     print(f"Sync paused:       {'YES since ' + str(st['paused_since']) if st['paused'] else 'no'}")
+    if st.get("awaiting_initial_restore"):
+        print("Initial restore:   awaiting remote snapshot (empty-commit guard active)")
     print(f"Uncaptured edits:  {'yes' if st['dirty_uncaptured'] else 'no'}")
     print(f"Pending push:      {'yes' if st['pending_push'] else 'no'}")
     print(f"Last capture:      {st['last_capture_at'] or 'never'}")
