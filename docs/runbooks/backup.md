@@ -29,7 +29,7 @@ cp -a /.snapshots/home.<timestamp>/<relative-path> /home/minhqng/<relative-path>
 When provisioning a systemd/Restic backup job:
 1. Store the repository password file at `/root/.config/restic/password` (`chmod 0600`) and repository URL at `/root/.config/restic/repo`.
 2. **Mountpoint safety guard**: For removable drives (e.g., `/mnt/backup`), add systemd `Unit.ConditionPathIsMountPoint = "/mnt/backup";` (and `RequiresMountsFor`) so Restic never writes silently into an unmounted local root directory.
-3. **Include paths**: `~/Documents`, `~/Projects`, `~/.mozilla`, `~/.config/BraveSoftware`, `~/.local/share/keyrings`, `~/.local/share/fcitx5`, `~/.local/share/fonts/private`, `~/.config/Code/User`, `~/.config/antigravity`, `~/.ssh`, `~/.gnupg`, `~/Pictures`.
+3. **Include paths**: `~/Documents`, `~/Projects`, `~/.config/mozilla`, `~/.config/BraveSoftware`, `~/.local/share/keyrings`, `~/.local/share/fcitx5`, `~/.local/share/fonts/private`, `~/.config/Code/User`, `~/.config/antigravity`, `~/.ssh`, `~/.gnupg`, `~/Pictures`.
 4. **Exclude patterns**: `--exclude-caches`, `**/.cache`, `~/.local/share/containers`, `~/.local/share/Trash`, `**/node_modules`, `**/.venv`, `**/target`, `~/.android/avd`.
 5. **Retention & check policy**: `--keep-daily 7 --keep-weekly 4 --keep-monthly 6`, monthly `restic check --read-data-subset=10%`, and periodic test restores into a staging directory.
 

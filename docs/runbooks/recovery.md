@@ -43,7 +43,7 @@ Note the strict distinction:
 ## 4. Credential, Keyring & Browser Continuity
 
 - Browser cookies and local profiles rely on `~/.local/share/keyrings/` unlocked by GNOME Keyring (`org.freedesktop.secrets`) via the user's Linux login password.
-- Always back up `~/.local/share/keyrings/` alongside `~/.mozilla/` and `~/.config/BraveSoftware/` (a password change without updating login keyring leaves old secrets encrypted under the previous password; unlock via `seahorse` or update keyring password cleanly).
+- Always back up `~/.local/share/keyrings/` alongside `~/.config/mozilla/` and `~/.config/BraveSoftware/` (a password change without updating login keyring leaves old secrets encrypted under the previous password; unlock via `seahorse` or update keyring password cleanly).
 - Note: Browser sessions/cookies across OS reinstalls are best-effort only; website token revocation, hardware-bound keys, or Chromium/Firefox database schema downgrades cannot be guaranteed across major downgrades.
 
 ## 5. EFI / Bootloader Repair

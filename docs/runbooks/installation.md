@@ -38,7 +38,7 @@ The Mineral Jade declarative baseline remains 100% functional offline and withou
 6. **Restore private data not stored in Git** from encrypted off-device Restic backups (see [`backup.md`](backup.md)):
    - `~/.ssh/` and `~/.gnupg/` (enables automatic fast-forward SSH publication to `state/inspiron-7620` and Git pushes to `main`).
    - `~/.local/share/keyrings/` (GNOME Keyring secrets).
-   - `~/.mozilla/`, `~/.config/BraveSoftware/`, `~/.local/state/noctalia/` private stores, `~/.local/share/fonts/private/`, `~/Documents/`, `~/Pictures/`, and local repositories.
+   - `~/.config/mozilla/`, `~/.config/BraveSoftware/`, `~/.local/state/noctalia/` private stores, `~/.local/share/fonts/private/`, `~/Documents/`, `~/Pictures/`, and local repositories.
 
 ---
 
