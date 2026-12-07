@@ -1,79 +1,105 @@
-{ ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
+let
+  unfreePackageNames = [
+    "android-studio"
+    "vscode"
+    "vscode-extension-MS-python-vscode-pylance"
+    "zoom"
+  ];
+in
 {
   imports = [
     ./hardware-configuration.nix
 
     ../../modules/nixos/boot.nix
+    ../../modules/nixos/secure-boot.nix
     ../../modules/nixos/storage.nix
     ../../modules/nixos/memory.nix
     ../../modules/nixos/nix.nix
     ../../modules/nixos/tools.nix
     ../../modules/nixos/fonts.nix
+    ../../modules/nixos/networking.nix
+    ../../modules/nixos/printing.nix
     ../../modules/nixos/keyring.nix
     ../../modules/nixos/input-method.nix
     ../../modules/nixos/home-manager.nix
+    ../../modules/nixos/containers.nix
+    ../../modules/nixos/virtualization.nix
+    ../../modules/nixos/backup.nix
     ../../modules/nixos/hardware
   ];
 
   home-manager.users.minhqng = import ../../home/minhqng;
 
-  # Enable the Fcitx5-Lotus uinput helper instance for minhqng.
-  systemd.targets.multi-user.wants = [ "fcitx5-lotus-server@minhqng.service" ];
-
-  networking = {
-    hostName = "inspiron-7620";
-    networkmanager.enable = true;
-  };
+  networking.hostName = "inspiron-7620";
 
   time.timeZone = "Asia/Ho_Chi_Minh";
 
-  i18n = {
-    defaultLocale = "en_US.UTF-8";
+  # English-only system/application locale without Vietnamese LC_* overrides.
+  i18n.defaultLocale = "en_US.UTF-8";
 
-    extraLocaleSettings = {
-      LC_ADDRESS = "vi_VN";
-      LC_IDENTIFICATION = "vi_VN";
-      LC_MEASUREMENT = "vi_VN";
-      LC_MONETARY = "vi_VN";
-      LC_NAME = "vi_VN";
-      LC_NUMERIC = "vi_VN";
-      LC_PAPER = "vi_VN";
-      LC_TELEPHONE = "vi_VN";
-      LC_TIME = "vi_VN";
+  services = {
+    xserver.xkb = {
+      layout = "us";
+      variant = "";
+    };
+
+    pulseaudio.enable = false;
+
+    pipewire = {
+      enable = true;
+      alsa.enable = true;
+      pulse.enable = true;
     };
   };
 
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
-
-  services.printing.enable = true;
-
-  services.pulseaudio.enable = false;
   security.rtkit.enable = true;
-
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-  };
 
   users.users.minhqng = {
     isNormalUser = true;
+    uid = 1000;
     description = "Minh Quang Nguyen";
 
     extraGroups = [
       "networkmanager"
       "wheel"
+      "docker"
+      "libvirtd"
     ];
   };
 
-  programs.firefox.enable = true;
+  programs = {
+    firefox.enable = true;
+    zoom-us.enable = true;
+  };
 
-  nixpkgs.config.allowUnfree = true;
+  # Ensure x86_64 host platform and explicit unfree allowlist apply uniformly across parent and non-inherited specialisations.
+  nixpkgs = {
+    hostPlatform = lib.mkDefault "x86_64-linux";
+    config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) unfreePackageNames;
+  };
 
-  system.stateVersion = "26.11";
+  system = {
+    configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
+    stateVersion = "26.11";
+  };
+
+  # Guard baseline cross-desktop invariants directly at evaluation time.
+  assertions = [
+    {
+      assertion = !config.services.openssh.enable;
+      message = "OpenSSH server must remain disabled by default.";
+    }
+    {
+      assertion = !builtins.elem "input" config.users.users.minhqng.extraGroups;
+      message = "Normal user minhqng must not be added to the broad input group.";
+    }
+  ];
 }
