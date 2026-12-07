@@ -55,3 +55,11 @@ Observed pre-activation Revision 3.0 live runtime baseline (`Gen 10`) and Revisi
 - **GPU & Media**: PCI `0000:00:02.0` (`8086:46a6`) bound to `i915` (`xe` module loaded without PCI binding); Mesa `26.3.1` (`4.6 Core`), Vulkan `1.4.363`, Intel iHD VA-API `26.3.5`, `intel_gpu_top` active (`51%`–`65%` RC6, `0.22W`–`0.37W` GPU)
 - **Live Display & Sleep**: `eDP-1` (`BOE 0x09d5`, `3072x1920@60.001 Hz`, `1.5x` scale, `2048x1241+0+39` usable area); `HDMI-A-1` disconnected at validation time; `s2idle` active in `/sys/power/mem_sleep`
 - **Mutable State Post-Reboot**: `~/.local/state/noctalia/settings.toml` stayed clean (`20` bytes, `config_version = 20`); `noctalia config export` kept `lockscreen_widgets.enabled = true` and `MineralJade`; `~/.config/luciole/colors.toml` regenerated cleanly with Mineral Jade dark/light tokens
+
+## 6. Observed Booted Generation 13 Runtime (`Linux 7.3.7` NUN)
+
+- **Booted System**: `/nix/store/mrlhqk745aiivbhh4189bvkq5ll504q1-nixos-system-inspiron-7620-NUN-27.05.20261201.c555305` (Generation 13, revision `658133d`, Linux `7.3.7`)
+- **Gen 10 -> Gen 13 Closure Delta (`nvd diff`)**: `2146 -> 2151` paths (`+20.9 MiB` disk usage: `linux`/`initrd`/`turbostat` `6.18.66 -> 7.3.7`, `glib.bin`, Mineral Jade palettes, `luciole-config.toml`, and `wallpapers`); `/boot` `117M` used / `3.9G` free (`3%`)
+- **Boot Time & Session Memory**: `15.978s` total (`5.746s` firmware + `3.121s` loader + `1.048s` kernel + `1.797s` initrd + `4.265s` userspace via `systemd-analyze`); `2.1Gi` used / `36Gi` avail (`38Gi` total), `zram0` `19.4G` `zstd` (`4K` data / `0B` swap used)
+- **GPU & Media**: PCI `0000:00:02.0` (`8086:46a6`) bound to `i915`; Mesa `26.3.1` (`4.6`), Vulkan `1.4.363`, Intel iHD VA-API `26.3.5`
+- **Mutable State Post-Reboot**: `~/.local/state/noctalia/settings.toml` carries `config_version = 20` and user-toggled `[location] auto_locate = true`; `noctalia config export` keeps `control_center_placement = "floating"`, `wallpaper_placement = "floating"`, `thickness = 34`, `capsule_thickness = 0.86`, `MineralJade` (`mode = "dark"`), and `~/.config/luciole/colors.toml` tracks dark/light mode toggles live
