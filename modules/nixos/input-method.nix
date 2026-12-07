@@ -10,8 +10,6 @@
 
     fcitx5.addons = with pkgs; [
       fcitx5-lotus
-      # Temporary fallback until Lotus passes full runtime acceptance across both desktops.
-      qt6Packages.fcitx5-unikey
     ];
   };
 }

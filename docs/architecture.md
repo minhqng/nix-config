@@ -67,7 +67,7 @@ Authoritative binary caches configured in [`modules/nixos/nix.nix`](../modules/n
 
 - **Btrfs layout**: Preserves Windows partitions (`nvme0n1p1`–`p4`), Linux ESP (`nvme0n1p5`, 4 GiB at `/boot`), and Linux Btrfs top-level root (`nvme0n1p6`, 726 GiB) with existing subvolumes (`home`, `nix`, etc.) mounted with `compress=zstd:3,noatime,discard=async`, plus monthly `btrfs scrub`.
 - **Memory**: `zramSwap` 50% RAM with `zstd` (no disk swap or hibernation).
-- **Boot**: `systemd-boot` with `configurationLimit = 10` during migration (post-acceptance target: 5), 3-second timeout, NUN default, `specialisation.gnome` alternative entry.
+- **Boot**: `systemd-boot` with `configurationLimit = 5` (tightened post-acceptance from `10`), 3-second timeout, NUN default, `specialisation.gnome` alternative entry.
 - **Lanzaboote readiness**: [`modules/nixos/secure-boot.nix`](../modules/nixos/secure-boot.nix) integrates `lanzaboote` v1.2.0 and `sbctl`, kept `enable = false` until firmware key enrollment (see [`docs/runbooks/secure-boot.md`](runbooks/secure-boot.md)). Evaluation tests confirm Lanzaboote override readiness cleanly.
 - **Backups**: Daily `btrbk` read-only snapshots of `/home` to `/.snapshots` (`snapshot_preserve_min = "2d"`, `snapshot_preserve = "14d 4w"`); `restic` CLI installed for encrypted off-device backups once external destination and secrets are supplied.
 

@@ -33,9 +33,8 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 
 ### GNOME (`profiles/desktop-gnome.nix`)
 - `gdm`, `gnome-shell` `51.1`, `mutter` `51.1`, `nautilus` `51.1`, `xdg-desktop-portal-gnome` `51.0`, `sushi`
-- **Excluded GNOME apps**: `decibels`, `epiphany`, `gnome-calendar`, `gnome-connections`, `gnome-contacts`, `gnome-maps`, `gnome-music`, `gnome-tour`, `showtime`
+- **Excluded GNOME apps**: `decibels`, `epiphany`, `gnome-calendar`, `gnome-connections`, `gnome-console`, `gnome-contacts`, `gnome-maps`, `gnome-music`, `gnome-system-monitor`, `gnome-tour`, `papers`, `showtime`
 - **Disabled GNOME background services**: `gnome-remote-desktop`, `gnome-user-share`, `rygel`, `gnome-browser-connector`
-- **Conditional fallbacks retained pending runtime acceptance**: `gnome-console`, `gnome-system-monitor`, `papers`
 
 ## 3. Fonts
 
@@ -47,7 +46,7 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 
 - **Kernel & Hardware**: Linux `6.18.66`, `i915`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
 - **Security & Secret Service**: `gnome-keyring` `50.0`, `libsecret`, `gnupg` `2.4.9`, `openssh` client (`sshd` disabled), `sbctl` `0.18` (+ `lanzaboote` v1.2.0 inactive).
-- **Input Method**: `fcitx5` `5.1.23`, `fcitx5-lotus` `6.1.1`, temporary fallback `fcitx5-unikey` `5.1.12`.
+- **Input Method**: `fcitx5` `5.1.23`, `fcitx5-lotus` `6.1.1`.
 - **Printing & Scanning**: `cups` `2.4.20`, `cups-filters` `2.0.1`, `cups-browsed` `2.1.1`, `avahi` `0.8`, `sane-airscan` `0.99.38`.
 - **Containers**: `docker` `29.9.3` (with bundled `docker-compose` `5.8.0` and `docker-buildx` `0.38.1`), `podman` `6.2.1`.
 - **Virtualization**: `libvirt` `12.8.0`, `qemu-host-cpu-only` (`qemu_kvm`) `11.1.2`, `OVMF` `202611`, `swtpm` `0.10.1-unstable-2026-05-21`, `virtiofsd` `1.14.0`, SPICE USB redirection.

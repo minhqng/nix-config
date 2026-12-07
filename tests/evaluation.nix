@@ -53,6 +53,13 @@ let
       (assertCheck "${prefix}: firewall enabled" cfg.networking.firewall.enable)
       (assertCheck "${prefix}: lanzaboote inactive by default" (!cfg.boot.lanzaboote.enable))
       (assertCheck "${prefix}: systemd-boot active by default" cfg.boot.loader.systemd-boot.enable)
+      (assertCheck "${prefix}: systemd-boot configurationLimit 5" (
+        cfg.boot.loader.systemd-boot.configurationLimit == 5
+      ))
+      (assertCheck "${prefix}: fcitx5-lotus enabled without unikey fallback" (
+        builtins.elem pkgs.fcitx5-lotus cfg.i18n.inputMethod.fcitx5.addons
+        && !builtins.elem pkgs.qt6Packages.fcitx5-unikey cfg.i18n.inputMethod.fcitx5.addons
+      ))
       (assertCheck "${prefix}: agents registry pinned" (
         cfg.nix.registry.agents.flake == inputs.llm-agents
       ))
@@ -129,6 +136,11 @@ let
       (assertCheck "${prefix}: uinput_proxy user present" (cfg.users.users ? uinput_proxy))
       (assertCheck "${prefix}: fcitx5-lotus-server unit wanted" (
         builtins.elem "fcitx5-lotus-server@minhqng.service" cfg.systemd.targets.multi-user.wants
+      ))
+      (assertCheck "${prefix}: gnome excludes redundant fallback apps" (
+        builtins.elem pkgs.gnome-console cfg.environment.gnome.excludePackages
+        && builtins.elem pkgs.gnome-system-monitor cfg.environment.gnome.excludePackages
+        && builtins.elem pkgs.papers cfg.environment.gnome.excludePackages
       ))
       (assertCheck "${prefix}: hm desktop/nun modules disabled" (
         !(hm.programs.noctalia.enable or false)

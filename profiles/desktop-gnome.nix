@@ -18,17 +18,19 @@
     udev.packages = [ pkgs.fcitx5-lotus ];
   };
 
-  # Curate redundant defaults; retain gnome-weather plus gnome-console, gnome-system-monitor,
-  # and papers as conditional fallbacks until Ghostty, Mission Center, and PdfCraft pass runtime acceptance.
+  # Curate redundant GNOME defaults; retain gnome-weather while Ghostty, Mission Center, and PdfCraft replace Console, System Monitor, and Papers.
   environment.gnome.excludePackages = with pkgs; [
     decibels
     epiphany
     gnome-calendar
     gnome-connections
+    gnome-console
     gnome-contacts
     gnome-maps
     gnome-music
+    gnome-system-monitor
     gnome-tour
+    papers
     showtime
   ];
 

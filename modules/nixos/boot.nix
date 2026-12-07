@@ -5,7 +5,7 @@
     systemd-boot = {
       # Keep systemd-boot as default until Lanzaboote Secure Boot activation is explicitly approved.
       enable = lib.mkDefault true;
-      configurationLimit = 10;
+      configurationLimit = 5;
     };
 
     efi = {
