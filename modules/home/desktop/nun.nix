@@ -8,5 +8,6 @@
     ./nun/noctalia.nix
     ./nun/umbriel.nix
     ./nun/luciole.nix
+    ./nun/state-sync.nix
   ];
 }

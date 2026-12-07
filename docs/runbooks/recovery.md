@@ -31,6 +31,15 @@ Note the strict distinction:
   ```
   If an unmanaged dotfile collides with a Home Manager symlink target, move the conflicting user file aside (`mv <file> <file>.pre-hm-backup`) and run `sudo systemctl restart home-manager-minhqng.service`.
 
+- Inspect or recover synchronized GUI desktop preferences (`state/inspiron-7620`):
+  ```bash
+  nix-config-state status
+  nix-config-state pause                    # Prevent automatic overwrites while debugging
+  nix-config-state restore --fetch --force  # Backs up ~/.local/state/noctalia to backups/ first
+  systemctl --user status noctalia-state-restore.service noctalia-state-watch.path
+  ```
+  Note: If booting an older NixOS generation (e.g., Generation 10) whose Noctalia binary rejects a newer remote `config_version`, `nix-config-state` fails closed cleanly and keeps Layer A defaults intact rather than corrupting `~/.local/state/noctalia/settings.toml`. See [`desktop-state-sync.md`](desktop-state-sync.md).
+
 ## 4. Credential, Keyring & Browser Continuity
 
 - Browser cookies and local profiles rely on `~/.local/share/keyrings/` unlocked by GNOME Keyring (`org.freedesktop.secrets`) via the user's Linux login password.

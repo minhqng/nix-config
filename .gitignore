@@ -24,3 +24,7 @@ hardware-audit-private/
 .idea/
 *.swp
 *~
+
+# Python bytecode
+__pycache__/
+*.py[cod]

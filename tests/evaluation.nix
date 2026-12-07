@@ -56,8 +56,8 @@ let
       ))
       (assertCheck "${prefix}: lanzaboote inactive by default" (!cfg.boot.lanzaboote.enable))
       (assertCheck "${prefix}: systemd-boot active by default" cfg.boot.loader.systemd-boot.enable)
-      (assertCheck "${prefix}: systemd-boot configurationLimit 5" (
-        cfg.boot.loader.systemd-boot.configurationLimit == 5
+      (assertCheck "${prefix}: systemd-boot configurationLimit 10" (
+        cfg.boot.loader.systemd-boot.configurationLimit == 10
       ))
       (assertCheck "${prefix}: fcitx5-lotus enabled without unikey fallback" (
         builtins.elem pkgs.fcitx5-lotus cfg.i18n.inputMethod.fcitx5.addons
@@ -145,6 +145,22 @@ let
         && cfg.services.displayManager.noctalia-greeter.settings.appearance.hide_logo
         && cfg.services.displayManager.noctalia-greeter.settings.appearance.scheme == "Synced"
       ))
+      (assertCheck "${prefix}: hm desktop state sync module active and isolated to NUN" (
+        builtins.any (p: (p.pname or "") == "nix-config-state") hm.home.packages
+        && hm.systemd.user.services ? noctalia-state-restore
+        && hm.systemd.user.services ? noctalia-state-debounce
+        && hm.systemd.user.services ? noctalia-state-sync
+        && hm.systemd.user.services ? noctalia-state-push
+        && hm.systemd.user.services ? noctalia-state-reconcile
+        && hm.systemd.user.services ? noctalia-state-logout
+        && hm.systemd.user.paths ? noctalia-state-watch
+        && hm.systemd.user.timers ? noctalia-state-debounce
+        && hm.systemd.user.timers ? noctalia-state-push
+        && hm.systemd.user.timers ? noctalia-state-reconcile
+        && hm.systemd.user.services.noctalia-state-restore.Unit.Before == [ "noctalia.service" ]
+        && !builtins.elem "umbriel-session.target" hm.systemd.user.services.noctalia-state-restore.Unit.After
+        && !(hm.xdg.stateFile ? "noctalia/settings.toml")
+      ))
       (assertCheck "${prefix}: toplevel drvPath evaluates" (
         builtins.isString cfg.system.build.toplevel.drvPath
       ))
@@ -184,6 +200,10 @@ let
         && !(hm.programs.luciole.enable or false)
         && !(hm.xdg.configFile ? "noctalia/config.toml")
         && !(hm.xdg.configFile ? "umbriel/config.toml")
+        && !(hm.systemd.user.services ? noctalia-state-restore)
+        && !(hm.systemd.user.paths ? noctalia-state-watch)
+        && !(hm.systemd.user.timers ? noctalia-state-reconcile)
+        && !(builtins.any (p: (p.pname or "") == "nix-config-state") hm.home.packages)
       ))
       (assertCheck "${prefix}: toplevel drvPath evaluates" (
         builtins.isString cfg.system.build.toplevel.drvPath

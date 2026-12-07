@@ -13,6 +13,7 @@
    sudo nixos-install --flake /mnt/home/minhqng/Projects/nix-config#inspiron-7620 --no-update-lock-file
    ```
 5. Reboot, sign in as `minhqng`, and restore personal data (`~/.ssh`, `~/.gnupg`, browser profiles, `~/.local/share/fonts/private/`, projects) from the encrypted Restic repository (see [`backup.md`](backup.md)).
+6. **Automatic Desktop Preference Restore**: Once `~/.ssh` credentials (and `gcr-ssh-agent` SSH key) are present, either run `nix-config-state restore --fetch` before opening the desktop or simply log into **NUN** — `noctalia-state-restore.service` automatically pulls `state/inspiron-7620` and restores sanitized Noctalia/Luciole overrides, user palettes, and synced wallpapers before `noctalia.service` starts (see [`desktop-state-sync.md`](desktop-state-sync.md)).
 
 ## 2. Creating Linux VMs for LFCS Study (`virt-manager`)
 
