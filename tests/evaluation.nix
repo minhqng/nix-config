@@ -1,0 +1,160 @@
+{
+  inputs,
+  lib,
+  pkgs,
+  self,
+}:
+
+let
+  prod = self.nixosConfigurations.inspiron-7620.config;
+  nun = self.nixosConfigurations.inspiron-7620-nun.config;
+  gnome = self.nixosConfigurations.inspiron-7620-gnome.config;
+  gnomeSpec = prod.specialisation.gnome.configuration;
+
+  lanzabooteEval = self.nixosConfigurations.inspiron-7620.extendModules {
+    modules = [
+      {
+        boot.lanzaboote.enable = lib.mkForce true;
+      }
+    ];
+  };
+
+  assertCheck =
+    name: cond: if cond then true else throw "Architecture evaluation check failed: ${name}";
+
+  verifyShared =
+    prefix: cfg:
+    let
+      hm = cfg.home-manager.users.minhqng;
+    in
+    [
+      (assertCheck "${prefix}: hostName" (cfg.networking.hostName == "inspiron-7620"))
+      (assertCheck "${prefix}: user uid 1000" (cfg.users.users.minhqng.uid == 1000))
+      (assertCheck "${prefix}: user home" (cfg.users.users.minhqng.home == "/home/minhqng"))
+      (assertCheck "${prefix}: user not in input group" (
+        !builtins.elem "input" cfg.users.users.minhqng.extraGroups
+      ))
+      (assertCheck "${prefix}: english-only locale" (cfg.i18n.defaultLocale == "en_US.UTF-8"))
+      (assertCheck "${prefix}: no extraLocaleSettings" (cfg.i18n.extraLocaleSettings == { }))
+      (assertCheck "${prefix}: gnome-keyring enabled" cfg.services.gnome.gnome-keyring.enable)
+      (assertCheck "${prefix}: firefox enabled" cfg.programs.firefox.enable)
+      (assertCheck "${prefix}: zoom-us enabled" cfg.programs.zoom-us.enable)
+      (assertCheck "${prefix}: docker enabled not on boot" (
+        cfg.virtualisation.docker.enable && !cfg.virtualisation.docker.enableOnBoot
+      ))
+      (assertCheck "${prefix}: podman rootless without docker compat" (
+        cfg.virtualisation.podman.enable
+        && !cfg.virtualisation.podman.dockerCompat
+        && !cfg.virtualisation.podman.dockerSocket.enable
+      ))
+      (assertCheck "${prefix}: libvirtd enabled" cfg.virtualisation.libvirtd.enable)
+      (assertCheck "${prefix}: virt-manager enabled" cfg.programs.virt-manager.enable)
+      (assertCheck "${prefix}: openssh disabled" (!cfg.services.openssh.enable))
+      (assertCheck "${prefix}: firewall enabled" cfg.networking.firewall.enable)
+      (assertCheck "${prefix}: lanzaboote inactive by default" (!cfg.boot.lanzaboote.enable))
+      (assertCheck "${prefix}: systemd-boot active by default" cfg.boot.loader.systemd-boot.enable)
+      (assertCheck "${prefix}: agents registry pinned" (
+        cfg.nix.registry.agents.flake == inputs.llm-agents
+      ))
+      (assertCheck "${prefix}: system stateVersion 26.11" (cfg.system.stateVersion == "26.11"))
+      (assertCheck "${prefix}: hm stateVersion 26.11" (hm.home.stateVersion == "26.11"))
+      (assertCheck "${prefix}: git hm package null" (hm.programs.git.package == null))
+    ];
+
+  verifyNun =
+    prefix: cfg:
+    let
+      hm = cfg.home-manager.users.minhqng;
+    in
+    verifyShared prefix cfg
+    ++ [
+      (assertCheck "${prefix}: NUN tag" (cfg.system.nixos.tags == [ "NUN" ]))
+      (assertCheck "${prefix}: umbriel enabled" cfg.programs.umbriel.enable)
+      (assertCheck "${prefix}: noctalia enabled" cfg.programs.noctalia.enable)
+      (assertCheck "${prefix}: noctalia systemd target" (
+        cfg.programs.noctalia.systemd.enable
+        && cfg.programs.noctalia.systemd.target == "umbriel-session.target"
+      ))
+      (assertCheck "${prefix}: luciole enabled" cfg.programs.luciole.enable)
+      (assertCheck "${prefix}: noctalia-greeter & greetd enabled" (
+        cfg.services.displayManager.noctalia-greeter.enable && cfg.services.greetd.enable
+      ))
+      (assertCheck "${prefix}: fcitx5 waylandFrontend" cfg.i18n.inputMethod.fcitx5.waylandFrontend)
+      (assertCheck "${prefix}: no gdm" (!cfg.services.displayManager.gdm.enable))
+      (assertCheck "${prefix}: no gnome desktop" (!cfg.services.desktopManager.gnome.enable))
+      (assertCheck "${prefix}: no hardware.uinput" (!cfg.hardware.uinput.enable))
+      (assertCheck "${prefix}: no uinput_proxy user" (!(cfg.users.users ? uinput_proxy)))
+      (assertCheck "${prefix}: no fcitx5-lotus-server unit want" (
+        !builtins.elem "fcitx5-lotus-server@minhqng.service" cfg.systemd.targets.multi-user.wants
+      ))
+      (assertCheck "${prefix}: luciole portal chooser" (
+        cfg.xdg.portal.config.umbriel."org.freedesktop.impl.portal.FileChooser" == "luciole;gtk"
+      ))
+      (assertCheck "${prefix}: hm noctalia enabled without hm systemd" (
+        hm.programs.noctalia.enable && !hm.programs.noctalia.systemd.enable
+      ))
+      (assertCheck "${prefix}: hm umbriel & luciole enabled" (
+        hm.programs.umbriel.enable && hm.programs.luciole.enable
+      ))
+      (assertCheck "${prefix}: toplevel drvPath evaluates" (
+        builtins.isString cfg.system.build.toplevel.drvPath
+      ))
+    ];
+
+  verifyGnome =
+    prefix: cfg:
+    let
+      hm = cfg.home-manager.users.minhqng;
+    in
+    verifyShared prefix cfg
+    ++ [
+      (assertCheck "${prefix}: GNOME tag" (cfg.system.nixos.tags == [ "GNOME" ]))
+      (assertCheck "${prefix}: gdm enabled" cfg.services.displayManager.gdm.enable)
+      (assertCheck "${prefix}: gnome desktop enabled" cfg.services.desktopManager.gnome.enable)
+      (assertCheck "${prefix}: no umbriel" (!(cfg.programs ? umbriel) || !cfg.programs.umbriel.enable))
+      (assertCheck "${prefix}: no noctalia" (!(cfg.programs ? noctalia) || !cfg.programs.noctalia.enable))
+      (assertCheck "${prefix}: no luciole" (!(cfg.programs ? luciole) || !cfg.programs.luciole.enable))
+      (assertCheck "${prefix}: no noctalia-greeter" (
+        !cfg.services.displayManager.noctalia-greeter.enable
+      ))
+      (assertCheck "${prefix}: no greetd" (!cfg.services.greetd.enable))
+      (assertCheck "${prefix}: fcitx5 non-waylandFrontend" (!cfg.i18n.inputMethod.fcitx5.waylandFrontend))
+      (assertCheck "${prefix}: hardware.uinput enabled" cfg.hardware.uinput.enable)
+      (assertCheck "${prefix}: uinput_proxy user present" (cfg.users.users ? uinput_proxy))
+      (assertCheck "${prefix}: fcitx5-lotus-server unit wanted" (
+        builtins.elem "fcitx5-lotus-server@minhqng.service" cfg.systemd.targets.multi-user.wants
+      ))
+      (assertCheck "${prefix}: hm desktop/nun modules disabled" (
+        !(hm.programs.noctalia.enable or false)
+        && !(hm.programs.umbriel.enable or false)
+        && !(hm.programs.luciole.enable or false)
+      ))
+      (assertCheck "${prefix}: toplevel drvPath evaluates" (
+        builtins.isString cfg.system.build.toplevel.drvPath
+      ))
+    ];
+
+  lanzabooteChecks = [
+    (assertCheck "lanzaboote: enabled on override" lanzabooteEval.config.boot.lanzaboote.enable)
+    (assertCheck "lanzaboote: systemd-boot disabled when enabled" (
+      !lanzabooteEval.config.boot.loader.systemd-boot.enable
+    ))
+    (assertCheck "lanzaboote: toplevel drvPath evaluates" (
+      builtins.isString lanzabooteEval.config.system.build.toplevel.drvPath
+    ))
+  ];
+
+  allChecks =
+    verifyNun "inspiron-7620" prod
+    ++ verifyNun "inspiron-7620-nun" nun
+    ++ verifyGnome "inspiron-7620.specialisation.gnome" gnomeSpec
+    ++ verifyGnome "inspiron-7620-gnome" gnome
+    ++ lanzabooteChecks;
+
+  summary = {
+    checksPassed = assertCheck "allChecks" (builtins.all (x: x) allChecks);
+    totalAssertions = builtins.length allChecks;
+    lanzabooteToplevelDrv = builtins.unsafeDiscardStringContext lanzabooteEval.config.system.build.toplevel.drvPath;
+  };
+in
+pkgs.writeText "evaluation-checks.json" (builtins.toJSON summary)

@@ -1,0 +1,75 @@
+name: Update Flake Inputs
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Inputs to update
+        required: true
+        default: agents
+        type: choice
+        options:
+          - agents
+          - noctalia-ecosystem
+          - core
+          - all
+  schedule:
+    # Weekly PR proposal for flake updates; never auto-merges or deploys.
+    - cron: "0 20 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: flake-update
+  cancel-in-progress: false
+
+jobs:
+  update-lock:
+    name: Propose Locked Input Updates
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            extra-substituters = https://noctalia.cachix.org https://cache.numtide.com
+            extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+
+      - name: Update selected flake inputs
+        run: |
+          scope="${{ inputs.scope || 'agents' }}"
+          case "$scope" in
+            agents)
+              nix flake update llm-agents nix-index-database
+              ;;
+            noctalia-ecosystem)
+              nix flake update noctalia umbriel luciole
+              ;;
+            core)
+              nix flake update nixpkgs home-manager treefmt-nix lanzaboote
+              ;;
+            all)
+              nix flake update
+              ;;
+          esac
+
+      - name: Validate updated flake
+        run: nix flake check --no-build --no-update-lock-file --show-trace
+
+      - name: Create update pull request
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: chore/flake-update-${{ inputs.scope || 'agents' }}
+          title: "chore(flake): update ${{ inputs.scope || 'agents' }} inputs"
+          commit-message: "chore(flake): update ${{ inputs.scope || 'agents' }} inputs"
+          body: |
+            Automated candidate lockfile update for review.
+            - Never auto-merges or activates changes on hardware.
+            - Review lockfile diff and run local NUN/GNOME builds before `nixos-rebuild boot`.
+          labels: dependencies
