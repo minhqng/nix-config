@@ -19,7 +19,7 @@ Every non-obvious workaround below records scope, validation, and explicit remov
 - **Root cause**: Verified in upstream Umbriel (`zwp_virtual_keyboard_v1` + `zwp_input_method_v2` implemented) and `fcitx5-lotus` v6.1.1 (`LotusWlrVirtualKeyboard` disables `uinput` server requirement when virtual keyboard protocol is available). GNOME Mutter only implements `text-input-v3`.
 - **Implementation**: Enable `uinput_proxy`, `hardware.uinput`, `fcitx5-lotus-server@minhqng.service`, and IM-module env vars exclusively inside `profiles/desktop-gnome.nix`. NUN sets `fcitx5.waylandFrontend = true` with zero `uinput` server or `input`-group exposure.
 - **Scope**: GNOME specialisation/profile only.
-- **Validation**: Confirmed `fcitx5-lotus-server@minhqng.service`, `uinput_proxy`, `GTK_IM_MODULE`, and `QT_IM_MODULE` are absent from `result-nun` and present in `result-gnome`; runtime Vietnamese preedit/telex behavior pending interactive test.
+- **Validation**: Confirmed `fcitx5-lotus-server@minhqng.service`, `uinput_proxy`, `GTK_IM_MODULE`, and `QT_IM_MODULE` are absent from `result-nun` and present in `result-gnome`; verified booted Gen 9 NUN (`waylandFrontend`, zero `uinput_proxy`) and booted Gen 9 GNOME (`fcitx5-lotus-server@minhqng.service`, `uinput_proxy`, `Lotus-Uinput-Server`, `GTK_IM_MODULE`/`QT_IM_MODULE=fcitx`, `lotus` addon, `fcitx5-remote -s lotus`); interactive Vietnamese preedit/telex typing pending user test.
 - **Removal condition**: Remove GNOME `uinput_proxy` if GNOME Mutter gains `zwp_virtual_keyboard_v1` + `zwp_input_method_v2` support.
 
 ## 3. Generic Active-Seat `uaccess` Rule for WebHID
