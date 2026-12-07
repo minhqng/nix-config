@@ -101,7 +101,7 @@ Status values: `PASS` (verified empirically), `FAIL`, `PENDING` (awaiting approv
 
 ## 7. Revision 3.1 Candidate Validation (Mineral Jade & Kernel `7.3.7`)
 
-### Automated Pre-Activation Verification (`feature/signature-desktop`)
+### Automated Pre-Activation Verification (Revision 3.1 Candidate)
 
 | Check | Status | Evidence / Target |
 |---|---|---|
@@ -147,11 +147,21 @@ Status values: `PASS` (verified empirically), `FAIL`, `PENDING` (awaiting approv
 | `org.gnome.Weather` launcher dispatch, terminal scratchpad & scrolling extents | `PASS` | Boot user journal confirmed live `gapplication launch org.gnome.Weather` session (`direct scanout on`); `umbriel msg scratchpad-toggle terminal` opened centered `72% x 68%` floating Ghostty scratchpad (`1475x844+286+237`); `window-cycle-primary-extent` cycled `1004 -> 1343 -> 665 -> 1004` px cleanly |
 | Hardware, security, input, portals, containers & backup re-check | `PASS` | `00:02.0` -> `i915`, Mesa `26.3.1` (`4.6` / Vulkan `1.4.363`), Intel iHD `26.3.5`, `eDP-1` `3072x1920@60.001` (`1.5x`), `wlp0s20f3` (`ANHNT5G`), BT adapter toggle (`noctalia msg bluetooth-enable`/`disable`) ok, PipeWire/WirePlumber SOF audio, `/dev/video0..1`, `powerprofilesctl` `* balanced`, `[s2idle]`, `secret-tool` ok, `gcr-ssh-agent` ED25519 ok, `/org/noctalia/PolkitAuthenticationAgent`, `fcitx5-remote -s lotus` ok (`uinput_proxy` absent, `/dev/uinput` `0600 root:root`), `/dev/hidraw0` `uaccess`, `docker run` + rootless `podman run`, `/dev/kvm`, `virsh`, `firewall.service`, `btrbk-home.timer`, and `efibootmgr` (`Boot0004*`/`Boot0001*`) verified |
 
-### Post-Activation Interactive & Remaining Checks (`PENDING` User Confirmation / GNOME Boot)
+### Booted Generation 15 Runtime Validation (`Linux 7.3.7` NUN, `70aff5c`)
+
+| Check | Status | Evidence / Observed Result |
+|---|---|---|
+| Booted revision, kernel & boot latency | `PASS` | Generation 15 (`70aff5c`, `/nix/store/ckza279d6f7h98w6niag01kx58mlk26s-nixos-system-inspiron-7620-NUN-27.05.20261201.c555305`, `Linux 7.3.7`), `systemd-analyze` `14.787s` (`1.039s` kernel, `2.775s` userspace), zero failed system units (`systemctl --failed`) |
+| `HDMI-A-1` `3440x1440@99.982` + `eDP-1` `1.5x` dual-monitor layout | `PASS` | `umbriel outputs` verified `eDP-1` (`3072x1920@60.001 Hz`, `1.5x`, `2048x1241+0+39` usable) and `HDMI-A-1` (`ASUSTek COMPUTER INC VG34VQL3A S6LMDW009353`, `3440x1440@99.982 Hz`, `1.0x`, `[2048,0]`, `3440x1401+2048+39` usable) |
+| Rolling `Linux 7.3.7` `s2idle` suspend/resume & Bluetooth peripheral | `PASS` | `s2idle` suspend/resume verified (`journalctl -b -2`: `PM: suspend entry (s2idle)` `17:28:14` -> `PM: suspend exit` `19:32:39`); Bluetooth `Akko BT5.1` (`D9:38:CE:0B:5A:EA`) `Paired: yes`, `Connected: yes` on `7.3.7` |
+| Keyring, graphics, audio, containers, KVM & WebHID on Gen 15 | `PASS` | `gkr-pam` unlocked `gnome-keyring-daemon` (`secret-tool` round-trip `ok`), `i915` + Mesa `26.3.1` + Vulkan `1.4.363` + Intel iHD `26.3.5`, PipeWire/WirePlumber active, `/dev/hidraw0` active-seat `uaccess`, `virsh` `0` guests, `docker.socket`, `btrbk-home.timer`, `gcr-ssh-agent.socket`, `fcitx5` active (`1`) |
+| Isolated anonymous HTTPS recovery drill (`nix-config-state`) | `PASS` | Clean temp `$HOME` with `GIT_SSH_COMMAND=false`, `SSH_AUTH_SOCK=""`, and absent `NIX_CONFIG_REPO`: `reconcile-login` restored `state/inspiron-7620` via `https://github.com/minhqng/nix-config.git` and configured `pushurl = git@github.com:minhqng/nix-config.git` |
+| Automatic Desktop State Sync (GUI capture, sanitize, commit, push) | `PASS` (defect fixed for Gen 16) | Automatic GUI edits in Noctalia Settings committed & pushed `bbc0000`, `62835a7`, `ae5a99b`, `cb6554a`, `b02f973` to `origin/state/inspiron-7620` without manual commands while preserving `[location] auto_locate = true` and scrubbing `lockscreen.fingerprint` & `shell.greeter_sync`; **defect caught**: 5 writes in 5s (`23:34:56`–`23:35:01`) tripped `noctalia-state-debounce.service` `start-limit-hit` (`unit-start-limit-hit` on `noctalia-state-watch.path`) — fixed with `StartLimitIntervalSec = 0` for Generation 16 |
+
+### Post-Activation Remaining Checks (`PENDING` Gen 16 Boot / GNOME `7.3.7` / Final User Confirmation)
 
 | Check | Status | Procedure |
 |---|---|---|
-| `HDMI-A-1` `3440x1440@99.982` + ultrawide bar & dual-monitor layout | `PENDING` | Connect `ASUS VG34VQL3A` (`HDMI-A-1` was disconnected at Gen 13 check), verify `umbriel outputs` shows `99.982 Hz`, and inspect `active_window` + `net_io` + lockscreen placement |
-| Visual & ergonomic sign-off (`34 px` vs `28 px` bar, Lockscreen, Greeter & keybinds) | `PENDING` | Confirm `34 px` vs `28 px` bar comfort, inspect `Mod+Ctrl+Escape` lockscreen + `noctalia-greeter` visual polish, and confirm interactive `Mod+R` / `Mod+Grave` / `Mod+Space` / `MineralJade` light/dark feel |
-| Rolling Linux `7.3.7` suspend/resume, BT audio/peripherals & `specialisation.gnome` boot | `PENDING` | Verify `s2idle` suspend/resume + BT peripheral pairing on `7.3.7`, and boot `NixOS (gnome)` (`Generation 13`, `Linux 7.3.7`) to verify `i915` graphics, GDM, `fcitx5-lotus-server`, and NUN isolation before `main` merge & `workstation-rev3.1` tag |
-| Automatic Desktop State Sync (live systemd session & GUI edits on `state/inspiron-7620`) | `PENDING` | Following Revision 3.1 activation: verify `noctalia-state-watch.path`, ~25s debounce, automatic `state/inspiron-7620` commit/push, personal-wallpaper warning notification, clean reset-to-default removal, and automatic login restore without GNOME contamination (see [`docs/runbooks/desktop-state-sync.md`](../docs/runbooks/desktop-state-sync.md)) |
+| Gen 16 NUN burst-write debounce & zero failed user units | `PENDING` | Boot Generation 16 (with `StartLimitIntervalSec = 0`), make >5 rapid GUI edits in Noctalia Settings (`Mod+Comma`), confirm `noctalia-state-watch.path` stays `active` and `systemctl --user --failed` is empty |
+| Interactive visual & ergonomic sign-off (`noctalia-greeter`, lockscreen, floating panels, `34 px` bar, keybinds) | `PENDING` | Confirm `noctalia-greeter` & `Mod+Ctrl+Escape` lockscreen layout, `34 px` bar comfort across `eDP-1` + `HDMI-A-1`, floating Control Center/Wallpaper panels, and interactive `Mod+R` / `Mod+Grave` / `Mod+Space` / `MineralJade` feel |
+| `specialisation.gnome` (`Linux 7.3.7`) & `NUN -> GNOME -> NUN` continuity | `PENDING` | Boot `NixOS (gnome)` (Generation 16, `Linux 7.3.7`) in `systemd-boot`; confirm GDM, Intel `i915` graphics, `fcitx5-lotus-server`, shared Firefox/Brave/GNOME Keyring continuity, and zero `noctalia-state-*` units, then reboot back into NUN before `main` promotion & `workstation-rev3.1` tag |

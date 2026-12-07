@@ -72,6 +72,8 @@ in
           Description = "Coalesce burst GUI preference writes into quiet-time debounce window";
           PartOf = [ "umbriel-session.target" ];
           ConditionEnvironment = "XDG_CURRENT_DESKTOP=umbriel";
+          # Rapid GUI slider/toggle edits can trigger >5 writes in 10s; disable start-rate limit so path watcher stays active.
+          StartLimitIntervalSec = 0;
         };
         Service = {
           Type = "oneshot";

@@ -119,9 +119,9 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
             encoding="utf-8",
         )
 
-        # Initialize bare remote + local main repo clone on feature/signature-desktop.
+        # Initialize bare remote + local main repo clone on main.
         subprocess.run(["git", "init", "--bare", "-b", "main", str(self.bare_remote)], check=True, capture_output=True)
-        subprocess.run(["git", "init", "-b", "feature/signature-desktop", str(self.main_repo)], check=True, capture_output=True)
+        subprocess.run(["git", "init", "-b", "main", str(self.main_repo)], check=True, capture_output=True)
         _git(self.main_repo, "config", "user.name", "Test User")
         _git(self.main_repo, "config", "user.email", "test@example.com")
         _git(self.main_repo, "remote", "add", "origin", self.bare_remote.as_uri())
@@ -204,7 +204,7 @@ class DesktopStateSyncTestSuite(unittest.TestCase):
         self.assertEqual(first_snap["lockscreen"]["monitors"], ["eDP-1"])
 
         # Main repo branch must stay untouched & clean!
-        self.assertEqual(_git(self.main_repo, "symbolic-ref", "--short", "HEAD"), "feature/signature-desktop")
+        self.assertEqual(_git(self.main_repo, "symbolic-ref", "--short", "HEAD"), "main")
         self.assertEqual(_git(self.main_repo, "status", "--porcelain"), "")
 
         # Verify remote actually received state/test-host.

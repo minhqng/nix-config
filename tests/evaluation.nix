@@ -158,6 +158,7 @@ let
         && hm.systemd.user.timers ? noctalia-state-push
         && hm.systemd.user.timers ? noctalia-state-reconcile
         && hm.systemd.user.services.noctalia-state-restore.Unit.Before == [ "noctalia.service" ]
+        && hm.systemd.user.services.noctalia-state-debounce.Unit.StartLimitIntervalSec == 0
         && !builtins.elem "umbriel-session.target" hm.systemd.user.services.noctalia-state-restore.Unit.After
         && !(hm.xdg.stateFile ? "noctalia/settings.toml")
       ))
