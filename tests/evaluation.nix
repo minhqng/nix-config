@@ -118,7 +118,9 @@ let
       ))
       (assertCheck "${prefix}: hm noctalia floating capsule bar without dock" (
         hm.programs.noctalia.settings.bar.default.background_opacity == 0.0
+        && hm.programs.noctalia.settings.bar.default.thickness == 34
         && hm.programs.noctalia.settings.bar.default.capsule
+        && !hm.programs.noctalia.settings.location.auto_locate
         && !hm.programs.noctalia.settings.dock.enabled
       ))
       (assertCheck "${prefix}: hm umbriel & luciole enabled with Mineral Jade defaults" (

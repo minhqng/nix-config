@@ -266,11 +266,18 @@ in
       keybinds = {
         # Shell surfaces & tools
         "Mod" = "spawn noctalia msg panel-toggle launcher";
+        "Mod+D" = {
+          action = "spawn noctalia msg panel-toggle launcher";
+          repeat = false;
+        };
         "Mod+Period" = "spawn noctalia msg panel-toggle launcher /emo";
         "Mod+V" = "spawn noctalia msg panel-toggle clipboard";
         "Mod+S" = "spawn noctalia msg panel-toggle control-center";
         "Mod+N" = "spawn noctalia msg panel-toggle control-center notifications";
-        "Mod+Alt+Comma" = "spawn noctalia msg settings-toggle";
+        "Mod+Comma" = {
+          action = "spawn noctalia msg settings-toggle";
+          repeat = false;
+        };
         "Mod+Slash" = {
           action = "cheatsheet-toggle";
           repeat = false;
@@ -408,8 +415,12 @@ in
         # Multi-monitor navigation & transfers
         "Mod+Alt+H" = "output-focus-left";
         "Mod+Alt+L" = "output-focus-right";
+        "Mod+Alt+Left" = "output-focus-left";
+        "Mod+Alt+Right" = "output-focus-right";
         "Mod+Alt+Shift+H" = "column-move-to-output-left";
         "Mod+Alt+Shift+L" = "column-move-to-output-right";
+        "Mod+Alt+Shift+Left" = "column-move-to-output-left";
+        "Mod+Alt+Shift+Right" = "column-move-to-output-right";
 
         # Window states
         "Mod+Shift+F" = {
@@ -452,6 +463,10 @@ in
         "Mod+Ctrl+L" = "window-modify-primary-extent +0.05";
         "Mod+Ctrl+J" = "window-modify-secondary-extent -0.05";
         "Mod+Ctrl+K" = "window-modify-secondary-extent +0.05";
+        "Mod+Ctrl+Left" = "window-modify-primary-extent -0.05";
+        "Mod+Ctrl+Right" = "window-modify-primary-extent +0.05";
+        "Mod+Ctrl+Down" = "window-modify-secondary-extent -0.05";
+        "Mod+Ctrl+Up" = "window-modify-secondary-extent +0.05";
         "Mod+Minus" = "window-modify-primary-extent -0.05";
         "Mod+Equal" = "window-modify-primary-extent +0.05";
         "Mod+Ctrl+Minus" = "window-modify-secondary-extent -0.05";
@@ -464,8 +479,8 @@ in
           action = "column-toggle-tabbed";
           repeat = false;
         };
-        "Mod+Alt+Right" = "column-focus-tab-next";
-        "Mod+Alt+Left" = "column-focus-tab-previous";
+        "Mod+Shift+Period" = "column-focus-tab-next";
+        "Mod+Shift+Comma" = "column-focus-tab-previous";
 
         # Wheel & zoom
         "Mod+WheelUp" = "window-focus-left";
@@ -478,7 +493,7 @@ in
           action = "overview-toggle";
           repeat = false;
         };
-        "Mod+W" = {
+        "Mod+Shift+O" = {
           action = "overview-toggle spread";
           repeat = false;
         };

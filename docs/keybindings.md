@@ -1,6 +1,6 @@
 # NUN Keymap & Gesture Reference (`umbriel`)
 
-Authoritative reference derived directly from [`modules/home/desktop/nun/umbriel.nix`](../modules/home/desktop/nun/umbriel.nix) (`Mod = Super` on DRM sessions). Total configured keybinds: `113` (`0` validation diagnostics via `umbriel config validate`).
+Authoritative reference derived directly from [`modules/home/desktop/nun/umbriel.nix`](../modules/home/desktop/nun/umbriel.nix) (`Mod = Super` on DRM sessions). Total configured keybinds: `120` (`0` validation diagnostics via `umbriel config validate`).
 
 ---
 
@@ -8,12 +8,12 @@ Authoritative reference derived directly from [`modules/home/desktop/nun/umbriel
 
 | Shortcut | Action | Notes |
 |---|---|---|
-| `Mod` *(tap release)* | `noctalia msg panel-toggle launcher` | Primary application, calculator (`/calc`), window (`/win`), wallpaper (`/wall`) palette |
+| `Mod` *(tap release)* / `Mod+D` | `noctalia msg panel-toggle launcher` | Primary tap launcher with explicit `Mod+D` chord fallback |
 | `Mod+Period` | `noctalia msg panel-toggle launcher /emo` | Opens launcher directly on Emoji picker (resolves Rev 3.0 `consume_right` collision) |
 | `Mod+V` | `noctalia msg panel-toggle clipboard` | Encrypted clipboard history panel |
 | `Mod+S` | `noctalia msg panel-toggle control-center` | Noctalia Control Center (`home` / quick settings) |
 | `Mod+N` | `noctalia msg panel-toggle control-center notifications` | Opens Notification Center directly |
-| `Mod+Alt+Comma` | `noctalia msg settings-toggle` | Noctalia Settings window (`1020x900` floating) |
+| `Mod+Comma` | `noctalia msg settings-toggle` | Noctalia Settings window (`1020x900` floating) |
 | `Mod+Slash` | `cheatsheet-toggle` | Umbriel live keybind reference (`940x640` floating) |
 | `Mod+Escape` | `noctalia msg panel-toggle session` | Interactive Lock / Suspend / Reboot / Shutdown menu |
 | `Mod+Ctrl+Escape` | `noctalia msg session lock` | Immediate screen lock (relocated from `Mod+Alt+L` so `Mod+Alt+H/L` owns monitor focus) |
@@ -57,25 +57,26 @@ Authoritative reference derived directly from [`modules/home/desktop/nun/umbriel
 | `Alt+Tab` / `Alt+Shift+Tab` | `noctalia msg window-switcher hold [reverse]` | MRU visual preview switcher |
 | `Mod+H/J/K/L` / `Arrows` | `window-focus-{left,down,up,right}` | Directional window focus (`Mod+F1` cycles linear next) |
 | `Mod+Shift+H/J/K/L` / `Shift+Arrows` | `column-move-{left,right}`, `window-move-{down,up}` | Move columns along strip or rows within column |
-| `Mod+Alt+H` / `Mod+Alt+L` | `output-focus-left` / `output-focus-right` | Jump focus between `eDP-1` and `HDMI-A-1` |
-| `Mod+Alt+Shift+H` / `Mod+Alt+Shift+L` | `column-move-to-output-left` / `right` | Move focused window/column to adjacent monitor |
+| `Mod+Alt+H/L` & `Mod+Alt+Left/Right` | `output-focus-left` / `output-focus-right` | Jump focus symmetrically between `eDP-1` and `HDMI-A-1` |
+| `Mod+Alt+Shift+H/L` & `Mod+Alt+Shift+Left/Right` | `column-move-to-output-left` / `right` | Move focused window/column to adjacent monitor |
 | `Mod+Q` / `Mod+Shift+Q` | `window-close` / `window-kill` | Graceful close vs immediate `SIGKILL` |
 | `Mod+F` / `Mod+M` / `Mod+Ctrl+F` / `Mod+Alt+F` | Fullscreen / Maximize-edges / Maximize / Windowed-FS | Window state toggles |
 | `Mod+Shift+F` / `Mod+Shift+T` / `Mod+P` | Toggle floating / Switch float-tile focus / Pin on top | Relocated floating toggle to `Mod+Shift+F` |
 | `Mod+R` / `Mod+Shift+R` / `Mod+Shift+C` | Cycle extent (`1/3`, `1/2`, `2/3`) / Reverse / Center column | Primary scrolling controls |
-| `Mod+Ctrl+H/L` & `Mod+Minus/Equal` | `window-modify-primary-extent -0.05` / `+0.05` | Incremental column width adjustment |
-| `Mod+Ctrl+J/K` & `Mod+Ctrl+Minus/Equal` | `window-modify-secondary-extent -0.05` / `+0.05` | Incremental row height adjustment |
+| `Mod+Ctrl+H/L` & `Mod+Ctrl+Left/Right` & `Mod+Minus/Equal` | `window-modify-primary-extent -0.05` / `+0.05` | Incremental column width adjustment |
+| `Mod+Ctrl+J/K` & `Mod+Ctrl+Down/Up` & `Mod+Ctrl+Minus/Equal` | `window-modify-secondary-extent -0.05` / `+0.05` | Incremental row height adjustment |
 | `Mod+BracketLeft` / `Mod+BracketRight` | `window-consume-or-expel-left` / `right` | Merge into adjacent column or split out (`[` / `]`) |
 | `Mod+Ctrl+Comma` / `Mod+Ctrl+Period` | `window-consume-from-left` / `right` | Pull neighbor column into current column |
 | `Mod+T` | `column-toggle-tabbed` | Convert stacked column into tabbed group (or revert) |
-| `Mod+Alt+Left` / `Mod+Alt+Right` | `column-focus-tab-previous` / `next` | Step tabs inside focused tabbed column |
+| `Mod+Shift+Comma` / `Mod+Shift+Period` | `column-focus-tab-previous` / `next` | Step tabs (`<` / `>`) inside focused tabbed column |
 
 ---
 
 ## 5. Workspaces, Overview, Mouse & Hardware Keys
 
 - **Workspaces**: `Mod+1..9` switch (`Mod+Shift+1..9` move window); `Mod+Page_Up`/`Mod+Page_Down` previous/next (`Mod+Shift+Page_Up`/`Page_Down` move window); `Mod+Apostrophe` (`'`) jumps to previously active workspace.
-- **Overview**: `Mod+O` (`overview-toggle` filmstrip); `Mod+W` (`overview-toggle spread` all-window spread).
+- **Overview**: `Mod+O` (`overview-toggle` filmstrip); `Mod+Shift+O` (`overview-toggle spread` all-window spread).
+- **`Mod+Space` Scratchpad Stash Rationale**: Preserved on `stash` (matching Rev 3.0 and Umbriel's built-in default `Mod+Space` / `Mod+Shift+Space` / `Mod+Ctrl+Space` / `Mod+Tab`) because `Mod` tap + `Mod+D` cleanly own the launcher, `Mod+Grave` owns the terminal scratchpad, and `Ctrl+Space` stays exclusively with Fcitx5 Lotus.
 - **Pointer / Zoom**: `Mod+WheelUp`/`Down` focuses left/right along scrolling strip; `Mod+Ctrl+WheelUp`/`Down` zooms output (`zoom-in`/`zoom-out`).
 - **Touchpad Gestures (`libinput`)**:
   - `natural_scroll = true`, `tap = true`, `tap_and_drag = true`, `disable_while_typing = true`, `clickfinger`.

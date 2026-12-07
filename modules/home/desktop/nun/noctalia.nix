@@ -7,6 +7,7 @@
 
 let
   mineralJade = import ../../../../assets/theme/mineral-jade.nix;
+  userPrefs = import ../../../../home/minhqng/preferences.nix;
   wallpapersDir = ../../../../assets/wallpapers;
   noctaliaBin = lib.getExe config.programs.noctalia.package;
   nixLogoSvg = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg";
@@ -195,11 +196,8 @@ in
         automation.enabled = false;
       };
 
-      location = {
-        # Explicit city without IP geolocation requests.
-        auto_locate = false;
-        address = "Ho Chi Minh City, Vietnam";
-      };
+      # Maintainable explicit location preference defined in home/minhqng/preferences.nix.
+      location = userPrefs.weatherLocation;
 
       weather = {
         enabled = true;
@@ -226,8 +224,8 @@ in
           position = "top";
           layer = "top";
           reserve_space = true;
-          thickness = 38;
-          margin_edge = 6;
+          thickness = 34;
+          margin_edge = 5;
           margin_ends = 10;
           padding = 4;
           widget_spacing = 6;
@@ -237,14 +235,14 @@ in
           shadow = false;
           border_width = 0.0;
 
-          font_scale = 0.92;
+          font_scale = 0.90;
           font_weight = 500;
           hover_highlight = true;
           show_tooltip = true;
 
           capsule = true;
-          capsule_thickness = 0.84;
-          capsule_padding = 9;
+          capsule_thickness = 0.86;
+          capsule_padding = 8;
           capsule_fill = "surface_container";
           capsule_opacity = 0.95;
           capsule_border = "outline_variant";
@@ -549,11 +547,19 @@ in
       lockscreen_widgets = {
         enabled = true;
         schema_version = 2;
+        widget_order = [
+          "clock_edp"
+          "clock_hdmi"
+          "lockscreen-login-box@eDP-1"
+          "lockscreen-login-box@HDMI-A-1"
+        ];
 
         widget = {
           clock_edp = {
             type = "clock";
             output = "eDP-1";
+            placement_width = 2048.0;
+            placement_height = 1280.0;
             cx = 1024.0;
             cy = 340.0;
             box_width = 460.0;
@@ -573,6 +579,8 @@ in
           clock_hdmi = {
             type = "clock";
             output = "HDMI-A-1";
+            placement_width = 3440.0;
+            placement_height = 1440.0;
             cx = 1720.0;
             cy = 400.0;
             box_width = 520.0;
@@ -592,10 +600,12 @@ in
           "lockscreen-login-box@eDP-1" = {
             type = "login_box";
             output = "eDP-1";
+            placement_width = 2048.0;
+            placement_height = 1280.0;
             cx = 1024.0;
-            cy = 720.0;
-            box_width = 0.0;
-            box_height = 0.0;
+            cy = 960.0;
+            box_width = 810.0;
+            box_height = 196.0;
             rotation = 0.0;
             enabled = true;
             settings = {
@@ -620,10 +630,12 @@ in
           "lockscreen-login-box@HDMI-A-1" = {
             type = "login_box";
             output = "HDMI-A-1";
+            placement_width = 3440.0;
+            placement_height = 1440.0;
             cx = 1720.0;
-            cy = 820.0;
-            box_width = 0.0;
-            box_height = 0.0;
+            cy = 1080.0;
+            box_width = 810.0;
+            box_height = 196.0;
             rotation = 0.0;
             enabled = true;
             settings = {

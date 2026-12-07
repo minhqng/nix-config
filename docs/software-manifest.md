@@ -45,7 +45,7 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 
 ## 4. Infrastructure, Virtualization, Input Method, and Backup
 
-- **Kernel & Hardware**: Linux `7.3.7` (`pkgs.linuxPackages_latest`; runtime Gen 10 baseline is `6.18.66` with `xe` GPU driver active), `i915`/`xe`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
+- **Kernel & Hardware**: Linux `7.3.7` (`pkgs.linuxPackages_latest`; Gen 10 baseline is `6.18.66` with bound PCI driver `i915` on `0000:00:02.0`), `i915`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
 - **Security & Secret Service**: `gnome-keyring` `50.0`, `libsecret`, `gnupg` `2.4.9`, `openssh` client (`sshd` disabled), `sbctl` `0.18` (+ `lanzaboote` v1.2.0 inactive).
 - **Input Method**: `fcitx5` `5.1.23`, `fcitx5-lotus` `6.1.1`.
 - **Printing & Scanning**: `cups` `2.4.20`, `cups-filters` `2.0.1`, `cups-browsed` `2.1.1`, `avahi` `0.8`, `sane-airscan` `0.99.38`.

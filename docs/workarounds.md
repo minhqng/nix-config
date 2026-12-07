@@ -61,9 +61,10 @@ Every non-obvious workaround below records scope, validation, and explicit remov
 
 ## 7. Noctalia Mutable State Precedence (`~/.local/state/noctalia/settings.toml`)
 
-- **Problem**: Noctalia v5 merges configuration in precedence order `defaults -> /etc/xdg/noctalia -> ~/.config/noctalia/*.toml -> ~/.local/state/noctalia/settings.toml`. In the live Revision 3.0 user state, `settings.toml` (`config_version = 20`) contains `[lockscreen_widgets] enabled = false`, which overrides the declarative `[lockscreen_widgets]` clock + login-box design in `modules/home/desktop/nun/noctalia.nix`.
-- **Implementation & Safe boundary**: Declarative config stays cleanly in `~/.config/noctalia/config.toml` without destructive automated mutation of `~/.local/state/noctalia/` during implementation. During handover activation, the owner removes only the stale `[lockscreen_widgets]` section from a timestamped backup of `settings.toml`.
-- **Removal condition**: Stays resolved once the stale override is removed (or if upstream Noctalia separates lockscreen-widget overrides into opt-in keys).
+- **Problem**: Noctalia v5 merges configuration in precedence order `defaults -> /etc/xdg/noctalia -> ~/.config/noctalia/*.toml -> ~/.local/state/noctalia/settings.toml`. In the live Revision 3.0 user state, `settings.toml` (`config_version = 20`) contained `[lockscreen_widgets] enabled = false`, overriding the declarative `[lockscreen_widgets]` clock + login-box design in `modules/home/desktop/nun/noctalia.nix`. Additionally, `LockscreenWidgetsController` auto-writes `settings.toml` at startup whenever `placement_width` / `placement_height` are `<= 0` or `widget_order` differs from runtime outputs.
+- **Implementation**: Declared full `placement_width`, `placement_height`, `box_width`, `box_height`, and `widget_order` metadata in [`modules/home/desktop/nun/noctalia.nix`](../modules/home/desktop/nun/noctalia.nix) so `PlacementMapper::remapForOutputChange` stays a clean no-op at boot, backed up `~/.local/state/noctalia` (`drwx------`), temporarily stopped Gen 10's `noctalia.service` during migration so its inotify watcher cannot rewrite `enabled = false`, and stripped only the stale `[lockscreen_widgets]` subtree while preserving `config_version = 20`, `state.toml`, and encrypted stores.
+- **Recovery procedure**: Stop `noctalia.service`, restore `settings.toml` from `~/.local/state/noctalia.bak-rev3.0-*`, or revert the declarative lockscreen widget settings as needed.
+- **Removal condition**: Stays clean once migrated across reboot to Rev 3.1.
 
 ## 8. `noctalia-greeter 1.7.1` Single-Panel vs Multi-Monitor Policy & Keymap Collisions
 

@@ -8,11 +8,11 @@
 ## 1. Visual Architecture & Design Principles
 
 1. **Tonal restraint over chrome**: Dark surfaces anchor in deep mineral obsidian (`#101719` → `#162023` → `#1C292C` → `#2B3F42` elevated hover) instead of harsh `#000000` black or saturated purple/neon grays.
-2. **Organic floating capsules without continuous strip**: Noctalia renders a transparent `38 px` top edge (`background_opacity = 0.0`, `compositor_blur = false`, `shadow = false`, `dead_zone.click_through = true`) containing `32 px`-tall pill capsules (`capsule_thickness = 0.84`, `1 px` `outline_variant` border, `0.95` fill opacity) and `dock.enabled = false`.
+2. **Organic floating capsules without continuous strip**: Noctalia renders a transparent `34 px` top edge (`background_opacity = 0.0`, `compositor_blur = false`, `shadow = false`, `dead_zone.click_through = true`) containing compact `29 px`-tall pill capsules (`capsule_thickness = 0.86`, `1 px` `outline_variant` border, `0.95` fill opacity, `8 px` padding, `5 px` top margin) and `dock.enabled = false`. (A `28 px` ultra-compact option stays reserved until post-reboot visual inspection confirms icon alignment and click comfort at `1.5x` HiDPI.)
 3. **Swiss editorial typographic hierarchy**:
    - **UI typeface**: `Inter` across Noctalia shell surfaces, Luciole (`gtk-font-name` / desktop default), Umbriel tab bars (`Inter Medium 10`), and Noctalia Greeter (`time_font_size = 84`, `date_font_size = 15`).
    - **Code & terminal typeface**: `JetBrainsMono Nerd Font Mono` (Ghostty size `11`, VS Code, Starship `catppuccin-powerline` preset preserved untouched).
-   - **Bar sizing**: `Style::fontSizeBody (14 px) × bar.font_scale (0.92) = 12.88 px` at weight `500`; panel headings stay clear at `16–20 px`, corner radii use `shell.corner_radius_scale = 1.6` (`19.2 px` panels).
+   - **Bar sizing**: `Style::fontSizeBody (14 px) × bar.font_scale (0.90) = 12.60 px` at weight `500`; panel headings stay clear at `16–20 px`, corner radii use `shell.corner_radius_scale = 1.6` (`19.2 px` panels).
 4. **Desktop isolation invariant**: Mineral Jade applies exclusively to the **NUN** profile (`profiles/desktop-nun.nix` & `modules/home/desktop/nun/*`). The non-inherited **GNOME** specialisation remains clean and unmanaged by Noctalia.
 
 ---
@@ -52,7 +52,7 @@ Single authoritative Nix source: [`assets/theme/mineral-jade.nix`](../assets/the
   - `workspaces`: Pill-only switcher (`style = "regular"`, `show_labels = false`, `hide_when_empty = true`, `focused_output_only = true`); focused workspace `2.2x` pill (`#91C8B9`), occupied dots `0.8x` (`#A9BDB8`).
   - `taskbar`: Active-workspace only, grouped single-icon per running app (`group_by_workspace = true`, `only_active_workspace = true`, `pinned = []`).
   - `active_window`: Displayed cleanly (`text_only`, max `220 px`, scroll on hover) on external ultrawide displays (`HDMI-A-1`); omitted on `eDP-1` to preserve ~50% open negative space on the laptop display.
-- **Center lane (`center`)**: `sysmon_ram` (`ram_used` GiB, click opens Control Center System tab, right-click launches Mission Center), anchored `clock` (`{:%H:%M}  {:%a %d %b}`, opens Calendar tab), and `weather` (`Ho Chi Minh City, Vietnam` manual city without IP geolocation, `metric` units).
+- **Center lane (`center`)**: `sysmon_ram` (`ram_used` GiB, click opens Control Center System tab, right-click launches Mission Center), anchored `clock` (`{:%H:%M}  {:%a %d %b}`, opens Calendar tab), and `weather` (configurable user preference in [`home/minhqng/preferences.nix`](../home/minhqng/preferences.nix) independent of system timezone, without IP geolocation, `metric` units).
 - **Right lane (`end`)**: `privacy` (`hide_inactive = true`), collapsible `tray` drawer (`drawer = true`), `group:net_io` (`net_rx` + `net_tx` compact rates on ultrawide; single `sysmon_rx` on `eDP-1`), `group:connectivity` (`network` icon + auto-hiding `bluetooth` + `volume` icon), `battery`, `notifications` (bell + right-click DND toggle), and `control-center` (`sliders` icon; right-click opens session menu).
 - **Notifications & OSD**: Toasts anchor top-right (`top_right`, `follow_focused_output = true`, `newest_on_edge = true`); OSD popups anchor bottom-center (`bottom_center`, `follow_focused_output = true`) away from top-bar capsules and notification stacks.
 
