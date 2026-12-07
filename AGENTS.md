@@ -34,10 +34,12 @@ This repository manages personal NixOS infrastructure with an emphasis on reprod
 Standard commands:
 
 ```bash
-nix fmt
-nix flake check --no-build
-nix flake check
-nixos-rebuild build --flake .#inspiron-7620 --no-update-lock-file
+nix fmt -- --fail-on-change
+nix flake check --no-build --no-update-lock-file
+nix flake check --no-update-lock-file
+nix build .#nixosConfigurations.inspiron-7620-nun.config.system.build.toplevel --no-update-lock-file --out-link result-nun
+nix build .#nixosConfigurations.inspiron-7620-gnome.config.system.build.toplevel --no-update-lock-file --out-link result-gnome
+nix build .#nixosConfigurations.inspiron-7620.config.system.build.toplevel --no-update-lock-file --out-link result-production
 ```
 
 ## Deployment Safety
