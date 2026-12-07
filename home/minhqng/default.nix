@@ -1,4 +1,4 @@
-{ ... }:
+_:
 
 {
   imports = [
@@ -7,6 +7,8 @@
     ../../modules/home/git.nix
     ../../modules/home/terminal.nix
     ../../modules/home/applications.nix
+    ../../modules/home/development.nix
+    ../../modules/home/vscode.nix
   ];
 
   home = {

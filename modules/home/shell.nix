@@ -1,52 +1,78 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
-  programs.bash = {
-    enable = true;
+  programs = {
+    bash = {
+      enable = true;
 
-    historySize = 10000;
-    historyFileSize = 20000;
+      historySize = 10000;
+      historyFileSize = 20000;
 
-    historyControl = [
-      "ignoredups"
-      "ignorespace"
-    ];
+      historyControl = [
+        "ignoredups"
+        "ignorespace"
+      ];
 
-    shellOptions = [
-      "histappend"
-      "checkwinsize"
-    ];
+      shellOptions = [
+        "histappend"
+        "checkwinsize"
+      ];
 
-    shellAliases = {
-      ll = "ls -alh";
-      la = "ls -A";
-      ".." = "cd ..";
+      # Preserve standard semantics of ls, cat, grep, find, and cd.
+      shellAliases = {
+        ll = "ls -alh";
+        la = "ls -A";
+        ".." = "cd ..";
+      };
+    };
+
+    # Use the exact official Catppuccin Powerline preset checked in via modules/home/starship.toml.
+    starship = {
+      enable = true;
+      enableBashIntegration = true;
+    };
+
+    direnv = {
+      enable = true;
+      enableBashIntegration = true;
+
+      nix-direnv.enable = true;
+    };
+
+    fzf = {
+      enable = true;
+      enableBashIntegration = true;
+    };
+
+    zoxide = {
+      enable = true;
+      enableBashIntegration = true;
+    };
+
+    # Keep eza available alongside standard ls rather than replacing ls aliases via Bash integration.
+    eza = {
+      enable = true;
+      enableBashIntegration = false;
+    };
+
+    bat.enable = true;
+
+    tmux = {
+      enable = true;
+      clock24 = true;
+      mouse = true;
     };
   };
 
-  programs.starship = {
-    enable = true;
-    enableBashIntegration = true;
+  xdg.configFile."starship.toml".source = ./starship.toml;
 
-    settings = {
-      add_newline = true;
-
-      directory = {
-        truncation_length = 4;
-        truncate_to_repo = true;
-      };
-
-      character = {
-        success_symbol = "[❯](bold green)";
-        error_symbol = "[❯](bold red)";
-      };
-    };
-  };
-
-  programs.direnv = {
-    enable = true;
-    enableBashIntegration = true;
-
-    nix-direnv.enable = true;
-  };
+  home.packages = with pkgs; [
+    dust
+    duf
+    tealdeer
+    fastfetch
+    lazygit
+    glow
+    hyperfine
+  ];
 }
