@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -89,6 +90,15 @@ in
     simple-scan
     snapshot
   ];
+
+  # Upstream noctalia's NixOS module sets `after = [ cfg.systemd.target ]` (`umbriel-session.target`),
+  # whereas upstream `umbriel-session.target` (`Wants=graphical-session.target` without
+  # `DefaultDependencies=no`) receives an implicit `After=graphical-session.target` from systemd.
+  # Paired with noctalia's `Before=graphical-session.target`, that creates an ordering cycle that
+  # causes systemd to delete `noctalia.service/start`. Order after `umbriel.service` (matching
+  # upstream `assets/noctalia.service.in`) so Noctalia starts once Umbriel exports its Wayland/IPC
+  # environment and finishes before `graphical-session.target`.
+  systemd.user.services.noctalia.after = lib.mkForce [ "umbriel.service" ];
 
   home-manager.users.minhqng.imports = [
     ../modules/home/desktop/nun.nix

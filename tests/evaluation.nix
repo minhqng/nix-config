@@ -75,6 +75,12 @@ let
         cfg.programs.noctalia.systemd.enable
         && cfg.programs.noctalia.systemd.target == "umbriel-session.target"
       ))
+      (assertCheck "${prefix}: noctalia systemd ordering avoids target cycle" (
+        cfg.systemd.user.services.noctalia.after == [ "umbriel.service" ]
+        && !builtins.elem "umbriel-session.target" cfg.systemd.user.services.noctalia.after
+        && builtins.elem "graphical-session.target" cfg.systemd.user.services.noctalia.before
+        && builtins.elem "umbriel-session.target" cfg.systemd.user.services.noctalia.wantedBy
+      ))
       (assertCheck "${prefix}: luciole enabled" cfg.programs.luciole.enable)
       (assertCheck "${prefix}: noctalia-greeter & greetd enabled" (
         cfg.services.displayManager.noctalia-greeter.enable && cfg.services.greetd.enable
