@@ -51,6 +51,9 @@ let
       (assertCheck "${prefix}: virt-manager enabled" cfg.programs.virt-manager.enable)
       (assertCheck "${prefix}: openssh disabled" (!cfg.services.openssh.enable))
       (assertCheck "${prefix}: firewall enabled" cfg.networking.firewall.enable)
+      (assertCheck "${prefix}: kernel tracks linuxPackages_latest" (
+        cfg.boot.kernelPackages.kernel.version == pkgs.linuxPackages_latest.kernel.version
+      ))
       (assertCheck "${prefix}: lanzaboote inactive by default" (!cfg.boot.lanzaboote.enable))
       (assertCheck "${prefix}: systemd-boot active by default" cfg.boot.loader.systemd-boot.enable)
       (assertCheck "${prefix}: systemd-boot configurationLimit 5" (

@@ -1,18 +1,23 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 
 {
-  boot.loader = {
-    systemd-boot = {
-      # Keep systemd-boot as default until Lanzaboote Secure Boot activation is explicitly approved.
-      enable = lib.mkDefault true;
-      configurationLimit = 5;
-    };
+  boot = {
+    # Track latest upstream stable Linux kernel line cleanly across NUN and GNOME via nixpkgs.
+    kernelPackages = pkgs.linuxPackages_latest;
 
-    efi = {
-      canTouchEfiVariables = true;
-      efiSysMountPoint = "/boot";
-    };
+    loader = {
+      systemd-boot = {
+        # Keep systemd-boot as default until Lanzaboote Secure Boot activation is explicitly approved.
+        enable = lib.mkDefault true;
+        configurationLimit = 5;
+      };
 
-    timeout = 3;
+      efi = {
+        canTouchEfiVariables = true;
+        efiSysMountPoint = "/boot";
+      };
+
+      timeout = 3;
+    };
   };
 }
