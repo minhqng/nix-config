@@ -74,3 +74,64 @@ Stored as bit-exact lossless WebP (`assets/wallpapers/{edp-1,hdmi-a-1}/`) using 
 - **Scrolling workflow**: `default_extent_fraction = 0.5`, `extent_presets = [ 0.333, 0.5, 0.667 ]`, `center_focused = "on_overflow"`, `center_underfull_strip = true`, paired with smooth `cubic-bezier(0.2, 0.0, 0.0, 1.0)` `160–180 ms` motion (`windows_drag.physics = false`, `dim_unfocused.enabled = false`).
 - **Lockscreen & Greeter cohesion**: Both `[lockscreen]` / `[lockscreen_widgets]` and `noctalia-greeter 1.7.1` share Mineral Jade dark tones, `Inter`, `corner_radius_scale = 1.6`, `01-mineral.webp`, hidden brand chrome (`hide_logo = true`, `scheme_selector_position = "hidden"`), pre-selected `minhqng` + `Umbriel`, and synchronized `[output]` coordinates/refresh rates (`eDP-1:60`, `HDMI-A-1:100`).
 - **Rejected alternatives**: Rejected DankMaterialShell, Waybar, Rofi/Fuzzel, Stylix (duplicate styling layers/daemons violating single-ownership invariants), runtime GPU film-grain shaders (added per-frame GPU work), translucent floating bar chrome blur behind empty bar lanes, and per-app floating rules for Chromium/Electron apps whose `app_id` varies outside pinned packages.
+
+---
+
+## 6. Mineral Jade — Atelier Terminal Design System (`Ghostty` & `Fastfetch`)
+
+### Design Intent & Cross-Desktop Exception
+
+The terminal surface extends Mineral Jade with quiet editorial clarity, balanced optical padding, native Monospace Nerd Font rhythm, and zero unnecessary chrome.
+
+- **Sole Home Manager ownership**: [`modules/home/terminal.nix`](../modules/home/terminal.nix) owns Ghostty configuration and [`modules/home/fastfetch.nix`](../modules/home/fastfetch.nix) owns Fastfetch profiles, logos, and wrappers. `programs.noctalia.settings.theme.templates.builtin_ids` remains `[ "luciole" ]` so mutable Noctalia runtime templates never overwrite `~/.config/ghostty/config`. Because generated themes use `mineral-jade-{dark,light}`, `glacier-{dark,light}`, and `aurum-slate-{dark,light}`, any pre-existing mutable `~/.config/ghostty/themes/noctalia` file cannot collide with Home Manager theme names.
+- **Deliberate NUN/GNOME exception**: Ghostty visual identity is shared between NUN and GNOME as an application-level exception to NUN-only styling, while desktop services (`umbriel`, `noctalia`, `luciole`, desktop-state sync) remain strictly isolated from GNOME. Desktop surface tuning diverges intentionally in [`modules/home/desktop/nun.nix`](../modules/home/desktop/nun.nix) vs [`modules/home/desktop/gnome.nix`](../modules/home/desktop/gnome.nix):
+  - **NUN**: `background-opacity = 0.92`, `background-blur = true` (paired with Umbriel's native dual-pass blur `passes = 2, radius = 4, brightness = 0.92, contrast = 0.94, saturation = 1.08`).
+  - **GNOME**: `background-opacity = 0.96`, `background-blur = false` (Mutter has no background blur; `0.96` preserves crisp AA/AAA readability even over pitch black/white application windows without forcing harsh `1.0` opacity).
+- **Zero prompt intrusion**: [`modules/home/starship.toml`](../modules/home/starship.toml) stays unmodified, and interactive shell welcome banners default off (`atelier.fastfetch.welcome.enable = false`).
+
+### Typography, Geometry & Compositor Protocol Findings
+
+- **Font metrics**: `JetBrainsMono Nerd Font Mono` (`11 pt` regular) reports `upem = 1000`, `asc = 1020`, `desc = -300`, `gap = 0` (`1.320em` native cell height). Native metrics are retained (`adjust-cell-height` unset); UI window titles use `Inter` (`window-title-font-family = "Inter"`).
+- **Padding & framing**: `window-padding-x = 14`, `window-padding-y = 10`, `window-padding-balance = true`, `window-padding-color = "background"`, `window-decoration = "auto"`. On `eDP-1` (`3072x1920 @ 1.50x`, Umbriel `0.5` extent), Ghostty renders at `[tile 1004x1215]` (`61 × 111` cells), negotiating `org_kde_kwin_server_decoration` mode `2` (border-only SSD on NUN) and native libadwaita headerbars on GNOME. The `com.mitchellh.ghostty.scratchpad` rule remains intact (`[float 1475x844+286+237]`, centered 72% × 68%).
+- **Wayland `ext_background_effect_v1` requirement**: `WAYLAND_DEBUG=1` tracing on `Ghostty 1.4.0` + `Umbriel 0.1.0` confirmed that GTK 4 binds `ext_background_effect_manager_v1` unconditionally and creates `ext_background_effect_surface_v1`. When `background-blur = false`, Ghostty commits an empty blur region, which Umbriel interprets as opting **out** of blur even if `window_rule = [ { blur = true; } ]` matches. Setting `background-blur = true` in [`modules/home/desktop/nun.nix`](../modules/home/desktop/nun.nix) triggers `set_blur_region(wl_region#...)`, engaging Umbriel's compositor blur cleanly without changing global blur strength.
+- **Navigation & input**: `cursor-style = "block"`, `cursor-style-blink = false`, `shell-integration = "detect"`, `shell-integration-features = "no-cursor"`, `mouse-hide-while-typing = true`, `confirm-close-surface = true`, `scrollback-limit-bytes = 33554432` (`32 MiB`), `background-opacity-cells = false` (preserves opaque editor/tmux/TUI cell backgrounds), `unfocused-split-opacity = 0.94`, and `minimum-contrast = 1.1`. Because GNOME Mutter intercepts `Ctrl+Alt+Arrow` for workspace switching, non-destructive `ctrl+alt+h/j/k/l=goto_split:...` bindings are added alongside default Ghostty keybinds.
+
+### Palette System & Verified Contrast Audit (`6` Theme Variants)
+
+All six Ghostty themes are generated directly from [`assets/theme/mineral-jade.nix`](../assets/theme/mineral-jade.nix) (`{mineral-jade,glacier,aurum-slate}-{dark,light}`) with native appearance switching (`theme = "light:${selectedPalette}-light,dark:${selectedPalette}-dark"`):
+
+| Theme Variant | Nominal `fg/bg` | `0.92` + Wallpaper / Light Rep | `0.92` + Worst (`#FFF` / `#000`) | `0.96` + Worst (`#FFF` / `#000`) | Cursor (`text/fill`) | Selection (`fg/bg`) |
+|---|---|---|---|---|---|---|
+| `mineral-jade-dark` *(default)* | `15.08:1` | `14.68:1` *(over `#284043`)* | `12.16:1` | `13.72:1` | `9.74:1` | `9.57:1` |
+| `mineral-jade-light` | `14.92:1` | `14.79:1` *(over `#DCE2E0`)* | `12.53:1` | `13.63:1` | `7.20:1` | `11.88:1` |
+| `glacier-dark` | `15.10:1` | `14.71:1` | `12.20:1` | `13.76:1` | `9.05:1` | `10.53:1` |
+| `glacier-light` | `15.15:1` | `15.01:1` | `12.72:1` | `13.84:1` | `7.58:1` | `12.14:1` |
+| `aurum-slate-dark` | `15.16:1` | `14.76:1` | `12.25:1` | `13.85:1` | `9.29:1` | `10.45:1` |
+| `aurum-slate-light` | `15.10:1` | `14.94:1` | `12.68:1` | `13.80:1` | `7.26:1` | `12.03:1` |
+
+- **Semantic ANSI coverage**: On all three dark themes, ANSI indices `1..7` and `9..15` exceed `8.20:1` against wallpaper blur and stay `>= 6.79:1` even composited at `0.92` over `#FFFFFF`. Intentional restrained tokens: `p0` matches surface containers (`1.17–1.21:1` dark), and `p8` (`brightBlack`) measures `2.93–3.04:1` nominal on dark palettes for quiet comments and subtle punctuation. On light themes at `0.96` (GNOME) over worst-case `#000000`, `mineral-jade-light` maintains `>= 4.75:1` across all chromatic indices (`1..7`, `9..15`); over dark wallpaper `#284043` at `0.92`, `mineral-jade-light` foreground hits `12.81:1` (`red 4.92:1`, `p8 4.52:1`).
+- **`minimum-contrast = 1.1`**: Since the lowest intentional ANSI ratio is `1.17:1` (`glacier-dark` / `aurum-slate-dark` `p0`), `1.1` avoids shifting any authored palette or dimmed comment color while guarding against zero-contrast text if a misbehaving TUI paints matching surface hexes.
+
+### Mineral Flake Emblem & Fastfetch System Telemetry
+
+- **Original emblems** ([`assets/terminal/mineral-flake.txt`](../assets/terminal/mineral-flake.txt), `25 × 13` + `MINHQNG` / `NIX INFRA`; [`assets/terminal/mineral-flake-compact.txt`](../assets/terminal/mineral-flake-compact.txt), `15 × 9` + `MINHQNG`): Hexagonal crystalline NixOS geometry faceted purely with native Block Elements (`▗▖▝▘▙▛▜▟▀▄█`) plus crystalline diamond cores (`◆`/`◈`). Font `cmap` inspection proved diagonal triangles (`◢◣◤◥`) fall back out of `JetBrainsMono Nerd Font Mono`, so pure block-element geometry was chosen for sub-pixel-clean cell alignment across scales.
+- **Responsive layout family** (`ff` wrapper + `fastfetch`):
+
+| Mode | Trigger (`ff` / `fastfetch`) | Logo | Key Col / Width | Measured `max_visible_len` | `hyperfine` Median / p95 (`30` runs) |
+|---|---|---|---|---|---|
+| `Signature` | `fastfetch` / `ff` (`>= 90` cols) | `mineral-flake` (`25 × 13`) | `12` (`config.jsonc`) | `89` cols | `184.8 ms` / `209.0 ms` (`42.4 MiB` RSS) |
+| `Compact` | `ff` (`68–89` cols) / `--compact` | `mineral-flake-compact` (`15 × 9`) | `9` (`compact.jsonc`) | `65` cols | `81.4 ms` / `99.1 ms` (`16.9 MiB` RSS) |
+| `Narrow` | `ff` (`< 68` cols) / `--narrow` | Header emblem (`◆ MINHQNG`) | `9` (`narrow.jsonc`) | `46` cols | `79.2 ms` / `94.0 ms` (`16.9 MiB` RSS) |
+| `Plain` | Pipe / `NO_COLOR` / `TERM=dumb` / `--plain` | None | `10` (`plain.jsonc`) | `58` cols | `178.4 ms` / `191.3 ms` (`42.4 MiB` RSS) |
+| `Full` | `fffull` / `ff --full` | `mineral-flake` (`none` `< 90` cols) | `12` (`full.jsonc`) | `111` cols *(with logo)* / `80` cols *(none)* | `221.6 ms` / `233.1 ms` (`42.4 MiB` RSS) |
+
+- **Benchmark insight (`nix-store --query --hash`)**: Upstream Fastfetch `baseline-default` measured `175.3 ms` median / `206.7 ms` p95 (`42.4 MiB` RSS) because native `packages` invokes `nix-store --query --hash` twice (~`103 ms` / `+25.5 MiB` overhead). `Compact` and `Narrow` omit `packages` to stay `< 100 ms` p95 in split panes (`bash -i -c exit` stays `29.9 ms` median / `32.1 ms` p95 with `welcome = false`), while `Signature`, `Plain`, and `Full` retain native Nix system/user package counts cleanly without custom wrapper scrapers. `TerminalTheme` is intentionally excluded (upstream probes OSC with a `~1 s` timeout when unsupported).
+
+### Preferences, Usage & Recovery
+
+- **Declarative palette & welcome toggles** in [`home/minhqng/preferences.nix`](../home/minhqng/preferences.nix):
+  - `terminal.palette = "mineral-jade";` (`"mineral-jade"`, `"glacier"`, or `"aurum-slate"`) — applied to Ghostty's `light:${slug}-light,dark:${slug}-dark` selector. To pin dark or light permanently regardless of desktop appearance, override `programs.ghostty.settings.theme` explicitly.
+  - `terminal.welcome = false;` — set `true` only if an automatic top-level local Ghostty welcome banner (`ff`) is desired on shell start.
+- **Commands**: Run `ff` for terminal-width-adaptive daily inspection (`ff --compact`, `--narrow`, `--plain`, `--signature`, `--full` override explicitly) and `fffull` for hardware/thermal/storage/Wi-Fi/NixOS generation diagnostics.
+- **Recovery if Noctalia UI alters Ghostty settings**: Leave Home Manager in control (`~/.config/ghostty/config` symlink stays read-only against runtime mutations). Remove any stale `[theme.templates]` `"ghostty"` entry in `~/.local/state/noctalia/settings.toml` (`builtin_ids = [ "luciole" ]` only) so Noctalia's state-sync does not emit unrelated template changes.
+- **Rejected alternatives**: Setting opacity `0.90` on NUN (greater white-window chroma washout than `0.92`), opacity `0.94` (too faint to perceive backdrop blur), forcing `1.0` opacity on GNOME (unnecessary because `0.96` keeps red at `4.75:1` / primary `13.63:1` over `#000`), positive `adjust-cell-height` (native `1.320em` line spacing is already generous and keeps Box/Block seams touching seamlessly), `minimum-contrast >= 4.5` (washes out `brightBlack` comment hierarchy), and Fastfetch `TerminalTheme` (`~1 s` OSC timeout risk).

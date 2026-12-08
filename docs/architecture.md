@@ -8,7 +8,7 @@
 4. **Explicit single ownership**:
    - System Git (`programs.git.enable = true`) is provided for root/recovery while Home Manager manages user Git preferences with `programs.git.package = null`.
    - Noctalia systemd user unit (`umbriel-session.target`) is enabled exclusively at the NixOS level (`profiles/desktop-nun.nix`); Home Manager sets `programs.noctalia.systemd.enable = false` to prevent dual user units.
-   - Ghostty styling and shell configuration remain strictly owned by Home Manager; Noctalia templates enable only built-in Luciole palette sync (`builtin_ids = [ "luciole" ]`), while community templates remain empty (`community_ids = []`).
+   - Ghostty and Fastfetch configuration remain strictly owned by Home Manager ([`modules/home/terminal.nix`](../modules/home/terminal.nix), [`modules/home/fastfetch.nix`](../modules/home/fastfetch.nix)); Noctalia templates enable only built-in Luciole palette sync (`builtin_ids = [ "luciole" ]`), while community templates remain empty (`community_ids = []`). As a deliberate application-level exception to NUN-only desktop styling, Ghostty shares the Mineral Jade visual identity across both NUN and GNOME (`0.92` + Wayland blur on NUN vs `0.96` without blur on GNOME) while keeping Noctalia, Umbriel, Luciole, and desktop-state sync completely excluded from GNOME.
    - GNOME utilities installed automatically by `services.desktopManager.gnome` are not duplicated in GNOME; NUN exposes the shared utilities explicitly via `profiles/desktop-nun.nix` (`programs.gnome-disks` + utility list), while `mpv` (shared) lives in `modules/home/applications.nix` and `seahorse` (shared) lives in `modules/nixos/keyring.nix`.
 
 ## 2. Flake Dependency Graph
