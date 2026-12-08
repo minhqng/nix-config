@@ -69,6 +69,64 @@ let
       (assertCheck "${prefix}: system stateVersion 26.11" (cfg.system.stateVersion == "26.11"))
       (assertCheck "${prefix}: hm stateVersion 26.11" (hm.home.stateVersion == "26.11"))
       (assertCheck "${prefix}: git hm package null" (hm.programs.git.package == null))
+      (assertCheck "${prefix}: ghostty HM-owned signature typography & geometry" (
+        let
+          gs = hm.programs.ghostty.settings;
+          expectedThemes = [
+            "mineral-jade-dark"
+            "mineral-jade-light"
+            "glacier-dark"
+            "glacier-light"
+            "aurum-slate-dark"
+            "aurum-slate-light"
+          ];
+        in
+        hm.programs.ghostty.enable
+        && hm.programs.ghostty.enableBashIntegration
+        && hm.atelier.terminal.palette == "mineral-jade"
+        && gs.theme == [ "light:mineral-jade-light,dark:mineral-jade-dark" ]
+        && !(hm.xdg.configFile ? "ghostty/themes/noctalia")
+        && hm.xdg.configFile ? "ghostty/config"
+        && gs.font-family == [ "JetBrainsMono Nerd Font Mono" ]
+        && gs.font-size == [ 11 ]
+        && gs.window-title-font-family == [ "Inter" ]
+        && gs.window-padding-x == [ 14 ]
+        && gs.window-padding-y == [ 10 ]
+        && gs.window-padding-balance == [ true ]
+        && gs.background-opacity-cells == [ false ]
+        && gs.unfocused-split-opacity == [ 0.94 ]
+        && gs.minimum-contrast == [ 1.1 ]
+        && gs.cursor-style == [ "block" ]
+        && gs.cursor-style-blink == [ false ]
+        && gs.scrollback-limit-bytes == [ 33554432 ]
+        && gs.mouse-hide-while-typing == [ true ]
+        && gs.confirm-close-surface == [ true ]
+        && gs.shell-integration == [ "detect" ]
+        && gs.shell-integration-features == [ "no-cursor" ]
+        && builtins.elem "ctrl+alt+h=goto_split:left" gs.keybind
+        && builtins.elem "ctrl+alt+l=goto_split:right" gs.keybind
+        && builtins.all (
+          slug:
+          hm.programs.ghostty.themes ? ${slug}
+          && builtins.length hm.programs.ghostty.themes.${slug}.palette == 16
+          && hm.xdg.configFile ? "ghostty/themes/${slug}"
+        ) expectedThemes
+      ))
+      (assertCheck "${prefix}: fastfetch HM-owned layouts, single package & clean starship" (
+        hm.programs.fastfetch.enable
+        && hm.programs.starship.enable
+        && !hm.atelier.fastfetch.welcome.enable
+        && (builtins.length (builtins.filter (p: (p.pname or "") == "fastfetch") hm.home.packages)) == 1
+        && builtins.any (p: (p.pname or p.name or "") == "ff") hm.home.packages
+        && builtins.any (p: (p.pname or p.name or "") == "fffull") hm.home.packages
+        && hm.xdg.configFile ? "fastfetch/config.jsonc"
+        && hm.xdg.configFile ? "fastfetch/profiles/compact.jsonc"
+        && hm.xdg.configFile ? "fastfetch/profiles/narrow.jsonc"
+        && hm.xdg.configFile ? "fastfetch/profiles/plain.jsonc"
+        && hm.xdg.configFile ? "fastfetch/profiles/full.jsonc"
+        && hm.xdg.configFile ? "fastfetch/logos/mineral-flake.txt"
+        && hm.xdg.configFile ? "fastfetch/logos/mineral-flake-compact.txt"
+      ))
     ];
 
   verifyNun =
@@ -112,9 +170,25 @@ let
       (assertCheck "${prefix}: hm noctalia Mineral Jade signature theme" (
         hm.programs.noctalia.settings.theme.source == "custom"
         && hm.programs.noctalia.settings.theme.custom_palette == "MineralJade"
+        && hm.programs.noctalia.settings.theme.templates.builtin_ids == [ "luciole" ]
+        && hm.programs.noctalia.settings.theme.templates.community_ids == [ ]
         && hm.programs.noctalia.customPalettes ? MineralJade
         && hm.programs.noctalia.customPalettes ? Glacier
         && hm.programs.noctalia.customPalettes ? AurumSlate
+      ))
+      (assertCheck "${prefix}: hm NUN ghostty translucent blur & scratchpad preserved" (
+        hm.programs.ghostty.settings.background-opacity == [ 0.92 ]
+        && hm.programs.ghostty.settings.background-blur == [ true ]
+        && builtins.any (
+          r:
+          (r.match.app_id or "") == "^com\\.mitchellh\\.ghostty\\.scratchpad$"
+          && (r.default_floating or false)
+          && (r.default_scratchpad or "") == "terminal"
+        ) hm.programs.umbriel.settings.window_rule
+        && builtins.any (
+          r:
+          (r.match.app_id or "") == "^com\\.mitchellh\\.ghostty$" && (r.default_scrolling_extent or 0) == 0.5
+        ) hm.programs.umbriel.settings.window_rule
       ))
       (assertCheck "${prefix}: hm noctalia floating capsule bar without dock" (
         hm.programs.noctalia.settings.bar.default.background_opacity == 0.0
@@ -194,6 +268,10 @@ let
         builtins.elem pkgs.gnome-console cfg.environment.gnome.excludePackages
         && builtins.elem pkgs.gnome-system-monitor cfg.environment.gnome.excludePackages
         && builtins.elem pkgs.papers cfg.environment.gnome.excludePackages
+      ))
+      (assertCheck "${prefix}: hm gnome ghostty high-opacity no-blur exception" (
+        hm.programs.ghostty.settings.background-opacity == [ 0.96 ]
+        && hm.programs.ghostty.settings.background-blur == [ false ]
       ))
       (assertCheck "${prefix}: hm desktop/nun modules disabled" (
         !(hm.programs.noctalia.enable or false)
