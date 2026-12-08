@@ -4,6 +4,8 @@ let
   userPrefs = import ./preferences.nix;
 in
 {
+  # GNOME user dconf preferences stay unmanaged by Home Manager so existing interactive settings
+  # persist safely across upgrades and rebuilds without unintended resets.
   imports = [
     ../../modules/home/core.nix
     ../../modules/home/shell.nix

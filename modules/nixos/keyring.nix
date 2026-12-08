@@ -1,11 +1,10 @@
 { pkgs, ... }:
 
 {
-  # Shared Secret Service provider across desktop profiles (NUN and GNOME).
-  # greetd's PAM stack includes/substacks login, sharing pam_gnome_keyring unlock behavior with GDM.
+  # Secret Service provider unlocked automatically on login via GDM PAM integration.
   services.gnome.gnome-keyring.enable = true;
 
-  # Shared graphical keyring manager across both desktops.
+  # Graphical keyring manager.
   programs.seahorse.enable = true;
 
   # Keep inbound SSH disabled by default on the personal laptop.

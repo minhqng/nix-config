@@ -83,10 +83,10 @@ in
       window-padding-balance = true;
       window-padding-color = "background";
 
-      # Desktop modules tune opacity/blur (NUN: 0.92 + blur via ext_background_effect_v1; GNOME: 0.96 without blur).
-      background-opacity = lib.mkDefault 0.96;
+      # GNOME Mutter lacks compositor background blur, so keep high opacity (0.96) and blur disabled for crisp AA/AAA contrast.
+      background-opacity = 0.96;
       background-opacity-cells = false;
-      background-blur = lib.mkDefault false;
+      background-blur = false;
       unfocused-split-opacity = 0.94;
       minimum-contrast = 1.1;
 

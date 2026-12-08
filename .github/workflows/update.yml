@@ -10,7 +10,6 @@ on:
         type: choice
         options:
           - agents
-          - noctalia-ecosystem
           - core
           - all
   schedule:
@@ -38,8 +37,8 @@ jobs:
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://noctalia.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://cache.numtide.com
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
       - name: Update selected flake inputs
         run: |
@@ -47,9 +46,6 @@ jobs:
           case "$scope" in
             agents)
               nix flake update llm-agents nix-index-database
-              ;;
-            noctalia-ecosystem)
-              nix flake update noctalia umbriel luciole
               ;;
             core)
               nix flake update nixpkgs home-manager treefmt-nix lanzaboote
@@ -71,5 +67,5 @@ jobs:
           body: |
             Automated candidate lockfile update for review.
             - Never auto-merges or activates changes on hardware.
-            - Review lockfile diff and run local NUN/GNOME builds before `nixos-rebuild boot`.
+            - Review lockfile diff and run a local build of `inspiron-7620` before `nixos-rebuild boot`.
           labels: dependencies

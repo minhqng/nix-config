@@ -1,8 +1,6 @@
 { pkgs, ... }:
 
 {
-  system.nixos.tags = [ "GNOME" ];
-
   services = {
     displayManager.gdm.enable = true;
     desktopManager.gnome.enable = true;
@@ -14,8 +12,6 @@
       gnome-user-share.enable = false;
       rygel.enable = false;
     };
-
-    udev.packages = [ pkgs.fcitx5-lotus ];
   };
 
   # Curate redundant GNOME defaults; retain gnome-weather while Ghostty, Mission Center, and PdfCraft replace Console, System Monitor, and Papers.
@@ -32,25 +28,5 @@
     gnome-tour
     papers
     showtime
-  ];
-
-  # GNOME Mutter exposes text-input-v3 only (no zwp_input_method_v2 or zwp_virtual_keyboard_v1),
-  # so retain IM modules and the isolated uinput helper strictly in the GNOME profile.
-  i18n.inputMethod.fcitx5.waylandFrontend = false;
-
-  hardware.uinput.enable = true;
-
-  users.users.uinput_proxy = {
-    isSystemUser = true;
-    group = "input";
-  };
-
-  systemd = {
-    packages = [ pkgs.fcitx5-lotus ];
-    targets.multi-user.wants = [ "fcitx5-lotus-server@minhqng.service" ];
-  };
-
-  home-manager.users.minhqng.imports = [
-    ../modules/home/desktop/gnome.nix
   ];
 }

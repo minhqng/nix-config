@@ -14,12 +14,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    noctalia.url = "github:noctalia-dev/noctalia/cachix";
-
-    umbriel.url = "github:noctalia-dev/umbriel/cachix";
-
-    luciole.url = "github:noctalia-dev/luciole/cachix";
-
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     nix-index-database = {
@@ -59,14 +53,6 @@
     {
       nixosConfigurations = {
         inspiron-7620 = mkHost [ ./hosts/inspiron-7620 ];
-        inspiron-7620-nun = mkHost [
-          ./hosts/inspiron-7620/common.nix
-          ./profiles/desktop-nun.nix
-        ];
-        inspiron-7620-gnome = mkHost [
-          ./hosts/inspiron-7620/common.nix
-          ./profiles/desktop-gnome.nix
-        ];
       };
 
       formatter.${system} = treefmtEval.config.build.wrapper;
@@ -91,18 +77,6 @@
             }
             ''
               deadnix --fail --exclude hardware-configuration.nix ${self}
-              touch $out
-            '';
-
-        umbriel-config =
-          pkgs.runCommand "umbriel-config-validate"
-            {
-              nativeBuildInputs = [ inputs.umbriel.packages.${system}.default ];
-            }
-            ''
-              umbriel config validate -c ${
-                self.nixosConfigurations.inspiron-7620-nun.config.home-manager.users.minhqng.xdg.configFile."umbriel/config.toml".source
-              }
               touch $out
             '';
 

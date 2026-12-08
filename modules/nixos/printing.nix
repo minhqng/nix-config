@@ -22,6 +22,6 @@
     extraBackends = [ pkgs.sane-airscan ];
   };
 
-  # Shared graphical CUPS administration utility for both NUN and GNOME.
+  # Graphical CUPS administration utility.
   programs.system-config-printer.enable = true;
 }

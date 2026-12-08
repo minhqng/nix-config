@@ -6,12 +6,9 @@ on:
       target:
         description: Configuration target to build
         required: true
-        default: all
+        default: inspiron-7620
         type: choice
         options:
-          - all
-          - inspiron-7620-nun
-          - inspiron-7620-gnome
           - inspiron-7620
   schedule:
     # Weekly off-peak build check; never activates or deploys to physical hardware.
@@ -31,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.target == 'all') && '["inspiron-7620-nun","inspiron-7620-gnome","inspiron-7620"]' || format('["{0}"]', inputs.target)) }}
+        config: ${{ fromJSON((github.event_name != 'workflow_dispatch' && '["inspiron-7620"]') || format('["{0}"]', inputs.target)) }}
 
     steps:
       - name: Checkout repository
@@ -46,13 +43,8 @@ jobs:
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://noctalia.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
-
-      - name: Configure public Noctalia Cachix read cache
-        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: noctalia
+            extra-substituters = https://cache.numtide.com
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
       - name: Build ${{ matrix.config }} toplevel
         run: |

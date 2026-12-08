@@ -15,7 +15,7 @@ let
   };
 in
 {
-  # Shared graphical user applications across NUN and GNOME.
+  # Graphical user applications managed by Home Manager.
   # Firefox, Zoom, Virt-Manager, Seahorse, and GNOME Disks/utilities live in NixOS modules
   # where system integration (native messaging hosts, portal wrappers, setuid/polkit) applies.
   home.packages = with pkgs; [

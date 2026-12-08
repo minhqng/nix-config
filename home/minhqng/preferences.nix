@@ -1,10 +1,5 @@
-# Explicit user preferences kept independent of OS timezone and desktop shell styling.
+# Explicit user preferences kept independent of OS timezone and GNOME shell settings.
 {
-  weatherLocation = {
-    auto_locate = false;
-    address = "Ho Chi Minh City, Vietnam";
-  };
-
   terminal = {
     # Supported palette families from assets/theme/mineral-jade.nix:
     # "mineral-jade" (default) | "glacier" | "aurum-slate"
