@@ -70,7 +70,6 @@
     dust
     duf
     tealdeer
-    fastfetch
     lazygit
     glow
     hyperfine
