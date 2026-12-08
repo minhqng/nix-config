@@ -5,8 +5,7 @@
 ## 1. Current Baseline State
 
 - Module [`modules/nixos/secure-boot.nix`](../../modules/nixos/secure-boot.nix) integrates `lanzaboote` `v1.2.0` and installs `sbctl` (`0.18`).
-- `boot.lanzaboote.enable` defaults to `false` so standard `systemd-boot` remains active until firmware enrollment is ready.
-- Both NUN and GNOME (`specialisation.gnome`) share boot/Secure Boot policy cleanly (verified via `tests/evaluation.nix`).
+- `boot.lanzaboote.enable` defaults to `false` so standard `systemd-boot` remains active until firmware enrollment is ready (verified via `tests/evaluation.nix`).
 
 ## 2. Pre-Flight Checklist (Mandatory Before Key Enrollment)
 
@@ -37,11 +36,10 @@
    sudo nixos-rebuild boot --flake .#inspiron-7620 --no-update-lock-file
    sudo sbctl verify
    ```
-   Confirm `sbctl verify` reports signed `.efi` UKIs for **both** NUN and the `gnome` specialisation inside `/boot/EFI/Linux/`.
+   Confirm `sbctl verify` reports signed `.efi` UKIs for `inspiron-7620` inside `/boot/EFI/Linux/`.
 4. Reboot, enable **Secure Boot** in Dell UEFI Setup, and verify:
    - `bootctl status` reports `Secure Boot: enabled (user)`.
-   - Default NUN entry boots.
-   - Specialisation GNOME entry boots.
+   - Consolidated GNOME NixOS entry boots cleanly.
    - Windows Boot Manager still boots cleanly without BitLocker recovery prompts (keep recovery key ready just in case).
 
 ## 4. Recovery on Signing / Boot Failure

@@ -8,8 +8,8 @@ This repository manages personal NixOS infrastructure with an emphasis on reprod
 
 - Prefer native NixOS modules over unnecessary abstraction frameworks.
 - Keep hardware identity, host composition, reusable modules, and user configuration separate.
-- Maintain one shared user identity and persistent home directory across desktop configurations.
-- Preserve isolation between desktop-specific services, display managers, compositors, and portals.
+- Maintain one persistent user identity and home directory with clear system vs Home Manager boundaries.
+- Keep desktop session, display manager, input method, and portal ownership coherent without competing services.
 - Introduce dependencies only when they provide a clear operational benefit.
 - Avoid duplicated service ownership and overlapping configuration mechanisms.
 
@@ -37,9 +37,7 @@ Standard commands:
 nix fmt -- --fail-on-change
 nix flake check --no-build --no-update-lock-file
 nix flake check --no-update-lock-file
-nix build .#nixosConfigurations.inspiron-7620-nun.config.system.build.toplevel --no-update-lock-file --out-link result-nun
-nix build .#nixosConfigurations.inspiron-7620-gnome.config.system.build.toplevel --no-update-lock-file --out-link result-gnome
-nix build .#nixosConfigurations.inspiron-7620.config.system.build.toplevel --no-update-lock-file --out-link result-production
+nix build .#nixosConfigurations.inspiron-7620.config.system.build.toplevel --no-update-lock-file --out-link result
 ```
 
 ## Deployment Safety

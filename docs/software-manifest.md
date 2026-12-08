@@ -1,42 +1,32 @@
 # Software Manifest (`inspiron-7620`)
 
-Inventory synchronized against evaluated and built candidate closures on pinned `nixpkgs` (`c555305170f8`), `noctalia`, `umbriel`, `luciole`, `llm-agents`, `nix-index-database`, and `lanzaboote`.
+Inventory synchronized against pinned `nixpkgs` (`c555305170f8`), `home-manager`, `llm-agents`, `nix-index-database`, and `lanzaboote`.
 
-## 1. Shared Graphical Applications
+## 1. Graphical Applications
 
 | Application | Attribute / Module | Built Version | Ownership |
 |---|---|---|---|
 | Brave Origin | `pkgs.brave-origin` | `1.100.59` | HM (`modules/home/applications.nix`) |
-| Firefox | `programs.firefox.enable` | `161.0` | NixOS (`hosts/inspiron-7620/common.nix`) |
+| Firefox | `programs.firefox.enable` | `161.0` | NixOS (`hosts/inspiron-7620/default.nix`) |
 | Ghostty | `programs.ghostty` | `1.4.0` | HM (`modules/home/terminal.nix`) |
 | Visual Studio Code | `programs.vscode` | `1.148.0` | HM (`modules/home/vscode.nix`) |
 | Android Studio | `pkgs.android-studio` | `2026.2.2.11` | HM (`modules/home/development.nix`) |
 | ONLYOFFICE Desktop Editors | `pkgs.onlyoffice-desktopeditors` (+ 275 extra font files) | `10.0.0` | HM (`modules/home/applications.nix`) |
 | PdfCraft | `pkgs.pdfcraft` | `0.21.1` | HM (`modules/home/applications.nix`) |
-| Zoom Workplace | `programs.zoom-us.enable` | `7.2.5.6661` | NixOS (`hosts/inspiron-7620/common.nix`) |
+| Zoom Workplace | `programs.zoom-us.enable` | `7.2.5.6661` | NixOS (`hosts/inspiron-7620/default.nix`) |
 | Mission Center | `pkgs.mission-center` | `1.2.0` | HM (`modules/home/applications.nix`) |
 | Podman Desktop | `pkgs.podman-desktop` | `1.30.7` | HM (`modules/home/applications.nix`) |
 | Virtual Machine Manager | `programs.virt-manager.enable` | `5.1.0` | NixOS (`modules/nixos/virtualization.nix`) |
 | Seahorse | `programs.seahorse.enable` | `47.0.1` | NixOS (`modules/nixos/keyring.nix`) |
 | mpv | `pkgs.mpv` | `0.42.0` | HM (`modules/home/applications.nix`) |
 | Print Settings GUI | `programs.system-config-printer.enable` | `1.5.18` | NixOS (`modules/nixos/printing.nix`) |
-| Shared GNOME Utilities (`baobab` `50.0`, `gnome-calculator` `51.1`, `gnome-characters` `51.0`, `gnome-clocks` `51.0`, `gnome-disk-utility` `46.1`, `gnome-font-viewer` `50.0`, `gnome-logs` `50.0`, `gnome-text-editor` `51.0`, `gnome-weather` `50.0`, `loupe` `51.0`, `simple-scan` `50.0`, `snapshot` `51.0`) | Auto in GNOME; explicit in NUN (`programs.gnome-disks` + `systemPackages`) | See left | GNOME built-in / `profiles/desktop-nun.nix` |
 
-## 2. Desktop-Specific Components
+## 2. Desktop Environment (`modules/nixos/gnome.nix`)
 
-### NUN (`profiles/desktop-nun.nix`, `modules/home/desktop/nun/*`, `assets/*`)
-- `umbriel` `0.1.0` (`d8be2f4`) + `xdg-desktop-portal-umbriel` `0.1.0` + `xdg-desktop-portal-gtk` `1.15.3`
-- `noctalia` `v5.6.0` (`6025fe6`) + custom Mineral Jade / Glacier / AurumSlate palettes & static wallpapers
-- `luciole` `1.0.0` (`568413e`)
-- `noctalia-greeter` `1.7.1` + `greetd` + `adwaita-icon-theme` cursor theme
-- `nixos-icons` monochrome NixOS SVG launcher emblem (`nix-snowflake-white.svg`)
-- `gvfs` + `udisks2` + `glib.bin` (`gapplication` for `DBusActivatable` GNOME entries such as `org.gnome.Weather`)
-- `nix-config-state` `1.0.0` ([`tools/desktop-state-sync/`](../tools/desktop-state-sync) + `gitleaks` `8.30.1` runtime check in `modules/home/desktop/nun/state-sync.nix`)
-
-### GNOME (`profiles/desktop-gnome.nix`)
-- `gdm`, `gnome-shell` `51.1`, `mutter` `51.1`, `nautilus` `51.1`, `xdg-desktop-portal-gnome` `51.0`, `sushi`
-- **Excluded GNOME apps**: `decibels`, `epiphany`, `gnome-calendar`, `gnome-connections`, `gnome-console`, `gnome-contacts`, `gnome-maps`, `gnome-music`, `gnome-system-monitor`, `gnome-tour`, `papers`, `showtime`
-- **Disabled GNOME background services**: `gnome-remote-desktop`, `gnome-user-share`, `rygel`, `gnome-browser-connector`
+- `gdm`, `gnome-shell` `51.1`, `mutter` `51.1`, `nautilus` `51.1`, `xdg-desktop-portal-gnome` `51.0`, `xdg-desktop-portal-gtk` `1.15.3`, `sushi`
+- **Included GNOME Utilities**: `baobab` `50.0`, `gnome-calculator` `51.1`, `gnome-characters` `51.0`, `gnome-clocks` `51.0`, `gnome-disk-utility` `46.1`, `gnome-font-viewer` `50.0`, `gnome-logs` `50.0`, `gnome-text-editor` `51.0`, `gnome-weather` `50.0`, `loupe` `51.0`, `simple-scan` `50.0`, `snapshot` `51.0`
+- **Excluded GNOME Apps**: `decibels`, `epiphany`, `gnome-calendar`, `gnome-connections`, `gnome-console`, `gnome-contacts`, `gnome-maps`, `gnome-music`, `gnome-system-monitor`, `gnome-tour`, `papers`, `showtime`
+- **Disabled GNOME Background Services**: `gnome-remote-desktop`, `gnome-user-share`, `rygel`, `gnome-browser-connector`
 
 ## 3. Fonts
 
@@ -46,9 +36,9 @@ Inventory synchronized against evaluated and built candidate closures on pinned 
 
 ## 4. Infrastructure, Virtualization, Input Method, and Backup
 
-- **Kernel & Hardware**: Linux `7.3.7` (`pkgs.linuxPackages_latest`; Gen 10 baseline is `6.18.66` with bound PCI driver `i915` on `0000:00:02.0`), `i915`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
+- **Kernel & Hardware**: Linux `7.3.7` (`pkgs.linuxPackages_latest`), `i915`, `intel-media-driver` `26.3.5`, `mesa` `26.3.1`, `linux-firmware` `20261124-zstd`, `pipewire`, `wireplumber`, `rtkit`, `power-profiles-daemon`, `upower`, `fwupd`.
 - **Security & Secret Service**: `gnome-keyring` `50.0`, `libsecret`, `gnupg` `2.4.9`, `openssh` client (`sshd` disabled), `sbctl` `0.18` (+ `lanzaboote` v1.2.0 inactive).
-- **Input Method**: `fcitx5` `5.1.23`, `fcitx5-lotus` `6.1.1`.
+- **Input Method**: `fcitx5` `5.1.23`, `fcitx5-lotus` `6.1.1` (with `fcitx5-lotus-server@minhqng.service` under `uinput_proxy`).
 - **Printing & Scanning**: `cups` `2.4.20`, `cups-filters` `2.0.1`, `cups-browsed` `2.1.1`, `avahi` `0.8`, `sane-airscan` `0.99.38`.
 - **Containers**: `docker` `29.9.3` (with bundled `docker-compose` `5.8.0` and `docker-buildx` `0.38.1`), `podman` `6.2.1`.
 - **Virtualization**: `libvirt` `12.8.0`, `qemu-host-cpu-only` (`qemu_kvm`) `11.1.2`, `OVMF` `202611`, `swtpm` `0.10.1-unstable-2026-05-21`, `virtiofsd` `1.14.0`, SPICE USB redirection.
