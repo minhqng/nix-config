@@ -184,9 +184,16 @@ Status values: `PASS` (verified empirically), `FAIL`, `PENDING` (awaiting approv
 | Fastfetch responsive PTY width matrix (`ff` / `fffull`) | `PASS` | PTY harness (`NO_COLOR` unset, `COLUMNS` unset, `stty size` via fd 3): `108`/`90` -> `Signature` (`89` cols max), `89`/`68` -> `Compact` (`65` cols max), `67`/`52` -> `Narrow` (`46` cols max), `NO_COLOR=1`/`TERM=dumb`/pipe -> `Plain` (`58` cols max); `fffull` cleanly aligned `Swap` and `Wi-Fi` (`<= 111` cols with logo) |
 | Performance benchmarks (`hyperfine --warmup 5 --runs 30`) | `PASS` | `bash -i` (no welcome): `29.9ms` med / `32.1ms` p95; `Signature`: `184.8ms` / `209.0ms`; `Compact`: `81.4ms` / `99.1ms`; `Narrow`: `79.2ms` / `94.0ms`; `Plain`: `178.4ms` / `191.3ms`; `Full`: `221.6ms` / `233.1ms` (vs upstream `baseline-default` `175.3ms` / `206.7ms`) |
 
-### Post-Activation & Physical Hardware Checklist (Pending Activation)
+### Activated Generation 17 NUN Runtime Validation (`0427887`, `Linux 7.3.7`)
 
-- [ ] Activate NUN target (when user explicitly approves) and verify live `~/.config/ghostty/config`, `~/.config/fastfetch/`, `ff`, `fffull`, and native Bash shell integration in interactive Ghostty windows & `Mod+Grave` scratchpad.
-- [ ] Verify Light/Dark live appearance switching (`noctalia msg theme-mode-toggle`) in Ghostty on NUN.
-- [ ] Boot `specialisation.gnome` (or `inspiron-7620-gnome`) after activation and verify GNOME `0.96` readability (Light & Dark), native headerbars, and `Ctrl+Alt+H/J/K/L` split navigation without Mutter interception.
-- [ ] Attach external `HDMI-A-1` (`3440x1440 @ 100 Hz`, scale `1.0`) to confirm `11 pt` rendering, tiling extents (`0.333`/`0.5`/`0.667`), and `ff` / `fffull` visual ergonomics on external 1.0x DPI (`HDMI-A-1` was disconnected during pre-activation testing).
+| Check | Status | Procedure / Observed Evidence |
+|---|---|---|
+| Production activation & zero failed units | `PASS` | Activated `.#inspiron-7620` (`nixos-rebuild switch --no-update-lock-file`) to Generation 17 (`/nix/store/mqgazswga57fkhcrqn4zpy6nf7g58r2s-nixos-system-inspiron-7620-NUN-27.05.20261201.c555305`); `home-manager-minhqng.service` restarted cleanly, `umbriel.service` / `noctalia.service` / `umbriel-session.target` active, zero failed system or user units (`systemctl --failed`, `systemctl --user --failed`), `umbriel config validate --json` `valid: true` |
+| Deployed Ghostty & Fastfetch configs & Bash integration | `PASS` | Verified live symlinks under `~/.config/ghostty/{config,themes/*}` and `~/.config/fastfetch/{config.jsonc,profiles/*,logos/*}`, `ghostty +validate-config`, `ghostty +show-config` (`0.92`, `background-blur = true`, `ctrl+alt+{h,j,k,l}`), `~/.bashrc` sourcing `ghostty.bash` alongside `starship_precmd`, and live `ff` / `fffull` inside interactive Ghostty reporting `Booted 16 · Active 17`, `Terminal: ghostty 1.4.0`, and `Term Font: JetBrainsMono Nerd Font Mono · 11pt` |
+| Live scratchpad & Noctalia Light/Dark switching | `PASS` | Verified `--class=com.mitchellh.ghostty.scratchpad` opens `[float 1475x844+286+237] [scratchpad=terminal]`; toggled `noctalia msg theme-mode-toggle` (`org.freedesktop.appearance color-scheme` `uint32 1` -> `uint32 2` -> `uint32 1`) while `~/.config/ghostty/config` symlink remained immutable and `state/inspiron-7620` worktree remained clean |
+| Bootloader & generation preservation (`/boot`) | `PASS` | Confirmed `/boot/loader/entries/` retains Generation 17 NUN default (`Linux 7.3.7`), Generation 17 `NixOS (gnome)`, Generation 10 (`Linux 6.18.66`), and `efibootmgr` preserves `Boot0004*` (`systemd-bootx64.efi`) + `Boot0001*` Windows Boot Manager (`3.9 GiB` free on `/boot`) |
+
+### Remaining Reboot & Unconnected Hardware Checklist
+
+- [ ] Reboot into `NixOS (gnome)` (Generation 17 `specialisation.gnome`) via bootloader menu to verify live GNOME `0.96` Light/Dark readability, native headerbars, and `Ctrl+Alt+H/J/K/L` split navigation without live display-manager replacement.
+- [ ] Attach external `HDMI-A-1` (`3440x1440 @ 100 Hz`, scale `1.0`) when connected to confirm physical `11 pt` rendering, tiling extents (`0.333`/`0.5`/`0.667`), and `ff` / `fffull` visual ergonomics (`eDP-1` was the only attached output during this validation pass).
