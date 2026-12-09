@@ -18,7 +18,6 @@
     "xhci_pci"
     "thunderbolt"
     "nvme"
-    "usbhid"
     "uas"
     "sd_mod"
   ];
@@ -27,24 +26,24 @@
   boot.extraModulePackages = [ ];
 
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/ed9c04ef-5f2b-42cf-988c-c05eb50dfd20";
+    device = "/dev/disk/by-uuid/ece6e211-20e5-468c-8bf5-3cba3df04455";
     fsType = "btrfs";
   };
 
   fileSystems."/home" = {
-    device = "/dev/disk/by-uuid/ed9c04ef-5f2b-42cf-988c-c05eb50dfd20";
+    device = "/dev/disk/by-uuid/ece6e211-20e5-468c-8bf5-3cba3df04455";
     fsType = "btrfs";
     options = [ "subvol=home" ];
   };
 
   fileSystems."/nix" = {
-    device = "/dev/disk/by-uuid/ed9c04ef-5f2b-42cf-988c-c05eb50dfd20";
+    device = "/dev/disk/by-uuid/ece6e211-20e5-468c-8bf5-3cba3df04455";
     fsType = "btrfs";
     options = [ "subvol=nix" ];
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/E10C-B420";
+    device = "/dev/disk/by-uuid/AD7C-6368";
     fsType = "vfat";
     options = [
       "fmask=0077"

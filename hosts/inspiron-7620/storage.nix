@@ -1,0 +1,43 @@
+_:
+
+# Disk layout of this machine (nvme0n1p6, btrfs): top level (subvolid 5) is `/`, with
+# `home` and `nix` subvolumes. Mount options apply filesystem-wide (the first mount wins),
+# so they are set identically on every btrfs mount; compression affects new writes only.
+let
+  btrfsOptions = [
+    "compress=zstd:1" # best throughput/ratio balance on NVMe (Fedora's default)
+    "noatime"
+    "discard=async" # continuous TRIM; no fstrim timer needed
+  ];
+in
+{
+  fileSystems = {
+    "/".options = btrfsOptions;
+    "/home".options = btrfsOptions;
+    "/nix".options = btrfsOptions;
+  };
+
+  services.btrfs.autoScrub = {
+    enable = true;
+    interval = "monthly";
+    # One scrub covers the whole device (all subvolumes).
+    fileSystems = [ "/" ];
+  };
+
+  # Tier 1 of docs/backup-and-recovery.md: hourly read-only snapshots of /home on
+  # the same disk (fast undo of deletions and overwrites; not a backup).
+  services.btrbk.instances.home = {
+    onCalendar = "hourly";
+    snapshotOnly = true;
+    settings = {
+      snapshot_preserve_min = "6h";
+      snapshot_preserve = "48h 14d 4w";
+      volume."/" = {
+        snapshot_dir = ".snapshots";
+        subvolume.home = { };
+      };
+    };
+  };
+
+  systemd.tmpfiles.rules = [ "d /.snapshots 0750 root btrbk -" ];
+}

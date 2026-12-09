@@ -1,0 +1,68 @@
+{ pkgs, ... }:
+
+# Dux Modular Shell and its official companion applications, from nixpkgs (tagged
+# upstream releases built by Hydra) rather than the upstream git flakes.
+#
+# Service ownership inside the session (one owner each, no competing daemons):
+#   dms.service      bar, launcher, notifications (org.freedesktop.Notifications),
+#                    polkit agent, OSDs, lock screen + idle/DPMS/suspend policy,
+#                    clipboard history, night light, wallpaper + matugen theming
+#   dfiles.service   file manager, org.freedesktop.FileManager1, portal FileChooser
+#   dsearch.service  file index for the launcher and Dux Files
+#   dcal.service     calendar sync and reminders (calendar backend for the shell)
+let
+  # Admin policy read by `dms` on every start (core/internal/clipolicy). NixOS owns the
+  # compositor configuration, PAM and packages, so `dms setup` (which writes them; matched
+  # by prefix, so every setup subcommand) is blocked. The shell's own Settings are not
+  # affected: per-user preferences stay editable.
+  cliPolicy = {
+    policy_version = 1;
+    immutable_system = true;
+    blocked_commands = [ "setup" ];
+    message = "This workstation is managed declaratively from ~/nix-config (NixOS). Change it there and rebuild; per-user preferences remain available in Settings.";
+  };
+in
+{
+  programs = {
+    dux-shell = {
+      enable = true;
+      # dms.service is wanted by graphical-session.target, which niri.service activates.
+      systemd.enable = true;
+    };
+
+    dux-files = {
+      enable = true;
+      systemd.enable = true;
+      portal.enable = true;
+    };
+
+    dux-search.enable = true;
+
+    dux-calendar = {
+      enable = true;
+      systemd.enable = true;
+    };
+  };
+
+  environment.etc."dms/cli-policy.json".text = builtins.toJSON cliPolicy;
+
+  # Lock-screen password stack, owned by NixOS like every other PAM service. Without it the
+  # shell falls back to a copy of the login stack that `dms auth resolve-lock` writes into
+  # the user's state directory. No fprintd module here: the lock screen runs fingerprint
+  # in parallel through its bundled stack (patched to store paths in nixpkgs), so typing
+  # the password never waits for the reader.
+  security.pam.services.dankshell = { };
+
+  # Session services Dux Shell talks to over D-Bus.
+  services = {
+    accounts-daemon.enable = true; # user avatar and real name
+    # Accessibility bus (screen readers, Chromium/Electron accessibility trees).
+    gnome.at-spi2-core.enable = true;
+    # Location for weather and automatic night light; demo agent grants per-app access.
+    geoclue2.enable = true;
+  };
+
+  # cups-pk-helper: Dux's printer panel adds/configures queues through it (polkit-mediated).
+  services.dbus.packages = [ pkgs.cups-pk-helper ];
+  environment.systemPackages = [ pkgs.cups-pk-helper ];
+}

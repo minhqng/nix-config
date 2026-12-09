@@ -1,31 +1,17 @@
-_:
+{ osConfig, ... }:
 
-let
-  userPrefs = import ./preferences.nix;
-in
 {
-  # GNOME user dconf preferences stay unmanaged by Home Manager so existing interactive settings
-  # persist safely across upgrades and rebuilds without unintended resets.
-  imports = [
-    ../../modules/home/core.nix
-    ../../modules/home/shell.nix
-    ../../modules/home/git.nix
-    ../../modules/home/terminal.nix
-    ../../modules/home/fastfetch.nix
-    ../../modules/home/applications.nix
-    ../../modules/home/development.nix
-    ../../modules/home/vscode.nix
-  ];
-
-  atelier = {
-    terminal.palette = userPrefs.terminal.palette;
-    fastfetch.welcome.enable = userPrefs.terminal.welcome;
-  };
+  imports = [ ../../modules/home ];
 
   home = {
-    username = "minhqng";
-    homeDirectory = "/home/minhqng";
-
+    username = osConfig.workstation.user.name;
+    homeDirectory = "/home/${osConfig.workstation.user.name}";
+    # Matches the system's first release; never change it (stateful Home Manager defaults).
     stateVersion = "26.11";
+  };
+
+  programs.git.settings.user = {
+    name = "minhqng";
+    email = "minhnq.181005@gmail.com";
   };
 }

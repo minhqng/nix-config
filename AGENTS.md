@@ -1,85 +1,50 @@
-# Repository Engineering Guidelines
+# Agent rules
 
-## Purpose
+This repository configures a real, daily-used laptop that dual-boots Windows. Changes are
+reviewed and activated by its owner.
 
-This repository manages personal NixOS infrastructure with an emphasis on reproducibility, configuration isolation, operational reliability, and recoverability.
+## Never
 
-## Architecture
+- Activate a configuration (`nixos-rebuild switch|boot|test`, `nh os switch|boot`,
+  `switch-to-configuration` other than `dry-activate`) without the owner's explicit approval
+  for that change.
+- Touch the Windows partitions (`nvme0n1p1`-`p4`, label `WIN_OS`) or their ESP, repartition,
+  format, or run destructive disk commands (`mkfs`, `wipefs`, `dd`, `btrfs subvolume delete`
+  on anything but a scratch target).
+- Change Secure Boot, TPM or firmware settings, or enroll keys.
+- Change `system.stateVersion` or `home.stateVersion` ("26.11").
+- Commit secrets, credentials, `/etc/shadow` material, restic passwords or repository URLs
+  with credentials, or font files. Proprietary fonts are imported per user at runtime only.
+- Force-push, rewrite published history, or push without being asked.
+- Invent NixOS or Home Manager options. Verify each one against the pinned sources (`nix eval`,
+  `nix flake metadata` and the `source` paths of the inputs) or with MCP-NixOS (`.mcp.json`).
 
-- Prefer native NixOS modules over unnecessary abstraction frameworks.
-- Keep hardware identity, host composition, reusable modules, and user configuration separate.
-- Maintain one persistent user identity and home directory with clear system vs Home Manager boundaries.
-- Keep desktop session, display manager, input method, and portal ownership coherent without competing services.
-- Introduce dependencies only when they provide a clear operational benefit.
-- Avoid duplicated service ownership and overlapping configuration mechanisms.
+## Always
 
-## Dependency Management
+- Keep one owner per concern: Dux Shell owns notifications, the polkit and network agents,
+  idle and lock; niri owns outputs; NixOS owns PAM, packages and services. Don't add a
+  second daemon for something that already has an owner (see docs/architecture.md).
+- Leave per-user mutable state mutable: Dux settings, VS Code settings and `zoomus.conf`
+  are *seeded* once (modules/home/seed.nix), not linked read-only.
+- Comment the *why* of non-obvious settings, with upstream references where useful.
+- Validate before handing over:
 
-- Treat `flake.lock` as the authoritative dependency graph.
-- Use targeted input updates.
-- Never modify lockfile hashes manually.
-- Verify module options against the pinned upstream revision.
-- Preserve upstream dependency graphs when required for binary cache compatibility.
-- Do not change `system.stateVersion` or `home.stateVersion` as part of routine upgrades.
+  ```sh
+  nix fmt
+  nix build .#checks.x86_64-linux.{lint,fonts,policy,tools,toplevel}
+  nix build .#checks.x86_64-linux.desktop -L     # desktop VM test (KVM)
+  nix develop -c gitleaks git --redact .
+  ```
 
-## Development Workflow
+- Separate what was verified (build, VM test) from what needs the real hardware
+  (docs/validation.md, "Hardware checklist").
 
-1. Inspect existing configuration before making changes.
-2. Make focused, reviewable changes.
-3. Run repository formatting and validation.
-4. Build affected system configurations.
-5. Report actual results and unresolved issues.
-6. Require local runtime validation before production promotion.
+## Conventions
 
-Standard commands:
-
-```bash
-nix fmt -- --fail-on-change
-nix flake check --no-build --no-update-lock-file
-nix flake check --no-update-lock-file
-nix build .#nixosConfigurations.inspiron-7620.config.system.build.toplevel --no-update-lock-file --out-link result
-```
-
-## Deployment Safety
-
-- Do not activate system configurations without explicit user approval.
-- Do not perform destructive disk operations.
-- Do not format or modify existing Windows partitions.
-- Do not modify Secure Boot keys, TPM state, or firmware settings without explicit authorization.
-- Do not delete known-good system generations during migrations.
-- Prefer controlled boot deployments over live desktop-stack transitions.
-
-## Security
-
-- Never commit plaintext credentials, private keys, recovery keys, authentication tokens, browser profiles, or unreviewed diagnostic logs.
-- Do not place plaintext secrets in Nix expressions or derivations.
-- Treat the repository and its Git history as public information.
-- Never weaken security controls merely to resolve an implementation problem.
-
-## Code Quality
-
-- Follow the repository formatter.
-- Use descriptive names and explicit ownership boundaries.
-- Keep comments focused on architectural intent and non-obvious decisions.
-- Avoid speculative optimizations and unsupported compatibility workarounds.
-- Do not introduce empty architectural scaffolding without a concrete implementation requirement.
-
-## Git Policy
-
-- Use focused commits with descriptive messages.
-- Do not force-push or rewrite published history without authorization.
-- Keep production deployments traceable to clean Git revisions.
-- Distinguish source tags from retained bootable system generations.
-
-## Verification and Reporting
-
-Clearly distinguish:
-
-- Planned functionality
-- Implemented functionality
-- Successful evaluation
-- Successful builds
-- Runtime-tested functionality
-- Known limitations and remaining risks
-
-Never claim successful deployment or hardware validation without evidence.
+- Modules are plain functions of their arguments, grouped by concern. `hosts/` holds machine
+  facts only.
+- Local packages live in `pkgs/` and are exposed as `pkgs.workstation.*` through the overlay.
+  An override of a nixpkgs package must retire itself once nixpkgs catches up
+  (see pkgs/fcitx5-lotus.nix).
+- Unfree packages are allowed by name in modules/nixos/core/nixpkgs.nix.
+- Commits: Conventional Commits (`feat(desktop): …`, `fix(fonts): …`).

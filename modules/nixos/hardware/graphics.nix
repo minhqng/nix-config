@@ -1,21 +1,17 @@
 { pkgs, ... }:
 
 {
+  # Intel Iris Xe (Alder Lake-P GT2, i915). Mesa provides GL/Vulkan; VA-API needs the
+  # iHD driver, QSV/oneVPL needs vpl-gpu-rt (used by browsers' and ffmpeg's encoders).
   hardware.graphics = {
     enable = true;
-    # Audited approved software stack has no 32-bit OpenGL/Vulkan requirement (Android Studio bundles its own 32-bit FHS libs).
-    enable32Bit = false;
-
     extraPackages = with pkgs; [
       intel-media-driver
+      vpl-gpu-rt
     ];
   };
 
-  environment.systemPackages = with pkgs; [
-    mesa-demos
-    vulkan-tools
-    libva-utils
-    intel-gpu-tools
-    drm_info
-  ];
+  environment.sessionVariables = {
+    LIBVA_DRIVER_NAME = "iHD";
+  };
 }

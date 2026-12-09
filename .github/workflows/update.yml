@@ -1,20 +1,11 @@
-name: Update Flake Inputs
+name: Update flake inputs
 
+# Proposes a lock-file update as a pull request; nothing is merged or deployed
+# automatically. Review with docs/updates.md, then merge and rebuild locally.
 on:
-  workflow_dispatch:
-    inputs:
-      scope:
-        description: Inputs to update
-        required: true
-        default: agents
-        type: choice
-        options:
-          - agents
-          - core
-          - all
   schedule:
-    # Weekly PR proposal for flake updates; never auto-merges or deploys.
-    - cron: "0 20 * * 1"
+    - cron: "0 2 * * 6" # Saturday 09:00 in Asia/Ho_Chi_Minh
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -25,47 +16,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update-lock:
-    name: Propose Locked Input Updates
+  update:
+    name: Propose input updates
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-        with:
-          extra_nix_config: |
-            extra-substituters = https://cache.numtide.com
-            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
-      - name: Update selected flake inputs
+      - name: Update the lock file
+        run: nix flake update 2>&1 | tee "$RUNNER_TEMP/update.log"
+
+      - name: Evaluate the updated workstation
         run: |
-          scope="${{ inputs.scope || 'agents' }}"
-          case "$scope" in
-            agents)
-              nix flake update llm-agents nix-index-database
-              ;;
-            core)
-              nix flake update nixpkgs home-manager treefmt-nix lanzaboote
-              ;;
-            all)
-              nix flake update
-              ;;
-          esac
+          nix eval --raw .#nixosConfigurations.inspiron-7620.config.system.build.toplevel.drvPath
+          nix flake check --no-build
 
-      - name: Validate updated flake
-        run: nix flake check --no-build --no-update-lock-file --show-trace
-
-      - name: Create update pull request
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
-        with:
-          branch: chore/flake-update-${{ inputs.scope || 'agents' }}
-          title: "chore(flake): update ${{ inputs.scope || 'agents' }} inputs"
-          commit-message: "chore(flake): update ${{ inputs.scope || 'agents' }} inputs"
-          body: |
-            Automated candidate lockfile update for review.
-            - Never auto-merges or activates changes on hardware.
-            - Review lockfile diff and run a local build of `inspiron-7620` before `nixos-rebuild boot`.
-          labels: dependencies
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet flake.lock; then
+            echo "All inputs are current."
+            exit 0
+          fi
+          branch="update/flake-lock-$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$branch"
+          git commit --quiet --message "chore(flake): update inputs" flake.lock
+          git push origin "$branch"
+          {
+            echo "Automated \`nix flake update\`. The updated system evaluates; build, test and"
+            echo "compare it locally before merging (docs/updates.md)."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/update.log"
+            echo '```'
+          } >"$RUNNER_TEMP/body.md"
+          gh pr create --base "${{ github.ref_name }}" --head "$branch" \
+            --title "flake.lock: update inputs ($(date -u +%Y-%m-%d))" \
+            --body-file "$RUNNER_TEMP/body.md"

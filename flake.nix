@@ -1,102 +1,77 @@
 {
-  description = "minhqng's personal Nix infrastructure";
+  description = "minhqng's NixOS workstation: niri + Dux Modular Shell on nixos-unstable";
 
   inputs = {
+    # Rolling channel. Hydra only advances nixos-unstable after the release-critical
+    # NixOS tests pass, which is the first reliability gate for every update.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # Home Manager master tracks nixos-unstable; sharing nixpkgs keeps one package set.
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    llm-agents.url = "github:numtide/llm-agents.nix";
-
+    # Weekly prebuilt nix-index database: command-not-found and `comma` for a flake-only system.
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    lanzaboote = {
-      url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
   outputs =
-    inputs@{
-      self,
-      nixpkgs,
-      treefmt-nix,
-      ...
-    }:
+    inputs@{ self, nixpkgs, ... }:
     let
+      inherit (nixpkgs) lib;
+
       system = "x86_64-linux";
-
       pkgs = nixpkgs.legacyPackages.${system};
-
-      treefmtEval = treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
-
-      mkHost =
-        modules:
-        nixpkgs.lib.nixosSystem {
-          inherit system modules;
-          specialArgs = {
-            inherit inputs;
-          };
-        };
+      localPackages = import ./pkgs { inherit pkgs; };
+      packages = localPackages.workstation // {
+        inherit (localPackages) fcitx5-lotus;
+      };
     in
     {
-      nixosConfigurations = {
-        inspiron-7620 = mkHost [ ./hosts/inspiron-7620 ];
+      nixosConfigurations.inspiron-7620 = lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [ ./hosts/inspiron-7620 ];
       };
 
-      formatter.${system} = treefmtEval.config.build.wrapper;
-
-      checks.${system} = {
-        formatting = treefmtEval.config.build.check self;
-
-        statix =
-          pkgs.runCommand "statix-check"
-            {
-              nativeBuildInputs = [ pkgs.statix ];
-            }
-            ''
-              statix check -u -i '*hardware-configuration.nix' ${self}
-              touch $out
-            '';
-
-        deadnix =
-          pkgs.runCommand "deadnix-check"
-            {
-              nativeBuildInputs = [ pkgs.deadnix ];
-            }
-            ''
-              deadnix --fail --exclude hardware-configuration.nix ${self}
-              touch $out
-            '';
-
-        evaluation = import ./tests/evaluation.nix {
-          inherit inputs pkgs self;
-          inherit (nixpkgs) lib;
+      # Repository-local packages (helper tools); consumed by the host through this overlay.
+      overlays.default =
+        final: prev:
+        import ./pkgs {
+          pkgs = final;
+          inherit prev;
         };
+
+      packages.${system} = packages;
+
+      formatter.${system} = pkgs.nixfmt-tree;
+
+      checks.${system} = import ./tests {
+        inherit
+          inputs
+          lib
+          pkgs
+          self
+          ;
       };
 
-      devShells.${system}.default = pkgs.mkShell {
+      devShells.${system}.default = pkgs.mkShellNoCC {
         packages = with pkgs; [
-          nixd
+          nixfmt-tree
           nixfmt
+          nixd
           statix
           deadnix
-          gitleaks
           shellcheck
-          nix-diff
           actionlint
-          treefmtEval.config.build.wrapper
+          gitleaks
+          nvd
+          nix-diff
+          nix-output-monitor
+          mcp-nixos
         ];
       };
     };

@@ -1,0 +1,90 @@
+{ config, pkgs, ... }:
+
+{
+  # System-level tools needed for administration and recovery even when the user
+  # profile is broken. Interactive developer tooling lives in Home Manager.
+  programs = {
+    git.enable = true;
+    mtr.enable = true; # setcap wrapper, no sudo needed
+    vim = {
+      enable = true;
+      defaultEditor = false;
+    };
+  };
+
+  documentation = {
+    man = {
+      enable = true;
+      cache.enable = true;
+    };
+    info.enable = true;
+  };
+
+  environment.systemPackages = with pkgs; [
+    # Documentation
+    man-pages
+    man-pages-posix
+
+    # General administration
+    nano
+    wget
+    file
+    tree
+    jq
+    pv
+    lsof
+    psmisc
+    htop
+    btop
+
+    # Storage and recovery
+    btrfs-progs
+    compsize
+    parted
+    gptfdisk
+    dosfstools
+    exfatprogs
+    ntfs3g
+    cryptsetup
+    smartmontools
+    nvme-cli
+    ncdu
+
+    # Archives
+    zip
+    unzip
+    p7zip
+    zstd
+
+    # Hardware inventory and diagnostics
+    pciutils
+    usbutils
+    dmidecode
+    lm_sensors
+    powertop
+    config.boot.kernelPackages.turbostat
+    intel-gpu-tools
+    libva-utils
+    vulkan-tools
+    mesa-demos
+    wayland-utils
+    drm_info
+    v4l-utils
+    alsa-utils
+    libinput
+    ddcutil
+
+    # Networking diagnostics
+    dig
+    traceroute
+    tcpdump
+    iw
+    ethtool
+    nmap
+
+    # Nix inspection
+    nvd
+    nix-tree
+    nix-output-monitor
+  ];
+}

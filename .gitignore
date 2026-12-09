@@ -2,29 +2,28 @@
 /result
 /result-*
 
-# Development environments
-.direnv/
+# direnv
+/.direnv/
 
-# Local configuration and credentials
+# Credentials never belong in this repository (see docs/backup-and-recovery.md)
 .env
 .env.*
-!.env.example
-
-*.pem
 *.key
+*.pem
 *.agekey
+restic-password*
 
-secrets/private/
-.local/
-backups/
-hardware-audit-private/
+# Fonts are installed from nixpkgs or imported per user at runtime
+# (import-windows-fonts); font files are never committed.
+*.ttf
+*.ttc
+*.otf
+*.otc
+*.woff
+*.woff2
 
-# Local editor files
+# Editors
 .vscode/
 .idea/
 *.swp
 *~
-
-# Python bytecode
-__pycache__/
-*.py[cod]

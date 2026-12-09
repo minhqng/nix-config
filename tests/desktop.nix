@@ -1,0 +1,166 @@
+{ inputs, pkgs, ... }:
+
+# Boots the workstation modules (everything except this laptop's disks) in QEMU, signs in
+# through the real Dux Greeter with the keyboard, and checks the resulting niri + Dux
+# session: service owners, portals, input method, terminal, notifications and screen
+# capture. Rendering is software (llvmpipe), so this proves integration, not GPU paths.
+#
+# Interactive debugging:
+#   nix build .#checks.x86_64-linux.desktop.driverInteractive && ./result/bin/nixos-test-driver
+let
+  user = "minhqng";
+  password = "vm-test-only";
+in
+pkgs.testers.runNixOSTest {
+  name = "dux-desktop";
+
+  # The nodes instantiate nixpkgs themselves so the repository overlay and the unfree
+  # allowlist (modules/nixos/core/nixpkgs.nix) apply exactly as on the laptop.
+  node = {
+    pkgsReadOnly = false;
+    specialArgs = { inherit inputs; };
+  };
+
+  enableOCR = false;
+  globalTimeout = 1800;
+
+  nodes.machine = {
+    imports = [ ../modules/nixos ];
+
+    workstation.user = {
+      name = user;
+      fullName = "Test User";
+    };
+    users.users.${user}.password = password;
+
+    # Single-user systems show a pointer-driven account picker by default; the greeter's
+    # documented override selects keyboard username entry so the test can type.
+    environment.sessionVariables = {
+      DMS_GREET_REMEMBER_LAST_USER = "false";
+      # The VM's virtio GPU has no 3D (no virgl in the build sandbox) and Mesa does not fall
+      # back on its own: niri finds "no allocator" and shows nothing. The loader override
+      # gives niri's GBM allocator kms_swrast; forced software rendering sends Wayland
+      # clients down Mesa's wl_shm llvmpipe path, which is checked first (with the override
+      # alone, clients crash in eglSwapBuffers).
+      MESA_LOADER_DRIVER_OVERRIDE = "kms_swrast";
+      LIBGL_ALWAYS_SOFTWARE = "1";
+    };
+
+    virtualisation = {
+      memorySize = 8192;
+      cores = 4;
+      diskSize = 8192;
+      qemu.options = [
+        "-vga none"
+        "-device virtio-gpu-pci,xres=1920,yres=1200"
+      ];
+    };
+
+    system.stateVersion = "26.11";
+  };
+
+  testScript = ''
+    import json
+    import shlex
+
+    def user_cmd(cmd: str) -> str:
+        """Shell command running cmd as the user inside the graphical session environment."""
+        session_env = (
+            "export XDG_RUNTIME_DIR=/run/user/$(id -u); "
+            "eval \"$(systemctl --user show-environment 2>/dev/null | "
+            "grep -E '^(WAYLAND_DISPLAY|NIRI_SOCKET|DISPLAY|XDG_CURRENT_DESKTOP)=' | sed 's/^/export /')\"; "
+        )
+        return f"su -l ${user} -s /bin/sh -c {shlex.quote(session_env + cmd)}"
+
+    def as_user(cmd: str) -> str:
+        return machine.succeed(user_cmd(cmd))
+
+    def wait_as_user(cmd: str, timeout: int = 120) -> str:
+        return machine.wait_until_succeeds(user_cmd(cmd), timeout=timeout)
+
+    def wait_user_unit(unit: str, timeout: int = 180) -> None:
+        wait_as_user(f"systemctl --user is-active --quiet {unit}", timeout)
+
+    with subtest("boot to the Dux Greeter"):
+        machine.wait_for_unit("greetd.service")
+        machine.wait_until_succeeds("pgrep -u dms-greeter niri", timeout=120)
+        machine.wait_until_succeeds("pgrep -u dms-greeter -f quickshell", timeout=120)
+        machine.sleep(15)
+        machine.screenshot("01-greeter")
+
+    with subtest("sign in with the keyboard"):
+        machine.send_chars("${user}\n", delay=0.1)
+        machine.sleep(3)
+        machine.send_chars("${password}\n", delay=0.1)
+        wait_user_unit("niri.service")
+        wait_user_unit("graphical-session.target")
+
+    with subtest("Dux Shell and companion services own the session"):
+        for unit in ["dms.service", "dfiles.service", "dcal.service"]:
+            wait_user_unit(unit)
+        print(as_user("niri msg version"))
+        # Notifications are served by the shell (Quickshell), not a standalone daemon.
+        wait_as_user(
+            "busctl --user status org.freedesktop.Notifications | grep -E '^Comm=.*(qs|quickshell)'"
+        )
+        as_user("notify-send 'VM test' 'Notification delivered'")
+        machine.sleep(5)
+        machine.screenshot("02-session")
+
+    with subtest("portals: screencast and file chooser"):
+        introspect = wait_as_user(
+            "busctl --user introspect org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop"
+        )
+        for iface in ["ScreenCast", "Screenshot", "FileChooser", "Settings", "Inhibit"]:
+            assert f"org.freedesktop.portal.{iface}" in introspect, f"portal {iface} missing"
+        # The Dux Files backend is D-Bus activatable for the FileChooser portal.
+        as_user("busctl --user list --activatable | grep -q org.freedesktop.impl.portal.desktop.dfiles")
+
+    with subtest("Fcitx5 runs with the Lotus Vietnamese engine"):
+        machine.wait_until_succeeds("pgrep -u ${user} -f bin/fcitx5", timeout=120)
+        wait_as_user(
+            "busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 "
+            "AvailableInputMethods | grep -q lotus",
+            timeout=60,
+        )
+
+    with subtest("terminal opens as a niri window"):
+        as_user("niri msg action spawn -- ghostty")
+        wait_as_user("niri msg --json windows | grep -q com.mitchellh.ghostty", timeout=60)
+        machine.sleep(3)
+        machine.screenshot("03-terminal")
+
+    with subtest("screen capture works for presentation mirroring"):
+        output = next(iter(json.loads(as_user("niri msg --json outputs"))))
+        as_user(
+            "systemd-run --user --quiet --collect --unit=wl-mirror-test "
+            f"--setenv=WAYLAND_DISPLAY=$WAYLAND_DISPLAY -- $(command -v wl-mirror) {output}"
+        )
+        wait_as_user("niri msg --json windows | grep -q at.yrlf.wl_mirror", timeout=60)
+        machine.sleep(5)
+        # Still running: niri accepted the capture request instead of failing it.
+        as_user("systemctl --user is-active --quiet wl-mirror-test.service")
+        machine.screenshot("04-mirror")
+        as_user("systemctl --user stop wl-mirror-test.service")
+
+    with subtest("display-mode: modes and the unplug guard"):
+        # The VM has no eDP panel, so its single output plays the external display.
+        print(as_user("display-mode status"))
+        as_user("display-mode external")
+        as_user("systemctl --user is-active --quiet display-mode-guard.service")
+        assert "mode: external" in as_user("display-mode status")
+        as_user("display-mode extend")
+        as_user("! systemctl --user is-active --quiet display-mode-guard.service")
+        assert "mode: extend" in as_user("display-mode status")
+        # Guard path for an unplugged display: restores the layout and exits on its own.
+        as_user("timeout 20 display-mode --output HDMI-A-9 watch")
+        # The output is still usable afterwards.
+        wait_as_user(f"niri msg --json outputs | grep -q '\"{output}\"'", timeout=10)
+
+    with subtest("no failed units"):
+        print(machine.succeed("systemctl --failed --no-legend"))
+        print(as_user("systemctl --user --failed --no-legend"))
+        machine.succeed("test -z \"$(systemctl --failed --no-legend)\"")
+        as_user("test -z \"$(systemctl --user --failed --no-legend)\"")
+  '';
+}

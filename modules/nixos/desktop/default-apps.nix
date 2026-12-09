@@ -1,0 +1,107 @@
+_:
+
+# System default applications (/etc/xdg/mimeapps.list). Choices made later in Dux Files or
+# an application's "set as default" go to ~/.config/mimeapps.list, which takes precedence;
+# deleting that file returns to these defaults.
+let
+  browser = "brave-origin.desktop";
+  files = "dev.duxlabs.files.desktop";
+  images = "org.gnome.Loupe.desktop";
+  documents = "org.gnome.Papers.desktop";
+  text = "org.gnome.TextEditor.desktop";
+  video = "mpv.desktop";
+  audio = "org.gnome.Decibels.desktop";
+  office = "onlyoffice-desktopeditors.desktop";
+
+  forAll =
+    app: types:
+    builtins.listToAttrs (
+      map (type: {
+        name = type;
+        value = app;
+      }) types
+    );
+in
+{
+  xdg.mime = {
+    enable = true;
+    defaultApplications =
+      forAll browser [
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+        "x-scheme-handler/about"
+        "x-scheme-handler/unknown"
+        "text/html"
+        "application/xhtml+xml"
+      ]
+      // forAll files [
+        "inode/directory"
+        "x-scheme-handler/trash"
+        # Archives open as browsable folders; Dux Files extracts and compresses natively.
+        "application/zip"
+        "application/x-tar"
+        "application/gzip"
+        "application/x-compressed-tar"
+        "application/x-bzip2-compressed-tar"
+        "application/x-xz-compressed-tar"
+        "application/x-zstd-compressed-tar"
+        "application/x-7z-compressed"
+        "application/vnd.rar"
+      ]
+      // forAll images [
+        "image/png"
+        "image/jpeg"
+        "image/gif"
+        "image/webp"
+        "image/avif"
+        "image/heif"
+        "image/jxl"
+        "image/tiff"
+        "image/bmp"
+        "image/svg+xml"
+      ]
+      // forAll documents [
+        "application/pdf"
+        "image/vnd.djvu"
+        "application/x-cbz"
+        "application/vnd.comicbook+zip"
+      ]
+      // forAll text [
+        "text/plain"
+        "text/markdown"
+        "application/json"
+        "application/x-shellscript"
+      ]
+      // forAll video [
+        "video/mp4"
+        "video/x-matroska"
+        "video/webm"
+        "video/quicktime"
+        "video/x-msvideo"
+        "video/mpeg"
+        "video/ogg"
+      ]
+      // forAll audio [
+        "audio/mpeg"
+        "audio/flac"
+        "audio/ogg"
+        "audio/opus"
+        "audio/x-wav"
+        "audio/mp4"
+        "audio/aac"
+      ]
+      // forAll office [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        "application/msword"
+        "application/vnd.ms-excel"
+        "application/vnd.ms-powerpoint"
+        "application/vnd.oasis.opendocument.text"
+        "application/vnd.oasis.opendocument.spreadsheet"
+        "application/vnd.oasis.opendocument.presentation"
+        "application/rtf"
+        "text/csv"
+      ];
+  };
+}
