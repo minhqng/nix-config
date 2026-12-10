@@ -94,6 +94,10 @@ for meaning. Dark is the default; light mode (porcelain) follows the Dux light/d
 - **Shell and windows:** the Dux bar, pop-outs and notifications are 76% opaque, Dux's
   own windows 80% and cards inside them 84%, over niri's frosted-glass blur. Windows have 12 px corners, 8 px gaps
   and a 2 px jade focus ring; motion is short and critically damped (no bounce).
+- **Wallpaper at sign-in:** Dux Shell draws the wallpaper once its interface has loaded,
+  about two seconds after niri starts. Until then `wallpaper-preload` shows the same
+  wallpaper (and fill mode) with swaybg, read from Dux's own session state, and stops when
+  Dux's wallpaper is on every output; niri's backdrop is black for the instant before.
 - **Apps:** Dux renders the palette into GTK 3/4 (`dank-colors.css`), Qt (qt5ct/qt6ct),
   Fcitx5's candidate window and niri's colours. Ghostty and VS Code carry hand-made
   Mineral Jade themes, dark and light.

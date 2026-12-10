@@ -8,6 +8,7 @@
 
     ./desktop/niri.nix
     ./desktop/dux.nix
+    ./desktop/wallpaper.nix
     ./desktop/session.nix
     ./desktop/input-method.nix
 

@@ -90,6 +90,9 @@ layer-rule {
 }
 
 overview {
+    // Behind Dux Shell's wallpaper, so seen only for the moment between signing in and the
+    // first wallpaper frame (wallpaper.nix): black, like the switch from the greeter.
+    backdrop-color "#000000"
     workspace-shadow {
         off
     }

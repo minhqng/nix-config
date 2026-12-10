@@ -2,14 +2,16 @@
 
 # Boots the workstation modules (everything except this laptop's disks) in QEMU, signs in
 # through the real Dux Greeter with the keyboard, and checks the resulting niri + Dux
-# session: service owners, portals, input method, terminal, notifications and screen
-# capture. Rendering is software (llvmpipe), so this proves integration, not GPU paths.
+# session: service owners, the wallpaper until Dux Shell draws it, portals, input method,
+# terminal, notifications and screen capture. Rendering is software (llvmpipe), so this proves integration, not GPU paths.
 #
 # Interactive debugging:
 #   nix build .#checks.x86_64-linux.desktop.driverInteractive && ./result/bin/nixos-test-driver
 let
   user = "minhqng";
   password = "vm-test-only";
+  # A wallpaper as Dux Shell records it, set before signing in.
+  wallpaper = "${pkgs.nixos-icons}/share/icons/hicolor/256x256/apps/nix-snowflake.png";
 in
 pkgs.testers.runNixOSTest {
   name = "dux-desktop";
@@ -90,6 +92,15 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("01-greeter")
 
     with subtest("sign in with the keyboard"):
+        session_state = json.dumps({"wallpaperPath": "${wallpaper}"})
+        machine.succeed(
+            "su -l ${user} -s /bin/sh -c "
+            + shlex.quote(
+                "mkdir -p ~/.local/state/dms && echo "
+                + shlex.quote(session_state)
+                + " > ~/.local/state/dms/session.json"
+            )
+        )
         machine.send_chars("${user}\n", delay=0.1)
         machine.sleep(3)
         machine.send_chars("${password}\n", delay=0.1)
@@ -107,6 +118,14 @@ pkgs.testers.runNixOSTest {
         as_user("notify-send 'VM test' 'Notification delivered'")
         machine.sleep(5)
         machine.screenshot("02-session")
+
+    with subtest("the wallpaper shows from the start and Dux Shell takes it over"):
+        journal = "journalctl --user -u wallpaper-preload -o cat"
+        wait_as_user(f"{journal} | grep -q 'handing over'", timeout=120)
+        preload_log = as_user(journal)
+        print(preload_log)
+        assert "Showing ${wallpaper} on " in preload_log, "the preloaded wallpaper was not the session's"
+        as_user("! pgrep -x swaybg")
 
     with subtest("portals: screencast and file chooser"):
         introspect = wait_as_user(

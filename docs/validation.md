@@ -13,7 +13,7 @@
 | `policy` | Every default application is installed; Brave Origin is the default browser; niri is the only session; no competing notification, polkit, network or idle agents (autostart resolved with XDG precedence); portal routing; Dux admin policy keys; PAM order (fingerprint first for sudo/polkit, never for login, greeter or lock password); no sshd; managed niri config; well-formed XDG user dirs; only free font packages |
 | `tools` | `import-windows-fonts`: copies (following symlinks) as regular files, skips non-fonts, idempotent, `--list`, `--remove` |
 | `theme` | Mineral Jade legibility (WCAG 2.x): body text ≥ 7:1 on every surface, secondary/muted text, accents used as text and ANSI colours ≥ 4.5:1, text on accent fills and containers, strong outlines ≥ 3:1, in dark and light |
-| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync, a Ghostty window into which real Right Alt key presses type `äöüßÄ€` and a Compose sequence types `„` (through niri, fcitx5's de(us) key state and text-input-v3), wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, and no failed system or user units. Screenshots are kept in the result |
+| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync, a Ghostty window into which real Right Alt key presses type `äöüßÄ€` and a Compose sequence types `„` (through niri, fcitx5's de(us) key state and text-input-v3), wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, the wallpaper shown by `wallpaper-preload` from the start of the session and handed over to Dux Shell's own (swaybg gone), and no failed system or user units. Screenshots are kept in the result |
 | `splash` | QEMU VM with the panel's 3072x1920: the boot splash's logo sits exactly where a centred frame puts it (measured on screenshots, glitched frames skipped), and still does on both displays after a second, wider (3440x1440) GPU appears while it runs, as i915 and the external display do a moment after Plymouth starts on the laptop. The package's own script fails this (184 px to the left) |
 
 The VM renders in software (no virgl in the build sandbox), so it proves integration, not
@@ -82,6 +82,17 @@ Local package checks run at build time as well (Lotus' upstream tests).
 - fastfetch logo: 29 rows (was 35) and 74 columns, three rows from the top, centred beside
   the 35 lines of text.
 
+### Grey screen after signing in (2026-12-10)
+
+- The journal of a sign-in: niri shows the outputs at 12.19 s, Dux Shell's QML is loaded
+  at 14.40 s ("Configuration Loaded", 1.9 s of it), and only then is its wallpaper drawn;
+  meanwhile niri showed its grey overview backdrop. Quickshell keeps no compiled-QML cache
+  for the shell (it loads it through its own file system), so every sign-in pays this.
+- `wallpaper-preload` (swaybg, started with Dux Shell) shows the wallpaper in the meantime
+  and hands over once Dux's wallpaper surface is up; run live: wallpaper resolved, swaybg
+  started and stopped after the handover. The backdrop is black. `desktop` checks the
+  handover in the VM.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -89,6 +100,7 @@ updates.
 
 **Appearance**
 - [ ] Bar, launcher, control centre and notifications translucent over a frosted wallpaper; Ghostty translucent and blurred with rounded corners
+- [ ] After signing in, the wallpaper appears at once (no grey screen), and the bar follows on top of it
 - [ ] Light/dark toggle in Dux switches GTK, Qt, Ghostty and VS Code together
 - [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch`: the carved-jade logomark centred beside the text, undistorted
 - [ ] Boot splash: the author's colours on pure black, the NixOS logo with a light running round it, opening with a glitch burst and repeating it every 3.8 s, centred and crisp on the panel, with and without the external display connected
