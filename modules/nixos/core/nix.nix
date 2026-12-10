@@ -22,6 +22,10 @@
       # Fail fast instead of hanging on an unreachable substituter.
       connect-timeout = 10;
       download-buffer-size = 268435456;
+      # Nix's per-user links under ~/.local/state/nix instead of ~/.nix-profile and
+      # ~/.nix-defexpr (channel links, unused on this flake-only system). NixOS already puts
+      # both profile locations on PATH; packages come from /etc/profiles/per-user.
+      use-xdg-base-directories = true;
     };
 
     # Flake-only system: no channels. nixosSystem pins the `nixpkgs` registry entry and

@@ -59,7 +59,7 @@ neither path touches it.
 |---|---|
 | Set or confirm the user password (mutable users) | `passwd` |
 | Enroll fingerprints | `fprintd-enroll` (repeat with `-f left-index-finger` etc.), or Dux Settings → Lock Screen |
-| Remove the installer's root channels (the flake replaces them; silences a Nix warning) | `sudo rm -rf /root/.nix-defexpr/channels /nix/var/nix/profiles/per-user/root/channels` |
+| Remove the installer's leftovers: root channels (silences a Nix warning) and `/etc/nixos` (plain `nixos-rebuild` without `--flake` would otherwise build that bare configuration); the flake replaces both | `sudo rm -rf /root/.nix-channels /root/.nix-defexpr /nix/var/nix/profiles/per-user/root/channels* /etc/nixos/configuration.nix /etc/nixos/hardware-configuration.nix` |
 | Import Windows fonts (optional; see docs/fonts.md) | `import-windows-fonts --from-windows` |
 | "Reboot to Windows" in the power menu (`Super+X`) | Dux Settings → Power & Sleep → Reboot targets → add "Windows Boot Manager" (sets EFI BootNext once per use, after an admin prompt) |
 | Wi-Fi, VPN, Bluetooth, printers | Dux control centre (`Super+A`) and Settings (`Super+,`) |

@@ -112,6 +112,18 @@ Local package checks run at build time as well (Lotus' upstream tests).
 - Housekeeping already in place: weekly GC (30 days), store optimisation, 20 boot entries,
   zram, continuous TRIM, systemd-oomd. Root uses 4% (27 of 728 GB).
 
+### Local clean-up (2026-12-10)
+
+- Remote: only `main`; old tags, the 3.1 release, the extra branches and the pre-rebuild
+  Actions runs removed (all tagged commits are in `main`; a bundle of every former ref is
+  kept off-repo).
+- Nix uses XDG locations (`use-xdg-base-directories`): `~/.nix-profile` and
+  `~/.nix-defexpr` (links to channels this system does not use) are gone and stay gone.
+- Installer leftovers removed: `/etc/nixos/{configuration,hardware-configuration}.nix`
+  (hardware facts identical to `hosts/inspiron-7620`), root's channel file.
+- Generations 1-10 (the intermediate states of the rebuild) deleted; the boot menu holds
+  the current and previous generation. GC freed 4.2 GiB; the store is 21 GB.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
