@@ -12,8 +12,8 @@
 # "NixOS Logo" by Simon Frankau, Tim Cuthbertson and Daniel Baker, CC BY 4.0): faceted
 # jade stones, a champagne inlay, a soft halo. It is drawn with the kitty graphics
 # protocol, which Ghostty supports. Every module below prints exactly one line, so the
-# logo gets exactly as many rows as there are modules and the columns that keep it
-# undistorted (cells are 2.2 times taller than wide): it spans the text top to bottom.
+# text's height is known: the logo is six rows shorter, centred beside it, in the columns
+# that keep it undistorted (cells are 2.2 times taller than wide).
 # A terminal too narrow for both puts the logo above the text (position "auto");
 # terminals without graphics (console, SSH, tmux) get the built-in NixOS art (the
 # `fastfetch` shell function in shell.nix chooses).
@@ -243,8 +243,11 @@ let
   ];
 
   rows = lib.length modules;
+  # Six rows shorter than the text, three blank above and below: at the text's full height
+  # the logo outweighed it.
+  logoRows = rows - 6;
   # The lambdas span a 2:√3 box (a regular hexagon's), so this canvas fits them exactly.
-  columns = builtins.floor (rows * cellAspect * 1.1547 + 0.5);
+  columns = builtins.floor (logoRows * cellAspect * 1.1547 + 0.5);
 
   logomark = pkgs.fetchurl {
     url = "https://github.com/NixOS/branding/releases/download/nixos-branding-guide-v0.2.0/nixos-logomark-default-flat-minimal.svg";
@@ -266,7 +269,7 @@ let
       }
       ''
         python3 -I ${./logo.py} ${logomark} "$palettePath" $out \
-          ${toString columns} ${toString rows} ${toString cellAspect}
+          ${toString columns} ${toString logoRows} ${toString cellAspect}
       '';
 in
 {
@@ -277,9 +280,10 @@ in
         type = "kitty-direct";
         source = "${logo}";
         width = columns;
-        height = rows;
+        height = logoRows;
         position = "auto";
         padding = {
+          top = (rows - logoRows) / 2;
           left = 2;
           right = 5;
         };

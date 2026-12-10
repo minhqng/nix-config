@@ -6,16 +6,11 @@
 }:
 
 let
-  palette = import ../../theme/mineral-jade.nix;
-  inherit (palette) dark light;
-
   # Boot splash: "nixos-chase-glitch" (github:DanielTallon/nix-packages; scripts MIT, logo
   # CC BY 4.0 from NixOS/branding): the NixOS logo with a light running round the six
-  # lambdas, and a short glitch burst once per loop. Recoloured through its base16
-  # interface: background base00, the lambdas base0D and base0C (jade and celadon; it
-  # deepens the darker one for separation), "NixOS" and the password prompt base05,
-  # "Booting…" base04, errors base08, other messages base0A, glitch blocks base08 and
-  # base0C.
+  # lambdas, and a short glitch burst once per loop. In the author's own colours: the logo's
+  # two blues and white "NixOS" on pure black (on an OLED panel, pixels off), neon cyan and
+  # pink in the glitch.
   upstreamSplash = pkgs.callPackage "${inputs.nix-packages}/plymouth-nixos-chase/package.nix" {
     settings = {
       # Rendered for the laptop's panel (3072x1920) and drawn there 1:1 (DeviceScale
@@ -23,26 +18,8 @@ let
       # space, is 37.5% of the panel's height, the proportion the theme was designed at
       # (400 px on 1080p); the logo itself is 468 px tall.
       height = 720;
-      # The chase twice per loop (3.8 s), with one burst near its end.
+      # The chase twice per loop (3.8 s), with one burst; the splash starts on the burst.
       glitch = 2;
-      scheme = {
-        base00 = dark.background;
-        base01 = dark.backgroundAlt;
-        base02 = dark.elevated;
-        base03 = dark.textMuted;
-        base04 = dark.textSecondary;
-        base05 = dark.text;
-        base06 = light.backgroundAlt;
-        base07 = light.lowest;
-        base08 = dark.error;
-        base09 = dark.champagne;
-        base0A = dark.champagne;
-        base0B = dark.jade;
-        base0C = dark.celadon;
-        base0D = dark.jade;
-        base0E = dark.amethyst;
-        base0F = dark.sage;
-      };
     };
   };
 
@@ -52,11 +29,16 @@ let
   # over), with text sized for the panel. The build fills in the same placeholders, from the
   # shell variables the package's own build and install set ($themedir, $frame_count and the
   # colours), plus a frame table: the glitch loop is the chase twice, so identical frames
-  # are kept once (30 files for 48 frames, each loaded once at boot).
+  # are kept once (30 files for 48 frames, each loaded once at boot). The loop starts on the
+  # glitch burst, which logo-glitch.py puts at BURST_AT of the loop (0.62: 2.3 s in), so
+  # the splash opens with it.
   splash = upstreamSplash.overrideAttrs (old: {
     installPhase = old.installPhase + ''
       script="$themedir/$(basename "$themedir").script"
       ticks=$(sed -n 's/^ticks_per_frame = \([0-9]*\);$/\1/p' "$script")
+      burst_at=$(sed -n 's/^BURST_AT = \([0-9.]*\).*/\1/p' \
+        ${inputs.nix-packages}/plymouth-nixos-chase/logo-glitch.py)
+      start=$(awk -v n="$frame_count" -v at="$burst_at" 'BEGIN { print int(n * at) }')
       declare -A first=()
       table=
       for i in $(seq 1 "$frame_count"); do
@@ -72,13 +54,14 @@ let
       sed -e "s/FRAME_COUNT_PLACEHOLDER/$frame_count/" \
           -e "s/FRAME_TABLE_PLACEHOLDER/$table/" \
           -e "s/TICKS_PER_FRAME_PLACEHOLDER/$ticks/" \
+          -e "s/START_FRAME_PLACEHOLDER/$start/" \
           -e "s/BACKGROUND_PLACEHOLDER/$background/" \
           -e "s/TEXT_PLACEHOLDER/$text/" \
           -e "s/LABEL_PLACEHOLDER/$label/" \
           -e "s/ERROR_PLACEHOLDER/$error/" \
           -e "s/MESSAGE_PLACEHOLDER/$message/" \
           ${./splash.script} > "$script"
-      if [ -z "$ticks" ] || grep -n PLACEHOLDER "$script"; then
+      if [ -z "$ticks" ] || [ -z "$burst_at" ] || grep -n PLACEHOLDER "$script"; then
         echo "splash.script: a placeholder was not filled in" >&2
         exit 1
       fi

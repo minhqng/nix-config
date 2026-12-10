@@ -110,8 +110,8 @@ a short jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`;
 only while the window is focused). Programs that ask for another cursor shape (Vim's
 normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout in Mineral
 Jade. `fastfetch` shows the NixOS logomark carved as a faceted jade stone with a
-champagne inlay, exactly as tall as its four sections (System, Desktop, Hardware,
-Connectivity). The sections hang off one thin rail (`├── System`) that ends in the colour
+champagne inlay, centred beside its four sections (System, Desktop, Hardware,
+Connectivity) and a little shorter than them. The sections hang off one thin rail (`├── System`) that ends in the colour
 swatches, with no boxes; narrow windows put the logo above the text, terminals without
 graphics get the built-in text logo.
 

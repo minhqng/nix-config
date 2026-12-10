@@ -74,6 +74,14 @@ Local package checks run at build time as well (Lotus' upstream tests).
 - fastfetch: one rail from user@host through the sections to the colour swatches, still
   35 lines.
 
+### Splash colours, fastfetch logo (2026-12-10, fourth pass)
+
+- Splash back to the author's own colours (blue logo, white "NixOS", neon glitch) on pure
+  black; the loop starts on the glitch burst (frame 30 of 48) instead of reaching it after
+  2.3 s. Layout, size and frame sharing unchanged; `splash` passes.
+- fastfetch logo: 29 rows (was 35) and 74 columns, three rows from the top, centred beside
+  the 35 lines of text.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -82,8 +90,8 @@ updates.
 **Appearance**
 - [ ] Bar, launcher, control centre and notifications translucent over a frosted wallpaper; Ghostty translucent and blurred with rounded corners
 - [ ] Light/dark toggle in Dux switches GTK, Qt, Ghostty and VS Code together
-- [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch`: the carved-jade logomark exactly as tall as the text, undistorted
-- [ ] Boot splash: Mineral Jade background, the NixOS logo with a light running round it and a short glitch burst per loop, centred and crisp on the panel, with and without the external display connected
+- [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch`: the carved-jade logomark centred beside the text, undistorted
+- [ ] Boot splash: the author's colours on pure black, the NixOS logo with a light running round it, opening with a glitch burst and repeating it every 3.8 s, centred and crisp on the panel, with and without the external display connected
 
 **Boot and display**
 - [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter; `uname -r` is the latest stable series

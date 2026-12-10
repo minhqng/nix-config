@@ -1,6 +1,7 @@
 // Boot splash script for the nixos-chase frames (github:DanielTallon/nix-packages), laid
 // out for this laptop. It replaces the package's own nixos-chase.script; the package's
-// build fills in the same placeholders, and boot.nix adds the frame table.
+// build fills in the same placeholders, and boot.nix adds the frame table and the frame
+// to start on.
 //
 // Adapted from nixos-chase.script (frame loop and prompt code from
 // https://github.com/Muddyblack/NixOS, MIT License, Copyright (c) 2026 Muddyblack; the
@@ -33,7 +34,13 @@ for (frame = 0; frame < frame_count; frame++) {
   anim_image[frame] = loaded[frame_file[frame]];
 }
 
-anim_sprite = Sprite(anim_image[0]);
+// Plymouth calls the refresh function at 50 Hz; advance one frame every N ticks. The loop
+// starts on the glitch burst rather than 2.3 s into it.
+ticks_per_frame = TICKS_PER_FRAME_PLACEHOLDER;
+start_frame = START_FRAME_PLACEHOLDER;
+progress = start_frame * ticks_per_frame;
+
+anim_sprite = Sprite(anim_image[start_frame]);
 anim_sprite.SetZ(0);
 
 // Globals: assigned inside functions, they must exist before (Plymouth's scoping), and
@@ -156,10 +163,6 @@ fun layout() {
 layout();
 
 // ── Animation ──────────────────────────────────────────────
-// Plymouth calls the refresh function at 50 Hz; advance one frame every N ticks.
-ticks_per_frame = TICKS_PER_FRAME_PLACEHOLDER;
-progress = 0;
-
 fun refresh_callback() {
   layout();
   anim_sprite.SetImage(anim_image[Math.Int(progress / ticks_per_frame) % frame_count]);
