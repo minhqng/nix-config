@@ -1,7 +1,8 @@
 { lib, pkgs, ... }:
 
 # Toolkit integration so GTK, libadwaita, Qt and Electron apps follow Dux Shell's
-# dark/light mode and Material You palette (matugen), with one cursor and icon set.
+# dark/light mode and the Mineral Jade palette (rendered by Dux's matugen templates, see
+# modules/home/desktop/dux.nix), with one cursor and icon set.
 #
 # Ownership: these are *system defaults* (dconf system database, qt5ct/qt6ct). Dux Shell
 # writes the user's own choices on top (dconf user database, ~/.config/gtk-*/,
@@ -28,11 +29,13 @@
           color-scheme = "prefer-dark";
           gtk-theme = "adw-gtk3-dark";
           icon-theme = "Adwaita";
+          # Closest libadwaita accent to jade, for apps that ignore the generated colours.
+          accent-color = "teal";
           cursor-theme = "Adwaita";
           cursor-size = lib.gvariant.mkInt32 24;
           font-name = "Inter 11";
           document-font-name = "Noto Serif 11";
-          monospace-font-name = "JetBrains Mono 11";
+          monospace-font-name = "JetBrainsMono Nerd Font Mono 11";
           font-antialiasing = "grayscale";
           font-hinting = "slight";
           clock-format = "24h";

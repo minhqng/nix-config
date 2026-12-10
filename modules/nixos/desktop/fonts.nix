@@ -58,6 +58,7 @@ in
       # Interface, reading and code
       inter
       jetbrains-mono
+      nerd-fonts.jetbrains-mono # "JetBrainsMono Nerd Font Mono": terminal, editor, shell telemetry
       fira-code # Dux Shell's default monospace family
       material-symbols # Dux Shell / greeter icon font
       nerd-fonts.symbols-only

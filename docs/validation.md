@@ -12,7 +12,8 @@
 | `fonts` | 31 characters across scripts resolve to the intended family through the built system's real `/etc/fonts` (Inter for Vietnamese, Noto per script, regional CJK by language, Plangothic for CJK Ext. C-I, Last Resort only where nothing else exists) |
 | `policy` | Every default application is installed; Brave Origin is the default browser; niri is the only session; no competing notification, polkit, network or idle agents (autostart resolved with XDG precedence); portal routing; Dux admin policy keys; PAM order (fingerprint first for sudo/polkit, never for login, greeter or lock password); no sshd; managed niri config; well-formed XDG user dirs; only free font packages |
 | `tools` | `import-windows-fonts`: copies (following symlinks) as regular files, skips non-fonts, idempotent, `--list`, `--remove` |
-| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with the Lotus engine, a Ghostty window, wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, and no failed system or user units. Screenshots are kept in the result |
+| `theme` | Mineral Jade legibility (WCAG 2.x): body text ≥ 7:1 on every surface, secondary/muted text, accents used as text and ANSI colours ≥ 4.5:1, text on accent fills and containers, strong outlines ≥ 3:1, in dark and light |
+| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync and the umlauts addon loaded, a Ghostty window, wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, and no failed system or user units. Screenshots are kept in the result |
 
 The VM renders in software (no virgl in the build sandbox), so it proves integration, not
 GPU paths; the test sets Mesa's software path for that reason only.
@@ -30,10 +31,32 @@ whole history).
 - ESP: 58 MiB used of 2 GiB; a generation adds a 15 MiB kernel and a 58 MiB initrd, so 20
   generations fit even with a different kernel in each.
 
+Local package checks run at build time as well: Lotus' upstream tests and the umlauts
+addon's key-handling test (`pkgs/fcitx5-umlauts/test.lua`: Left vs Right Alt, Shift, Caps
+Lock, Ctrl+Alt, Lotus active, releases).
+
+### Mineral Jade, input and fonts (2026-12-10, on the hardware)
+
+- `nixos-rebuild switch` live: Dux switched to the custom theme; GTK, Qt, Fcitx5 and niri
+  colours regenerated from it; fcitx5 took the German (US) + Lotus list over DBus and loaded
+  `luaaddonloader` and `umlauts` after a restart; no failed system or user units.
+- btrbk (now root with the btrfs-progs backend) creates `/.snapshots/home.<timestamp>`.
+- 182 Windows font files (90 families) imported; `fc-match` resolves Calibri, Cambria,
+  Cambria Math, Arial, Times New Roman, Courier New, Segoe UI, Consolas, Symbol, Wingdings
+  and the CJK UI fonts to the originals, and ONLYOFFICE's own index (`AllFonts.js`, built
+  headless under Xvfb) lists all 182 files with their bold/italic faces.
+- `fwupdmgr get-updates`: no updates available (nothing applied). VA-API (iHD), audio sinks,
+  Bluetooth, CUPS, power profiles and fprintd verified.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
 updates.
+
+**Appearance**
+- [ ] Bar, launcher, control centre and notifications translucent over a frosted wallpaper; Ghostty translucent and blurred with rounded corners
+- [ ] Light/dark toggle in Dux switches GTK, Qt, Ghostty and VS Code together
+- [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch` shows the jade snowflake beside the boxed summary
 
 **Boot and display**
 - [ ] Dell logo → Plymouth → Dux Greeter without flicker; `uname -r` is the latest stable series
@@ -58,6 +81,7 @@ updates.
 
 **Input**
 - [ ] Vietnamese (Telex) with `Ctrl+Space` in Brave, Firefox, VS Code, Ghostty, Text Editor, ONLYOFFICE, Zoom chat
+- [ ] German (US): `LAlt+a/o/u/s` → ä ö ü ß, `LAlt+Shift+a` → Ä, in the same apps; `RAlt+a` and `Alt+F4`/`Alt+Tab` unchanged
 - [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing
 - [ ] Media, volume, mic-mute and keyboard-backlight keys
 
@@ -68,7 +92,7 @@ updates.
 **Power**
 - [ ] Lid close → lock + suspend; resume restores Wi-Fi, Bluetooth audio and displays
 - [ ] Power profiles change `/sys/firmware/acpi/platform_profile`
-- [ ] Battery charge limit (Dux Settings → Battery) sets `charge_control_end_threshold`
+- [ ] Battery charge mode (Dux Settings → Battery) changes `/sys/class/power_supply/BAT0/charge_types`
 - [ ] Idle on battery: screen off + lock at 5 min, suspend at 15 min
 
 **Devices and connectivity**

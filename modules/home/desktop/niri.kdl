@@ -56,12 +56,25 @@ layout {
         off
     }
 
+    // Soft, low shadow in Mineral Jade's shadow tone (dms/colors.kdl sets the colour).
     shadow {
-        softness 30
-        spread 5
-        offset x=0 y=5
-        color "#0007"
+        on
+        softness 24
+        spread 2
+        offset x=0 y=6
+        color "#070B0C66"
     }
+}
+
+// Mineral glass: background blur behind translucent windows and shell surfaces. Saturation
+// stays close to neutral so the wallpaper reads as frosted stone rather than candy; a little
+// noise prevents banding on the 3072x1920 panel. Windows and Dux surfaces ask for blur
+// through ext-background-effect; window rules below add it for apps that do not.
+blur {
+    passes 3
+    offset 4
+    noise 0.025
+    saturation 1.15
 }
 
 // Dux Shell's wallpaper sits in the overview backdrop.
@@ -98,36 +111,44 @@ prefer-no-csd
 
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
+// Motion (Mineral Jade): short, exact, no overshoot. Springs are critically damped
+// (damping-ratio 1.0); fixed-duration transitions ease out in 160-200 ms.
 animations {
     workspace-switch {
-        spring damping-ratio=0.80 stiffness=523 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
     }
     window-open {
-        duration-ms 150
-        curve "ease-out-expo"
+        duration-ms 200
+        curve "cubic-bezier" 0.2 0.0 0.0 1.0
     }
     window-close {
-        duration-ms 150
+        duration-ms 160
         curve "ease-out-quad"
     }
     horizontal-view-movement {
-        spring damping-ratio=0.85 stiffness=423 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
     }
     window-movement {
-        spring damping-ratio=0.75 stiffness=323 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
     }
     window-resize {
-        spring damping-ratio=0.85 stiffness=423 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
     }
     config-notification-open-close {
-        spring damping-ratio=0.65 stiffness=923 epsilon=0.001
+        spring damping-ratio=1.0 stiffness=1000 epsilon=0.001
+    }
+    exit-confirmation-open-close {
+        spring damping-ratio=1.0 stiffness=1000 epsilon=0.001
     }
     screenshot-ui-open {
         duration-ms 200
         curve "ease-out-quad"
     }
     overview-open-close {
-        spring damping-ratio=0.85 stiffness=800 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+    }
+    recent-windows-close {
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.001
     }
 }
 
@@ -142,9 +163,14 @@ window-rule {
     clip-to-geometry true
 }
 
+// Ghostty is translucent (background-opacity); frost what shows through. The window rule
+// (not Ghostty's own blur request) makes the blur follow niri's rounded window corners.
 window-rule {
     match app-id=r#"^com\.mitchellh\.ghostty$"#
     draw-border-with-background false
+    background-effect {
+        blur true
+    }
 }
 
 // Small utility windows and dialogs float.

@@ -9,6 +9,7 @@
     ./desktop/niri.nix
     ./desktop/dux.nix
     ./desktop/session.nix
+    ./desktop/input-method.nix
 
     ./apps/browsers.nix
     ./apps/terminal.nix
@@ -17,6 +18,7 @@
     ./apps/containers.nix
 
     ./shell/shell.nix
+    ./shell/fastfetch.nix
     ./shell/git.nix
     ./shell/development.nix
   ];

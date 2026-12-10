@@ -1,5 +1,8 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  palette = import ../../theme/mineral-jade.nix;
+in
 {
   programs = {
     bash = {
@@ -20,9 +23,40 @@
         la = "ls -A";
         ".." = "cd ..";
       };
+      # fastfetch draws its logo with the kitty graphics protocol; elsewhere (console, SSH,
+      # tmux) it falls back to the built-in NixOS art (modules/home/shell/fastfetch.nix).
+      initExtra = ''
+        fastfetch() {
+          case $TERM in
+            xterm-ghostty | xterm-kitty) command fastfetch "$@" ;;
+            *) command fastfetch --logo-type builtin --logo NixOS "$@" ;;
+          esac
+        }
+      '';
     };
 
-    starship.enable = true;
+    # Starship's catppuccin-powerline preset, segment for segment (starship.toml), in
+    # Mineral Jade: jade, sage, champagne, celadon, blue and slate capsules with
+    # dark text on each, success and error carried by the prompt character.
+    starship = {
+      enable = true;
+      settings = lib.recursiveUpdate (builtins.fromTOML (builtins.readFile ./starship.toml)) {
+        palettes.mineral_jade = with palette.dark; {
+          inherit
+            jade
+            sage
+            champagne
+            celadon
+            info
+            amethyst
+            error
+            ;
+          slate = textMuted;
+          crust = onAccent;
+          text = palette.dark.text;
+        };
+      };
+    };
 
     direnv = {
       enable = true;
@@ -53,6 +87,5 @@
     lazygit
     glow
     hyperfine
-    fastfetch
   ];
 }

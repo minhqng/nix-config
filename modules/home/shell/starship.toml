@@ -1,0 +1,197 @@
+# Starship's "catppuccin-powerline" preset (starship 1.27, `starship preset catppuccin-powerline`),
+# kept segment for segment and recoloured with Mineral Jade roles. The palette itself is
+# not in this file: modules/home/shell/shell.nix adds it from modules/theme/mineral-jade.nix.
+# Changes from upstream: colour names, the NixOS glyph and the nix_shell segment.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[](jade)\
+$os\
+$username\
+[](bg:sage fg:jade)\
+$directory\
+[](bg:champagne fg:sage)\
+$git_branch\
+$git_status\
+[](fg:champagne bg:celadon)\
+$c\
+$rust\
+$golang\
+$nodejs\
+$bun\
+$php\
+$java\
+$kotlin\
+$haskell\
+$python\
+$nix_shell\
+[](fg:celadon bg:info)\
+$conda\
+[](fg:info bg:slate)\
+$time\
+[ ](fg:slate)\
+$cmd_duration\
+$line_break\
+$character"""
+
+palette = 'mineral_jade'
+
+[os]
+disabled = false
+style = "bg:jade fg:crust"
+
+[os.symbols]
+NixOS = " "
+Windows = " "
+Ubuntu = "󰕈 "
+SUSE = " "
+Raspbian = "󰐿 "
+Mint = "󰣭 "
+Macos = "󰀵 "
+Manjaro = " "
+Linux = "󰌽 "
+Gentoo = "󰣨 "
+Fedora = "󰣛 "
+Alpine = " "
+Amazon = " "
+Android = " "
+AOSC = " "
+Arch = "󰣇 "
+Artix = "󰣇 "
+CachyOS = " "
+CentOS = " "
+Debian = "󰣚 "
+Redhat = "󱄛 "
+RedHatEnterprise = "󱄛 "
+Void = " "
+
+[username]
+show_always = true
+style_user = "bg:jade fg:crust"
+style_root = "bg:jade fg:crust"
+format = '[$user]($style)'
+
+[directory]
+style = "bg:sage fg:crust"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = "󰝚 "
+"Pictures" = " "
+"Developer" = "󰲋 "
+
+[git_branch]
+symbol = ""
+style = "bg:champagne"
+format = '[[ $symbol $branch ](fg:crust bg:champagne)]($style)'
+
+[git_status]
+style = "bg:champagne"
+format = '[[($all_status$ahead_behind )](fg:crust bg:champagne)]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[bun]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[c]
+symbol = " "
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[rust]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[golang]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[php]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[java]
+symbol = " "
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[jj_bookmark]
+symbol = ""
+style = "bg:champagne"
+format = '[[ $symbol $bookmark(@$remote)$diverged( \\(+$overflow_count others\\)) ](fg:crust bg:champagne)]($style)'
+
+[jj_status]
+style = "bg:champagne"
+format = '[[($all )](fg:crust bg:champagne)]($style)'
+
+[kotlin]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[haskell]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version) ](fg:crust bg:celadon)]($style)'
+
+[python]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $version)(\(#$virtualenv\)) ](fg:crust bg:celadon)]($style)'
+
+[nix_shell]
+symbol = ""
+style = "bg:celadon"
+format = '[[ $symbol( $name) ](fg:crust bg:celadon)]($style)'
+
+[docker_context]
+symbol = ""
+style = "bg:info"
+format = '[[ $symbol( $context) ](fg:crust bg:info)]($style)'
+
+[conda]
+symbol = "  "
+style = "fg:crust bg:info"
+format = '[$symbol$environment ]($style)'
+ignore_base = false
+
+[time]
+disabled = false
+time_format = "%R"
+style = "bg:slate"
+format = '[[  $time ](fg:crust bg:slate)]($style)'
+
+[line_break]
+disabled = true
+
+[character]
+disabled = false
+success_symbol = '[❯](bold fg:jade)'
+error_symbol = '[❯](bold fg:error)'
+vimcmd_symbol = '[❮](bold fg:jade)'
+vimcmd_replace_one_symbol = '[❮](bold fg:amethyst)'
+vimcmd_replace_symbol = '[❮](bold fg:amethyst)'
+vimcmd_visual_symbol = '[❮](bold fg:champagne)'
+
+[cmd_duration]
+show_milliseconds = true
+format = " in $duration "
+style = "bg:slate"
+disabled = false
+show_notifications = true
+min_time_to_notify = 45000
+

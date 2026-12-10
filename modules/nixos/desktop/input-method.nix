@@ -1,7 +1,17 @@
 { pkgs, ... }:
 
-# Vietnamese input: Fcitx5 + Lotus, speaking the Wayland input-method-v2 protocol directly
-# to niri. Native Wayland clients reach it through text-input-v3 (GTK3/4, Qt >= 6.8.2,
+# Input methods: German (US) and Vietnamese (Fcitx5 Lotus), speaking the Wayland
+# input-method-v2 protocol directly to niri. Ctrl+Space toggles between them.
+#
+# "German (US)" is fcitx5's keyboard-de-us entry pinned to the plain US layout (its item
+# Layout equals the group layout, so fcitx5 never swaps the keymap): every key types as on
+# US, and the umlauts addon (pkgs/fcitx5-umlauts) adds Left Alt+a/o/u/s -> ä/ö/ü/ß (with
+# Shift or Caps Lock: Ä/Ö/Ü/ẞ). Right Alt and all other Alt shortcuts are untouched, and
+# the addon does nothing while Lotus is active.
+#
+# The list below is the single definition: Home Manager keeps ~/.config/fcitx5/profile
+# (which fcitx5 prefers over this system default) in step with it
+# (modules/home/desktop/input-method.nix). Native Wayland clients reach it through text-input-v3 (GTK3/4, Qt >= 6.8.2,
 # Chromium/Electron); X11 clients through XIM (XMODIFIERS) on xwayland-satellite.
 #
 # Lotus' uinput helper server (lotus-server, `hardware.uinput`) is deliberately absent:
@@ -18,10 +28,14 @@
       # Do not export GTK_IM_MODULE / QT_IM_MODULE=fcitx globally (fcitx upstream advice on
       # Wayland compositors with text-input-v3): GTK picks text-input-v3 on its own.
       waylandFrontend = true;
-      addons = [ pkgs.fcitx5-lotus ];
+      addons = [
+        pkgs.fcitx5-lotus
+        pkgs.fcitx5-lua
+        pkgs.workstation.fcitx5-umlauts
+      ];
 
-      # System default profile (/etc/xdg/fcitx5/profile). The first fcitx5-configtool save
-      # writes ~/.config/fcitx5/profile, which then takes precedence.
+      # System default profile (/etc/xdg/fcitx5/profile). The first item is the "inactive"
+      # input method; DefaultIM is the one Ctrl+Space activates.
       settings.inputMethod = {
         GroupOrder."0" = "Default";
         "Groups/0" = {
@@ -30,8 +44,8 @@
           DefaultIM = "lotus";
         };
         "Groups/0/Items/0" = {
-          Name = "keyboard-us";
-          Layout = "";
+          Name = "keyboard-de-us";
+          Layout = "us";
         };
         "Groups/0/Items/1" = {
           Name = "lotus";

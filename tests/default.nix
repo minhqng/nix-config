@@ -22,6 +22,9 @@ in
   # The font importer (pure, no session needed).
   tools = import ./tools.nix { inherit pkgs self; };
 
+  # WCAG contrast of every text role in the Mineral Jade palette.
+  theme = import ./theme.nix { inherit pkgs; };
+
   # Structural guarantees of the built system (single owners, defaults, PAM policy).
   policy = import ./policy.nix { inherit pkgs lib host; };
 

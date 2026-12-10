@@ -116,13 +116,17 @@ pkgs.testers.runNixOSTest {
         # The Dux Files backend is D-Bus activatable for the FileChooser portal.
         as_user("busctl --user list --activatable | grep -q org.freedesktop.impl.portal.desktop.dfiles")
 
-    with subtest("Fcitx5 runs with the Lotus Vietnamese engine"):
+    with subtest("Fcitx5: German (US) and Lotus, umlauts addon loaded"):
         machine.wait_until_succeeds("pgrep -u ${user} -f bin/fcitx5", timeout=120)
+        fcitx = "busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1"
+        wait_as_user(f"{fcitx} AvailableInputMethods | grep -q lotus", timeout=60)
+        # The profile Home Manager wrote: German (US) pinned to the US layout, then Lotus.
         wait_as_user(
-            "busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 "
-            "AvailableInputMethods | grep -q lotus",
+            f"{fcitx} InputMethodGroupInfo s Default "
+            """| grep -qF '"us" 2 "keyboard-de-us" "us" "lotus" ""'""",
             timeout=60,
         )
+        wait_as_user(f"{fcitx} GetAddons | grep -q '\"umlauts\"'", timeout=60)
 
     with subtest("terminal opens as a niri window"):
         as_user("niri msg action spawn -- ghostty")

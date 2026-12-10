@@ -10,7 +10,8 @@
    (`tests/policy.nix`).
 3. **Immutable configuration, mutable preferences.** System policy is read-only. Things a
    user changes from a GUI (shell settings, editor settings, Zoom settings) are *seeded*
-   once and then belong to the user.
+   once and then belong to the user, except for a few *managed* keys (the look) that every
+   activation merges back.
 4. **Data, configuration and credentials are separate.** Configuration is in Git. User data
    is in `/home` (snapshotted, backed up). Credentials are imperative state that never
    enters Git or the Nix store (password hashes, Wi-Fi keys, restic passwords).
@@ -31,10 +32,12 @@ flake.nix ── nixosConfigurations.inspiron-7620
     hardware/   firmware, graphics (VA-API), audio, power, fingerprint, peripherals
     desktop/    niri, Dux, greeter, portals, theming, fonts, input method, apps, MIME
     services/   networking, printing and scanning, containers, memory, backup
+  modules/theme/mineral-jade.nix  the palette (plain data): every themed component reads it
   modules/home/                per-user configuration (Home Manager, same generation)
-    desktop/    validated niri config, Dux settings seed, XDG dirs and session variables
-    apps/       browser, terminal, VS Code, office, containers
-    shell/      bash, git, development tools
+    desktop/    validated niri config, Dux settings and theme, input-method profile sync,
+                XDG dirs and session variables
+    apps/       browser, terminal (Ghostty + cursor shader), VS Code (+ theme), office
+    shell/      bash, Starship, fastfetch, git, development tools
   pkgs/                        local packages (overlay → pkgs.workstation.*)
   tests/                       flake checks
 ```
@@ -74,17 +77,22 @@ both system and user configuration.
 |---|---|---|
 | `~/.config/niri/config.kdl` | Nix (read-only link) | Validated with `niri validate` at build time |
 | `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl`; `binds.kdl` last, so shell keybinding edits override defaults |
-| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy) |
-| `~/.config/Code/User/settings.json` | User | Seeded once (nixd, formatter, telemetry off) |
+| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); theme keys managed |
+| `~/.config/dms/themes/mineral-jade.json` | Nix (read-only link) | Dux custom theme generated from the palette |
+| `~/.config/gtk-{3,4}.0/gtk.css` | Nix (read-only link) | Imports Dux's `dank-colors.css` |
+| `~/.config/qt{5,6}ct/qt{5,6}ct.conf` | User | Seeded once (Dux colour scheme, fonts); Dux edits them |
+| `~/.config/Code/User/settings.json` | User | Seeded once (nixd, formatter, telemetry off); theme, fonts and caret managed |
 | `~/.config/zoomus.conf` | User | Seeded once (PipeWire screen sharing) |
 | `/etc/xdg/mimeapps.list` | Nix | Defaults. Choices made in apps go to `~/.config/mimeapps.list`, which wins |
 | `/etc/dms/cli-policy.json` | Nix | Blocks `dms setup` (NixOS owns PAM, packages, compositor config) |
-| `~/.config/fcitx5/profile` | User | System default profile in `/etc/xdg/fcitx5` |
+| `~/.config/fcitx5/profile` | fcitx5 (synchronised) | Input-method list from `/etc/xdg/fcitx5/profile`, applied on every activation (live over DBus) |
 | `~/.local/share/fonts/windows` | User | `import-windows-fonts` (never in Git or the store) |
 
 "Seeded" means written by `modules/home/seed.nix` during activation only if the file is
 missing. To return to the repository's defaults, delete the file and rebuild (or run
-`systemctl restart home-manager-$USER`).
+`systemctl restart home-manager-$USER`). "Managed" keys of a seeded JSON file are merged
+into it on every activation (`jq '. * managed'`, only when that changes the file); all other
+keys stay as the user or the application left them.
 
 ## State inventory
 
@@ -109,6 +117,7 @@ missing. To return to the repository's defaults, delete the file and rebuild (or
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
 | `fcitx5-lotus` | Lotus 7.1.0 (nixpkgs has 6.1.1); retires itself when nixpkgs catches up |
+| `fcitx5-umlauts` | fcitx5-lua addon: Left Alt+a/o/u/s → ä/ö/ü/ß in German (US); behaviour tested at build time |
 
 ## Notable decisions
 

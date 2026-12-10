@@ -1,14 +1,86 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 # Dux Shell keeps its preferences in ~/.config/dms/settings.json and rewrites that file
 # from Settings, so it is seeded once (version-less, which Dux treats as current-format)
 # rather than linked read-only. Only workstation-specific deviations from Dux defaults
 # are listed; everything else follows upstream defaults.
+#
+# The look (Mineral Jade) is the exception: its keys are `managed`, merged back on every
+# activation, so the theme stays declarative while everything else remains the user's.
+# Dux passes the theme's exact colours to its templates, which then theme GTK (dank-colors
+# .css), Qt (DankMatugen.colors via qt5ct/qt6ct), Fcitx5, niri's focus ring and Firefox.
+# Ghostty and VS Code get hand-written themes instead (terminal.nix, vscode.nix): Dux would
+# derive their ANSI colours algorithmically rather than use the designed palette.
 let
+  palette = import ../../theme/mineral-jade.nix;
+  themeFile = "${config.xdg.configHome}/dms/themes/mineral-jade.json";
+
+  # Dux theme roles (Material 3 names) from the palette.
+  roles = c: {
+    primary = c.jade;
+    primaryText = c.onAccent;
+    primaryContainer = c.jadeContainer;
+    onPrimaryContainer = c.onJadeContainer;
+    secondary = c.sage;
+    secondaryText = c.onAccent;
+    secondaryContainer = c.hover;
+    onSecondaryContainer = c.text;
+    tertiary = c.champagne;
+    tertiaryText = c.onAccent;
+    tertiaryContainer = c.champagneContainer;
+    onTertiaryContainer = c.onChampagneContainer;
+    inherit (c)
+      error
+      errorContainer
+      info
+      background
+      shadow
+      ;
+    errorText = c.onAccent;
+    errorContainerText = c.onErrorContainer;
+    warning = c.champagne;
+    success = c.jade;
+
+    backgroundText = c.text;
+    surface = c.background;
+    surfaceText = c.text;
+    surfaceVariant = c.hover;
+    surfaceVariantText = c.textSecondary;
+    surfaceTint = c.jade;
+    surfaceContainerLowest = c.lowest;
+    surfaceContainerLow = c.backgroundAlt;
+    surfaceContainer = c.container;
+    surfaceContainerHigh = c.elevated;
+    surfaceContainerHighest = c.elevatedHigh;
+    surfaceBright = c.hover;
+    surfaceDim = c.lowest;
+    outline = c.outlineStrong;
+    outlineVariant = c.outline;
+    scrim = c.shadow;
+  };
+
+  theme = {
+    id = "mineral-jade";
+    name = "Mineral Jade";
+    version = "1.0.0";
+    author = "nix-config";
+    description = "Dark graphite, desaturated jade, porcelain, silver sage and champagne.";
+    dark = roles palette.dark // {
+      inverseSurface = palette.light.background;
+      inverseOnSurface = palette.light.text;
+      inversePrimary = palette.light.jade;
+    };
+    light = roles palette.light // {
+      inverseSurface = palette.dark.elevated;
+      inverseOnSurface = palette.dark.text;
+      inversePrimary = palette.dark.jade;
+    };
+  };
+
   settings = {
     # Typography shared with GTK/Qt apps (system fontconfig defaults).
-    fontFamily = "Inter";
-    monoFontFamily = "JetBrains Mono";
+    fontFamily = palette.fonts.sans;
+    monoFontFamily = palette.fonts.mono;
     clockFormat = "24h";
 
     # Idle policy in seconds (values from Dux's allowed list). Plugged in: screen off
@@ -25,10 +97,101 @@ let
 
     # Fingerprint unlock on the lock screen (password always works as well).
     enableFprint = true;
+
+    # Power menu: "Restart to Windows" (one-time EFI BootNext to Windows Boot Manager).
+    powerMenuBootEntries = [
+      {
+        id = "0001";
+        label = "Windows Boot Manager";
+      }
+    ];
+  };
+
+  look = {
+    currentThemeName = "custom";
+    currentThemeCategory = "custom";
+    customThemeFile = themeFile;
+    fontFamily = palette.fonts.sans;
+    monoFontFamily = palette.fonts.mono;
+
+    # Translucency over niri's background blur (Dux surfaces request it themselves).
+    # Bar and pop-outs at 85%; Dux's own windows and cards a little denser for reading.
+    blurEnabled = true;
+    blurStrength = 0; # leave the blur radius to niri's `blur {}` (niri.kdl)
+    popupTransparency = palette.opacity.shell;
+    floatingWindowTransparency = palette.opacity.shellWindows;
+    floatingWindowForegroundTransparency = palette.opacity.shellCards;
+    foregroundLayerTransparency = palette.opacity.shellCards;
+
+    # Geometry: 12 px window corners, 8 px gaps, 2 px focus ring (written to dms/layout.kdl).
+    niriLayoutRadiusOverride = 12;
+    niriLayoutGapsOverride = 8;
+    niriLayoutBorderSize = 2;
+
+    # Soft shadows tinted with the palette's shadow tone instead of pure black.
+    m3ElevationColorMode = "custom";
+    m3ElevationCustomColor = palette.dark.shadow;
+    m3ElevationIntensity = 10;
+    m3ElevationOpacity = 26;
+
+    # Motion: crisp springs (no overshoot), 180-240 ms.
+    springBounce = 0;
+    syncComponentAnimationSpeeds = false;
+    animationDuration = palette.motion.baseMs;
+    popoutAnimationDuration = palette.motion.popoutMs;
+    modalAnimationDuration = palette.motion.modalMs;
+    notificationAnimationDuration = palette.motion.notificationMs;
+
+    # These two apps carry the designed palette themselves.
+    matugenTemplateGhostty = false;
+    matugenTemplateVscode = false;
   };
 in
 {
-  workstation.seed.".config/dms/settings.json".source = pkgs.writeText "dms-settings.json" (
-    builtins.toJSON settings
-  );
+  xdg.configFile = {
+    "dms/themes/mineral-jade.json".text = builtins.toJSON theme;
+
+    # GTK 3/4 apps use the colours Dux renders from the theme (dank-colors.css, rewritten on
+    # every theme or light/dark change). Dux recognises these files as user-managed imports.
+    "gtk-3.0/gtk.css".text = ''
+      @import url("dank-colors.css");
+    '';
+    "gtk-4.0/gtk.css".text = ''
+      @import url("dank-colors.css");
+    '';
+  };
+
+  workstation.seed = {
+    ".config/dms/settings.json" = {
+      source = pkgs.writeText "dms-settings.json" (builtins.toJSON (settings // look));
+      managed = look;
+    };
+
+    # Qt apps (QT_QPA_PLATFORMTHEME=qt5ct): Dux's colour scheme and the system fonts. Seeded,
+    # because Dux and the qt5ct/qt6ct tools edit these files in place.
+    ".config/qt5ct/qt5ct.conf".source = pkgs.writeText "qt5ct.conf" ''
+      [Appearance]
+      color_scheme_path=${config.home.homeDirectory}/.local/share/color-schemes/DankMatugen.colors
+      custom_palette=true
+      icon_theme=Adwaita
+      standard_dialogs=xdgdesktopportal
+      style=Fusion
+
+      [Fonts]
+      fixed="${palette.fonts.mono},11,-1,5,50,0,0,0,0,0"
+      general="${palette.fonts.sans},11,-1,5,50,0,0,0,0,0"
+    '';
+    ".config/qt6ct/qt6ct.conf".source = pkgs.writeText "qt6ct.conf" ''
+      [Appearance]
+      color_scheme_path=${config.home.homeDirectory}/.local/share/color-schemes/DankMatugen.colors
+      custom_palette=true
+      icon_theme=Adwaita
+      standard_dialogs=xdgdesktopportal
+      style=Fusion
+
+      [Fonts]
+      fixed="${palette.fonts.mono},11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+      general="${palette.fonts.sans},11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    '';
+  };
 }

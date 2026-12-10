@@ -57,14 +57,49 @@ Details, limits and troubleshooting: [presentation.md](presentation.md). Persist
 arrangements (position, scale, refresh rate, per-setup profiles) are in Dux Settings →
 Displays; `Super+Ctrl+P` cycles saved profiles.
 
-## Vietnamese input (Fcitx5 + Lotus)
+## Input methods: German (US) and Vietnamese (Fcitx5)
 
-- `Ctrl+Space` toggles between English (keyboard-us) and Lotus. The Dux bar shows the
-  active input method; the OSD confirms changes.
+The system language is English throughout (messages, menus; dates, units and paper from
+`en_GB`: 24-hour clock, day-month dates, metric, A4). Typing has two input methods:
+
+- **German (US)**, the default: the US keyboard layout unchanged, plus umlauts on the
+  **left** Alt key: `LAlt+a/o/u/s` → `ä ö ü ß`, with Shift or Caps Lock `Ä Ö Ü ẞ`.
+  Right Alt and every other Alt shortcut behave as usual.
+- **Vietnamese (Lotus)**: Telex/VNI. Left Alt types nothing special here.
+- `Ctrl+Space` toggles between them. The Dux bar shows the active input method; the OSD
+  confirms changes. The list is declared in `modules/nixos/desktop/input-method.nix` and
+  re-applied on every rebuild (changes made in `fcitx5-configtool` do not persist).
 - Lotus settings (Telex/VNI, spelling check, macros): `fcitx5-lotus-settings`, or the Fcitx
   configuration tool `fcitx5-configtool` for global options and hotkeys.
 - Works in GTK and Qt apps, Brave, Firefox, VS Code (Electron), Ghostty, X11 apps,
   Zoom, and ONLYOFFICE (started through its IBus compatibility path).
+
+## Appearance: Mineral Jade
+
+One palette (`modules/theme/mineral-jade.nix`) themes everything: graphite surfaces, jade
+for focus and primary actions, silver sage, a little champagne, and semantic colours only
+for meaning. Dark is the default; light mode (porcelain) follows the Dux light/dark toggle.
+
+- **Shell and windows:** the Dux bar, pop-outs and notifications are 85% opaque, Dux's
+  own windows 88%, over niri's frosted-glass blur. Windows have 12 px corners, 8 px gaps
+  and a 2 px jade focus ring; motion is short and critically damped (no bounce).
+- **Apps:** Dux renders the palette into GTK 3/4 (`dank-colors.css`), Qt (qt5ct/qt6ct),
+  Fcitx5's candidate window and niri's colours. Ghostty and VS Code carry hand-made
+  Mineral Jade themes, dark and light.
+- **What is enforced:** the theme keys in Dux's `settings.json` (theme, transparency,
+  blur, corners, gaps, motion, fonts) are restored on every rebuild; change them in the
+  repository. Everything else in Dux Settings stays yours.
+- **Contrast:** `nix build .#checks.x86_64-linux.theme` checks every text colour against
+  WCAG (AA for text, AAA for body text).
+
+## Terminal
+
+Ghostty: JetBrainsMono Nerd Font Mono 11 pt, 88% opaque with blur, a thin bar cursor with
+a short jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`; it runs
+only while the window is focused). Programs that ask for another cursor shape (Vim's
+normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout in Mineral
+Jade; `fastfetch` shows a system summary beside the NixOS snowflake in jade (graphics
+terminals; elsewhere the built-in text logo).
 
 ## Files, defaults and documents
 
@@ -98,7 +133,8 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 
 - Power profiles (Power Saver / Balanced / Performance) in the control centre drive the Dell
   platform profile and the CPU's energy preference.
-- Battery charge limit: Dux Settings → Battery (protects the battery when mostly on AC).
+- Battery charge mode: Dux Settings → Battery. The Dell firmware offers Trickle, Fast,
+  Standard, Adaptive (current) and Custom (`/sys/class/power_supply/BAT0/charge_types`).
 - Idle policy (Dux Settings → Power & Sleep): on AC the screen turns off after 10 min and locks
   after 15 min, never suspends; on battery it turns off and locks after 5 min and suspends
   after 15 min. Closing the lid suspends (locks first) unless an external display is
@@ -106,9 +142,9 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 - Fingerprint: `sudo`, administrator prompts (polkit) and the lock screen accept a finger
   or the password. The greeter asks for the password, because it also unlocks the keyring.
 - Passwords and keys: *Passwords and Keys* (Seahorse).
-- Windows: F12 at power-on, or add "Windows Boot Manager" under Dux Settings → Power & Sleep
-  → Reboot targets; the power menu then offers "Reboot to Windows Boot Manager" (one-time
-  EFI BootNext, admin prompt), and the following boot returns to NixOS.
+- Windows: F12 at power-on, or the power menu's "Reboot to Windows Boot Manager" (one-time
+  EFI BootNext, admin prompt; the following boot returns to NixOS). The entry is preset;
+  manage reboot targets under Dux Settings → Power & Sleep → Reboot targets.
 
 ## Containers and development
 

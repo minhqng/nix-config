@@ -25,13 +25,16 @@ reviewed and activated by its owner.
   idle and lock; niri owns outputs; NixOS owns PAM, packages and services. Don't add a
   second daemon for something that already has an owner (see docs/architecture.md).
 - Leave per-user mutable state mutable: Dux settings, VS Code settings and `zoomus.conf`
-  are *seeded* once (modules/home/seed.nix), not linked read-only.
+  are *seeded* once (modules/home/seed.nix), not linked read-only. Only the look is
+  *managed* (merged back on activation); keep that list small.
+- Colours come from modules/theme/mineral-jade.nix only; never hard-code a hex value in a
+  module. New text colours must pass `checks.theme`.
 - Comment the *why* of non-obvious settings, with upstream references where useful.
 - Validate before handing over:
 
   ```sh
   nix fmt
-  nix build .#checks.x86_64-linux.{lint,fonts,policy,tools,toplevel}
+  nix build .#checks.x86_64-linux.{lint,fonts,policy,tools,theme,toplevel}
   nix build .#checks.x86_64-linux.desktop -L     # desktop VM test (KVM)
   nix develop -c gitleaks git --redact .
   ```

@@ -9,8 +9,11 @@
 | Code (monospace) | JetBrains Mono | Noto Sans Mono, Symbols Nerd Font Mono (Powerline/Nerd icons), then sans |
 | Emoji | Noto Color Emoji | |
 
-Dux Shell uses Inter and JetBrains Mono (seeded in its settings); GTK apps get the same
-through dconf; Ghostty and VS Code are configured with JetBrains Mono.
+Dux Shell, GTK (dconf) and Qt (qt5ct/qt6ct) use Inter for the interface. Ghostty, VS Code,
+Dux's monospace text and GTK's monospace setting use **JetBrainsMono Nerd Font Mono**:
+JetBrains Mono with the Nerd Font icons built in at single-cell width, so prompt and
+fastfetch icons line up in the grid. The fontconfig `monospace` default stays JetBrains
+Mono with Symbols Nerd Font Mono as the icon fallback (same glyphs).
 
 ## Coverage
 
@@ -77,3 +80,18 @@ import-windows-fonts --remove            # delete them all
 With imported fonts present, documents that name Calibri or Cambria use the originals;
 without them, Carlito and Caladea substitute with identical metrics, so layout and
 pagination are unchanged.
+
+Checking an import (both should name the Microsoft file, not a substitute):
+
+```sh
+fc-match -f '%{family[0]} %{file}\n' Calibri 'Times New Roman' Cambria 'Segoe UI'
+grep -o '\["Calibri",[^]]*' ~/.local/share/onlyoffice/desktopeditors/data/fonts/AllFonts.js
+```
+
+ONLYOFFICE indexes `~/.local/share/fonts` itself (its `AllFonts.js`, rebuilt when the
+font files change); fonts appear in its font list after a restart.
+
+**Aptos**, the Office 365 default since 2023, is not part of `C:\Windows\Fonts` (Office
+downloads it on demand), so it falls back to Inter with different metrics. For exact
+layout of such documents, download the Aptos family from Microsoft and import that folder
+the same way.
