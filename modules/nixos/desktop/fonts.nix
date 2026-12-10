@@ -19,6 +19,40 @@ let
     emoji = [ "Noto Color Emoji" ];
   };
 
+  # Microsoft fonts imported by `import-windows-fonts` (they never enter the store or Git;
+  # without them these rules match nothing).
+  #  - Embedded bitmaps off: Calibri, Cambria, Courier New, Lucida Console, MS Gothic and
+  #    SimSun carry bitmap strikes for small sizes, which FreeType would draw instead of
+  #    the outlines (the jagged-Calibri effect). Noto Color Emoji needs its bitmaps, so
+  #    this is limited to the imported files.
+  #  - Their own TrueType hinting (hintfull, no autohinter): these fonts were hinted by
+  #    hand for ClearType; FreeType's v40 interpreter applies it vertically, as DirectWrite
+  #    does, which keeps stems and x-heights crisp at 1x (the 109 ppi external display).
+  #    Everything else keeps the global light hinting.
+  #  - Aptos Display also names itself "Aptos" (typographic family) at the same weight as
+  #    the text face, so a document in Aptos could get the headline cut. Scanned with only
+  #    its own family name, "Aptos" always means the text face.
+  # Installed as conf.d/60-*, after NixOS's 53-no-bitmaps.conf, which turns embedded
+  # bitmaps on for every font (fonts.fontconfig.useEmbeddedBitmaps, default true) and
+  # would otherwise win over local.conf (51).
+  microsoftFontsConf = pkgs.writeTextDir "etc/fonts/conf.d/60-microsoft-fonts.conf" ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <match target="scan">
+        <test name="family"><string>Aptos Display</string></test>
+        <edit name="family" mode="assign_replace"><string>Aptos Display</string></edit>
+        <edit name="familylang" mode="assign_replace"><string>en</string></edit>
+      </match>
+      <match target="font">
+        <test name="file" compare="contains"><string>/.local/share/fonts/windows/</string></test>
+        <edit name="embeddedbitmap" mode="assign"><bool>false</bool></edit>
+        <edit name="hintstyle" mode="assign"><const>hintfull</const></edit>
+        <edit name="autohint" mode="assign"><bool>false</bool></edit>
+      </match>
+    </fontconfig>
+  '';
+
   fallbackConf = pkgs.callPackage ../../../pkgs/fontconfig-fallback {
     inherit defaultFonts;
     notoPackages = [ pkgs.noto-fonts ];
@@ -115,6 +149,9 @@ in
       };
       # Bitmap PCF duplicates (Unifont) would otherwise be picked at small pixel sizes.
       allowBitmaps = false;
+      # The NixOS module's own mechanism for conf.d files (internal option, used by its
+      # font packages); a priority after 53 is what the Microsoft rules need.
+      confPackages = [ microsoftFontsConf ];
       localConf = ''
         <?xml version="1.0"?>
         <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">

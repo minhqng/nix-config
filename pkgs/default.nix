@@ -9,7 +9,6 @@
 let
   local = {
     display-mode = pkgs.callPackage ./display-mode { };
-    fcitx5-umlauts = pkgs.callPackage ./fcitx5-umlauts { };
     import-windows-fonts = pkgs.callPackage ./import-windows-fonts { };
     nm-connection-editor = pkgs.callPackage ./nm-connection-editor.nix { };
   };

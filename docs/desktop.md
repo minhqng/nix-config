@@ -62,10 +62,21 @@ Displays; `Super+Ctrl+P` cycles saved profiles.
 The system language is English throughout (messages, menus; dates, units and paper from
 `en_GB`: 24-hour clock, day-month dates, metric, A4). Typing has two input methods:
 
-- **German (US)**, the default: the US keyboard layout unchanged, plus umlauts on the
-  **left** Alt key: `LAlt+a/o/u/s` → `ä ö ü ß`, with Shift or Caps Lock `Ä Ö Ü ẞ`.
-  Right Alt and every other Alt shortcut behave as usual.
-- **Vietnamese (Lotus)**: Telex/VNI. Left Alt types nothing special here.
+- **German (US)**, the default: the US keyboard layout key for key, with **Right Alt**
+  (AltGr) for German characters. Left Alt is never affected.
+
+  | Right Alt + | types | with Shift |
+  |---|---|---|
+  | `a` / `'` | ä | Ä |
+  | `o` / `;` | ö | Ö |
+  | `u` / `[` | ü | Ü |
+  | `s` / `-` | ß | ẞ |
+  | `e` | € | |
+  | `3` | § | ° |
+  | `c` | Compose: then `,` `"` → „ · `<` `"` → “ · `-` `-` `.` → – · `.` `.` → … · `"` `a` → ä | |
+
+  (Layout `de(us)` from xkeyboard-config, applied by Fcitx5 only while German is active.)
+- **Vietnamese (Lotus)**: Telex/VNI. Right Alt is an ordinary Alt key here.
 - `Ctrl+Space` toggles between them. The Dux bar shows the active input method; the OSD
   confirms changes. The list is declared in `modules/nixos/desktop/input-method.nix` and
   re-applied on every rebuild (changes made in `fcitx5-configtool` do not persist).
@@ -80,8 +91,8 @@ One palette (`modules/theme/mineral-jade.nix`) themes everything: graphite surfa
 for focus and primary actions, silver sage, a little champagne, and semantic colours only
 for meaning. Dark is the default; light mode (porcelain) follows the Dux light/dark toggle.
 
-- **Shell and windows:** the Dux bar, pop-outs and notifications are 85% opaque, Dux's
-  own windows 88%, over niri's frosted-glass blur. Windows have 12 px corners, 8 px gaps
+- **Shell and windows:** the Dux bar, pop-outs and notifications are 76% opaque, Dux's
+  own windows 80% and cards inside them 84%, over niri's frosted-glass blur. Windows have 12 px corners, 8 px gaps
   and a 2 px jade focus ring; motion is short and critically damped (no bounce).
 - **Apps:** Dux renders the palette into GTK 3/4 (`dank-colors.css`), Qt (qt5ct/qt6ct),
   Fcitx5's candidate window and niri's colours. Ghostty and VS Code carry hand-made
@@ -94,12 +105,14 @@ for meaning. Dark is the default; light mode (porcelain) follows the Dux light/d
 
 ## Terminal
 
-Ghostty: JetBrainsMono Nerd Font Mono 11 pt, 88% opaque with blur, a thin bar cursor with
+Ghostty: JetBrainsMono Nerd Font Mono 11 pt, 80% opaque with blur, a thin bar cursor with
 a short jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`; it runs
 only while the window is focused). Programs that ask for another cursor shape (Vim's
 normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout in Mineral
-Jade; `fastfetch` shows a system summary beside the NixOS snowflake in jade (graphics
-terminals; elsewhere the built-in text logo).
+Jade. `fastfetch` shows the NixOS logomark carved as a faceted jade stone with a
+champagne inlay, exactly as tall as its four sections (System, Desktop, Hardware,
+Connectivity); narrow windows put it above the text, terminals without graphics get the
+built-in text logo.
 
 ## Files, defaults and documents
 

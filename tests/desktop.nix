@@ -62,6 +62,7 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     import json
     import shlex
+    from datetime import timedelta
 
     def user_cmd(cmd: str) -> str:
         """Shell command running cmd as the user inside the graphical session environment."""
@@ -116,23 +117,48 @@ pkgs.testers.runNixOSTest {
         # The Dux Files backend is D-Bus activatable for the FileChooser portal.
         as_user("busctl --user list --activatable | grep -q org.freedesktop.impl.portal.desktop.dfiles")
 
-    with subtest("Fcitx5: German (US) and Lotus, umlauts addon loaded"):
+    with subtest("Fcitx5: German (US) and Lotus"):
         machine.wait_until_succeeds("pgrep -u ${user} -f bin/fcitx5", timeout=120)
         fcitx = "busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1"
         wait_as_user(f"{fcitx} AvailableInputMethods | grep -q lotus", timeout=60)
-        # The profile Home Manager wrote: German (US) pinned to the US layout, then Lotus.
+        # The profile Home Manager wrote: German (US) with its own layout (de-us), then Lotus.
         wait_as_user(
             f"{fcitx} InputMethodGroupInfo s Default "
-            """| grep -qF '"us" 2 "keyboard-de-us" "us" "lotus" ""'""",
+            """| grep -qF '"us" 2 "keyboard-de-us" "" "lotus" ""'""",
             timeout=60,
         )
-        wait_as_user(f"{fcitx} GetAddons | grep -q '\"umlauts\"'", timeout=60)
 
     with subtest("terminal opens as a niri window"):
         as_user("niri msg action spawn -- ghostty")
         wait_as_user("niri msg --json windows | grep -q com.mitchellh.ghostty", timeout=60)
         machine.sleep(3)
         machine.screenshot("03-terminal")
+
+    with subtest("German (US): Right Alt types umlauts through fcitx5"):
+        # Real key codes (QEMU) through niri's US keymap, fcitx5's de(us) key state and
+        # text-input-v3 into Ghostty: German is the input method active at login.
+        # Typed at a human pace: committed characters and plain keys reach the app by
+        # different paths, so keys sent within one frame of each other (only a machine
+        # can) may arrive swapped.
+        pace = timedelta(milliseconds=300)
+
+        def type_keys(*keys):
+            for key in keys:
+                machine.send_key(key)
+                machine.sleep(pace)
+
+        machine.send_chars("echo ")
+        machine.sleep(pace)
+        type_keys("alt_r-a", "alt_r-o", "alt_r-u", "alt_r-s", "shift-alt_r-a", "alt_r-e")
+        machine.send_chars(" > /tmp/umlauts\n")
+        machine.wait_until_succeeds("grep -qx 'äöüßÄ€' /tmp/umlauts", timeout=30)
+        # AltGr+c is Compose: then , " gives the German low quote.
+        machine.send_chars("echo ")
+        machine.sleep(pace)
+        type_keys("alt_r-c", "comma", "shift-apostrophe")
+        machine.send_chars(" > /tmp/compose\n")
+        machine.wait_until_succeeds("grep -qx '„' /tmp/compose", timeout=30)
+        machine.send_chars("clear\n")
 
     with subtest("screen capture works for presentation mirroring"):
         output = next(iter(json.loads(as_user("niri msg --json outputs"))))

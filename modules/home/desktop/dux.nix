@@ -115,7 +115,7 @@ let
     monoFontFamily = palette.fonts.mono;
 
     # Translucency over niri's background blur (Dux surfaces request it themselves).
-    # Bar and pop-outs at 85%; Dux's own windows and cards a little denser for reading.
+    # Bar and pop-outs at 76%; Dux's own windows and cards a little denser for reading.
     blurEnabled = true;
     blurStrength = 0; # leave the blur radius to niri's `blur {}` (niri.kdl)
     popupTransparency = palette.opacity.shell;

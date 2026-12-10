@@ -92,6 +92,32 @@ ONLYOFFICE indexes `~/.local/share/fonts` itself (its `AllFonts.js`, rebuilt whe
 font files change); fonts appear in its font list after a restart.
 
 **Aptos**, the Office 365 default since 2023, is not part of `C:\Windows\Fonts` (Office
-downloads it on demand), so it falls back to Inter with different metrics. For exact
-layout of such documents, download the Aptos family from Microsoft and import that folder
-the same way.
+downloads it on demand). Microsoft offers the family (Aptos, Display, Narrow, Serif, Mono;
+28 files) as a free download whose licence allows installing it on your devices but not
+redistributing it; it is imported the same way:
+
+```sh
+# "Microsoft Aptos Fonts" from the Microsoft Download Center (details.aspx?id=106087)
+unzip "Microsoft Aptos Fonts.zip" -d ~/Downloads/aptos && import-windows-fonts ~/Downloads/aptos
+```
+
+### Rendering of the Microsoft fonts
+
+`modules/nixos/desktop/fonts.nix` adds three rules for the imported files only (they match
+nothing until fonts are imported):
+
+- **No embedded bitmaps.** Calibri, Cambria, Courier New, Lucida Console, MS Gothic and
+  SimSun contain bitmap strikes for small sizes; FreeType would draw those instead of the
+  outlines (the jagged-Calibri effect). Colour emoji keep their bitmaps.
+- **Their own hinting.** These fonts are hand-hinted for ClearType. `hintfull` without
+  the autohinter applies that hinting vertically (FreeType's v40 interpreter, as
+  DirectWrite does), which keeps stems and x-heights crisp on the 109 ppi external
+  display. Everything else keeps light hinting.
+- **Aptos is the text face.** Aptos Display also calls itself "Aptos" at the same weight;
+  it is scanned under its own name only, so "Aptos" in a document never gets the
+  headline cut.
+
+After the first rebuild with these rules, run `fc-cache -f ~/.local/share/fonts` once (the
+scan rule applies when the folder is next indexed; `import-windows-fonts` does it too).
+ONLYOFFICE uses its own font engine and index: it sees the same files with its own
+rendering.

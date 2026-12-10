@@ -111,12 +111,13 @@
   };
 
   # Opacity of translucent surfaces (with compositor blur behind them). Text-heavy
-  # surfaces are a little denser than chrome so reading never competes with the wallpaper.
+  # surfaces are a little denser than chrome so reading never competes with the wallpaper:
+  # a card (0.84) on a panel (0.76) covers 96% of what is behind it.
   opacity = {
-    shell = 0.85; # Dux bar, launcher, control centre, notifications, OSDs
-    shellWindows = 0.88; # Dux's own windows (Settings, Notepad)
-    shellCards = 0.9; # cards and fields inside translucent shell surfaces
-    terminal = 0.88; # Ghostty
+    shell = 0.76; # Dux bar, launcher, control centre, notifications, OSDs
+    shellWindows = 0.8; # Dux's own windows (Settings, Notepad)
+    shellCards = 0.84; # cards and fields inside translucent shell surfaces
+    terminal = 0.8; # Ghostty
   };
 
   # Motion: short and exact, no overshoot.

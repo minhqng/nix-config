@@ -12,11 +12,11 @@ kernel**, and every change is a reviewable commit with a bootable rollback.
 | Area | What you get |
 |---|---|
 | Session | Dux Greeter → niri → Dux Shell: bar, launcher, notifications, control centre, lock screen, idle and power policy, polkit and network agents, clipboard, night light |
-| Look | Mineral Jade (dark graphite, jade, sage, champagne; porcelain light mode) across the shell, GTK, Qt, Fcitx5, niri, Ghostty, VS Code and the console; 85% translucent shell over niri blur; contrast-checked palette |
+| Look | Mineral Jade (dark graphite, jade, sage, champagne; porcelain light mode) across the shell, GTK, Qt, Fcitx5, niri, Ghostty, VS Code and the console; translucent shell and terminal (76–84% opaque) over niri blur; contrast-checked palette |
 | Files | Dux Files (also the portal file chooser and archive handler), Dux Search index |
 | Apps | Brave Origin (default browser), Firefox, VS Code, Ghostty, Zoom, ONLYOFFICE, Podman Desktop, GNOME-class viewers and utilities |
-| Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, umlauts on Left Alt) and Lotus 7.1 (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |
-| Terminal | Ghostty (translucent, bar cursor with a jade trail shader), Starship powerline prompt, fastfetch with the jade NixOS snowflake |
+| Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, ä ö ü ß € on Right Alt) and Lotus 7.1 (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |
+| Terminal | Ghostty (translucent, bar cursor with a jade trail shader), Starship powerline prompt, fastfetch beside the NixOS logomark carved in jade |
 | Presentation | `Super+P`: mirror, extend, external-only, laptop-only; mirroring keeps both displays at native resolution |
 | Meetings | Screen and window sharing through the ScreenCast portal (Brave, Firefox, Zoom), with dynamic cast targets |
 | Hardware | Fingerprint (sudo, polkit, lock screen), Bluetooth, printing and scanning (IPP Everywhere, eSCL), Thunderbolt, fwupd, power profiles, battery charge modes, DDC/CI brightness |
@@ -27,15 +27,14 @@ kernel**, and every change is a reviewable commit with a bootable rollback.
 ## Layout
 
 ```
-flake.nix                    inputs (nixos-unstable, Home Manager, nix-index-database), outputs
+flake.nix                    inputs (nixos-unstable, Home Manager, nix-index-database, nixos-chase splash source), outputs
 hosts/inspiron-7620/         machine facts: generated hardware config, disk layout, user identity
 modules/nixos/               system modules: core/ hardware/ desktop/ services/
 modules/theme/               the Mineral Jade palette (single colour source)
 modules/home/                Home Manager modules: desktop/ apps/ shell/ (+ seed.nix)
 home/minhqng/                the user's Home Manager entry point
 pkgs/                        local packages: display-mode, import-windows-fonts,
-                             fontconfig-fallback, nm-connection-editor, fcitx5-lotus 7.1,
-                             fcitx5-umlauts
+                             fontconfig-fallback, nm-connection-editor, fcitx5-lotus 7.1
 tests/                       flake checks: lint, fonts, policy, tools, theme, desktop VM test
 docs/                        architecture, installation, operations
 ```

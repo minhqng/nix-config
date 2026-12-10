@@ -3,11 +3,13 @@
 # Input methods: German (US) and Vietnamese (Fcitx5 Lotus), speaking the Wayland
 # input-method-v2 protocol directly to niri. Ctrl+Space toggles between them.
 #
-# "German (US)" is fcitx5's keyboard-de-us entry pinned to the plain US layout (its item
-# Layout equals the group layout, so fcitx5 never swaps the keymap): every key types as on
-# US, and the umlauts addon (pkgs/fcitx5-umlauts) adds Left Alt+a/o/u/s -> ä/ö/ü/ß (with
-# Shift or Caps Lock: Ä/Ö/Ü/ẞ). Right Alt and all other Alt shortcuts are untouched, and
-# the addon does nothing while Lotus is active.
+# "German (US)" is xkeyboard-config's de(us): the US layout, key for key, with Right Alt as
+# the third-level key: AltGr+a/o/u/s -> ä/ö/ü/ß (with Shift: Ä/Ö/Ü/ẞ), AltGr+e -> €,
+# AltGr+3 -> § (Shift: °), AltGr+-/;/'/[ -> ß/ö/ä/ü and AltGr+c -> Compose (any other
+# character: „ “ – … through compose sequences). niri keeps the plain US keymap; fcitx5
+# types with de(us) only while German is the active input method (its item has no layout
+# of its own, so fcitx5 keeps a de(us) key state for it), so Right Alt is an ordinary Alt
+# under Lotus and in compositor shortcuts. Left Alt is never affected.
 #
 # The list below is the single definition: Home Manager keeps ~/.config/fcitx5/profile
 # (which fcitx5 prefers over this system default) in step with it
@@ -28,11 +30,7 @@
       # Do not export GTK_IM_MODULE / QT_IM_MODULE=fcitx globally (fcitx upstream advice on
       # Wayland compositors with text-input-v3): GTK picks text-input-v3 on its own.
       waylandFrontend = true;
-      addons = [
-        pkgs.fcitx5-lotus
-        pkgs.fcitx5-lua
-        pkgs.workstation.fcitx5-umlauts
-      ];
+      addons = [ pkgs.fcitx5-lotus ];
 
       # System default profile (/etc/xdg/fcitx5/profile). The first item is the "inactive"
       # input method; DefaultIM is the one Ctrl+Space activates.
@@ -45,7 +43,7 @@
         };
         "Groups/0/Items/0" = {
           Name = "keyboard-de-us";
-          Layout = "us";
+          Layout = "";
         };
         "Groups/0/Items/1" = {
           Name = "lotus";

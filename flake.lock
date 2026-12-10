@@ -40,6 +40,22 @@
         "type": "github"
       }
     },
+    "nix-packages": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796879494,
+        "narHash": "sha256-JmxQOU184wxw0oVflaNKBGFvcTGA+Z96/W6u9Y9EYKA=",
+        "owner": "DanielTallon",
+        "repo": "nix-packages",
+        "rev": "de59788cdbe2a6b532cd0b7d283aefc1a2d39c87",
+        "type": "github"
+      },
+      "original": {
+        "owner": "DanielTallon",
+        "repo": "nix-packages",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796541329,
@@ -60,6 +76,7 @@
       "inputs": {
         "home-manager": "home-manager",
         "nix-index-database": "nix-index-database",
+        "nix-packages": "nix-packages",
         "nixpkgs": "nixpkgs"
       }
     }

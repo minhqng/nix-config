@@ -34,8 +34,8 @@ neither path touches it.
 
 4. **Reboot.** systemd-boot shows the new entry first (press Space during boot for the menu;
    Windows is not in this menu: it has its own ESP and is started with F12 at power-on, or
-   from the power menu once Windows is added as a reboot target, see below). Plymouth
-   hands over to the Dux Greeter.
+   from the power menu once Windows is added as a reboot target, see below). The
+   nixos-chase splash (Mineral Jade) hands over to the Dux Greeter.
 
 5. **Sign in.** On a single-user machine the greeter shows the account picker; select the
    account and type the password. The GNOME keyring is unlocked by this password.

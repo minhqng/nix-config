@@ -13,7 +13,7 @@
 | `policy` | Every default application is installed; Brave Origin is the default browser; niri is the only session; no competing notification, polkit, network or idle agents (autostart resolved with XDG precedence); portal routing; Dux admin policy keys; PAM order (fingerprint first for sudo/polkit, never for login, greeter or lock password); no sshd; managed niri config; well-formed XDG user dirs; only free font packages |
 | `tools` | `import-windows-fonts`: copies (following symlinks) as regular files, skips non-fonts, idempotent, `--list`, `--remove` |
 | `theme` | Mineral Jade legibility (WCAG 2.x): body text ≥ 7:1 on every surface, secondary/muted text, accents used as text and ANSI colours ≥ 4.5:1, text on accent fills and containers, strong outlines ≥ 3:1, in dark and light |
-| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync and the umlauts addon loaded, a Ghostty window, wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, and no failed system or user units. Screenshots are kept in the result |
+| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync, a Ghostty window into which real Right Alt key presses type `äöüßÄ€` and a Compose sequence types `„` (through niri, fcitx5's de(us) key state and text-input-v3), wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, and no failed system or user units. Screenshots are kept in the result |
 
 The VM renders in software (no virgl in the build sandbox), so it proves integration, not
 GPU paths; the test sets Mesa's software path for that reason only.
@@ -31,9 +31,7 @@ whole history).
 - ESP: 58 MiB used of 2 GiB; a generation adds a 15 MiB kernel and a 58 MiB initrd, so 20
   generations fit even with a different kernel in each.
 
-Local package checks run at build time as well: Lotus' upstream tests and the umlauts
-addon's key-handling test (`pkgs/fcitx5-umlauts/test.lua`: Left vs Right Alt, Shift, Caps
-Lock, Ctrl+Alt, Lotus active, releases).
+Local package checks run at build time as well (Lotus' upstream tests).
 
 ### Mineral Jade, input and fonts (2026-12-10, on the hardware)
 
@@ -48,6 +46,21 @@ Lock, Ctrl+Alt, Lotus active, releases).
 - `fwupdmgr get-updates`: no updates available (nothing applied). VA-API (iHD), audio sinks,
   Bluetooth, CUPS, power profiles and fprintd verified.
 
+### German on Right Alt, splash, fonts, fastfetch (2026-12-10, second pass)
+
+- The Lua umlauts addon is gone: fcitx5 normalises letters pressed with Alt to upper case
+  before addons see them (`Key::normalize`), which is why it only produced Ä/Ö/Ü. German
+  (US) now types with xkeyboard-config's de(us) through fcitx5's own key state; the VM test
+  types `äöüßÄ€` and a Compose `„` with real Right Alt key presses. Live, fcitx5 reports
+  `"keyboard-de-us" ""` and no longer loads `luaaddonloader`.
+- Splash: `nixos-chase` (recoloured) is in the initrd (`/etc/plymouth/themes`),
+  `plymouthd.conf` has `DeviceScale=1`.
+- Fonts: Aptos (28 files, Microsoft download) imported; `fc-match` gives native hinting and
+  no embedded bitmaps for the Microsoft files only (Inter and Noto Color Emoji unchanged),
+  "Aptos" resolves to the text face; ONLYOFFICE's index lists Aptos, Aptos Display, Mono,
+  Narrow and Serif with all four styles.
+- fastfetch prints exactly 35 lines, the logo's height in rows.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -56,10 +69,11 @@ updates.
 **Appearance**
 - [ ] Bar, launcher, control centre and notifications translucent over a frosted wallpaper; Ghostty translucent and blurred with rounded corners
 - [ ] Light/dark toggle in Dux switches GTK, Qt, Ghostty and VS Code together
-- [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch` shows the jade snowflake beside the boxed summary
+- [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch`: the carved-jade logomark exactly as tall as the text, undistorted
+- [ ] Boot splash: Mineral Jade background, the NixOS logo with a light running round it, crisp on the panel and the external display
 
 **Boot and display**
-- [ ] Dell logo → Plymouth → Dux Greeter without flicker; `uname -r` is the latest stable series
+- [ ] Dell logo → nixos-chase splash → Dux Greeter; `uname -r` is the latest stable series
 - [ ] Internal panel at 3072×1920 with sensible scale; text crisp in GTK, Qt, Brave, VS Code, XWayland (Zoom)
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
 - [ ] Brightness keys and OSD; external monitor brightness via DDC/CI
@@ -81,7 +95,8 @@ updates.
 
 **Input**
 - [ ] Vietnamese (Telex) with `Ctrl+Space` in Brave, Firefox, VS Code, Ghostty, Text Editor, ONLYOFFICE, Zoom chat
-- [ ] German (US): `LAlt+a/o/u/s` → ä ö ü ß, `LAlt+Shift+a` → Ä, in the same apps; `RAlt+a` and `Alt+F4`/`Alt+Tab` unchanged
+- [ ] German (US): `RAlt+a/o/u/s/e` → ä ö ü ß €, `RAlt+Shift+a` → Ä, in the same apps; under Lotus `RAlt` is plain Alt; Left Alt shortcuts unchanged
+- [ ] ONLYOFFICE: a document in Aptos and one in Calibri show those fonts (not substitutes) in the font box
 - [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing
 - [ ] Media, volume, mic-mute and keyboard-backlight keys
 

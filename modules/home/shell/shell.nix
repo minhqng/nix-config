@@ -24,7 +24,7 @@ in
         ".." = "cd ..";
       };
       # fastfetch draws its logo with the kitty graphics protocol; elsewhere (console, SSH,
-      # tmux) it falls back to the built-in NixOS art (modules/home/shell/fastfetch.nix).
+      # tmux) it falls back to the built-in NixOS art (modules/home/shell/fastfetch).
       initExtra = ''
         fastfetch() {
           case $TERM in

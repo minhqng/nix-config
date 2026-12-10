@@ -18,7 +18,7 @@
     ./apps/containers.nix
 
     ./shell/shell.nix
-    ./shell/fastfetch.nix
+    ./shell/fastfetch
     ./shell/git.nix
     ./shell/development.nix
   ];

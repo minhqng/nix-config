@@ -86,6 +86,7 @@ both system and user configuration.
 | `/etc/xdg/mimeapps.list` | Nix | Defaults. Choices made in apps go to `~/.config/mimeapps.list`, which wins |
 | `/etc/dms/cli-policy.json` | Nix | Blocks `dms setup` (NixOS owns PAM, packages, compositor config) |
 | `~/.config/fcitx5/profile` | fcitx5 (synchronised) | Input-method list from `/etc/xdg/fcitx5/profile`, applied on every activation (live over DBus) |
+| `~/.config/fastfetch/config.jsonc` | Nix (read-only link) | Generated with its logo, rendered at build time (`modules/home/shell/fastfetch/logo.py`) |
 | `~/.local/share/fonts/windows` | User | `import-windows-fonts` (never in Git or the store) |
 
 "Seeded" means written by `modules/home/seed.nix` during activation only if the file is
@@ -117,7 +118,6 @@ keys stay as the user or the application left them.
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
 | `fcitx5-lotus` | Lotus 7.1.0 (nixpkgs has 6.1.1); retires itself when nixpkgs catches up |
-| `fcitx5-umlauts` | fcitx5-lua addon: Left Alt+a/o/u/s → ä/ö/ü/ß in German (US); behaviour tested at build time |
 
 ## Notable decisions
 

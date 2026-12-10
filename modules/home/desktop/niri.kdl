@@ -72,7 +72,7 @@ layout {
 // through ext-background-effect; window rules below add it for apps that do not.
 blur {
     passes 3
-    offset 4
+    offset 5
     noise 0.025
     saturation 1.15
 }

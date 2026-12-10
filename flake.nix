@@ -17,6 +17,13 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # The "nixos-chase" Plymouth splash (modules/nixos/core/boot.nix). Source only: its
+    # package is built with this nixpkgs, so the flake's own inputs never enter the lock.
+    nix-packages = {
+      url = "github:DanielTallon/nix-packages";
+      flake = false;
+    };
   };
 
   outputs =
