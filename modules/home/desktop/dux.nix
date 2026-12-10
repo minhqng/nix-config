@@ -1,9 +1,17 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 # Dux Shell keeps its preferences in ~/.config/dms/settings.json and rewrites that file
 # from Settings, so it is seeded once (version-less, which Dux treats as current-format)
 # rather than linked read-only. Only workstation-specific deviations from Dux defaults
-# are listed; everything else follows upstream defaults.
+# are listed; everything else follows upstream defaults. Policy (fonts, idle, power) is
+# written out below; the owner's interface choices made in Settings (bar layout, clock,
+# lock screen, launcher, notepad, weather, cursor, touchpad) are kept as Dux wrote them in
+# dux-preferences.json, so a fresh install starts where this one is.
 #
 # The look (Mineral Jade) is the exception: its keys are `managed`, merged back on every
 # activation, so the theme stays declarative while everything else remains the user's.
@@ -84,11 +92,11 @@ let
     clockFormat = "24h";
 
     # Idle policy in seconds (values from Dux's allowed list). Plugged in: screen off
-    # after 10 min, lock after 15, never suspend. On battery: screen off and lock after
+    # after 10 min, lock after 15, suspend after 20. On battery: screen off and lock after
     # 5 min, suspend after 15. Video playback and meetings inhibit idle (ScreenSaver API).
     acMonitorTimeout = 600;
     acLockTimeout = 900;
-    acSuspendTimeout = 0;
+    acSuspendTimeout = 1200;
     batteryMonitorTimeout = 300;
     batteryLockTimeout = 300;
     batterySuspendTimeout = 900;
@@ -163,7 +171,9 @@ in
 
   workstation.seed = {
     ".config/dms/settings.json" = {
-      source = pkgs.writeText "dms-settings.json" (builtins.toJSON (settings // look));
+      source = pkgs.writeText "dms-settings.json" (
+        builtins.toJSON (settings // lib.importJSON ./dux-preferences.json // look)
+      );
       managed = look;
     };
 

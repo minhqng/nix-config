@@ -116,6 +116,8 @@ pkgs.testers.runNixOSTest {
             "busctl --user status org.freedesktop.Notifications | grep -E '^Comm=.*(qs|quickshell)'"
         )
         as_user("notify-send 'VM test' 'Notification delivered'")
+        # Dux GOP's command reads the same metrics as the bar's widgets.
+        as_user("dgop memory --json | jq -e '.total > 0'")
         machine.sleep(5)
         machine.screenshot("02-session")
 

@@ -91,7 +91,7 @@ Copy restored files back into place and fix ownership (`sudo chown -R minhqng:us
 
 | Problem | Recovery |
 |---|---|
-| New generation misbehaves | Reboot, choose the previous generation in the boot menu (Space) |
+| New generation misbehaves | Reboot, choose the previous generation in the boot menu (hold Space) |
 | Want to undo permanently | `sudo nixos-rebuild switch --rollback`, then `git revert` the change |
 | Greeter or session does not start | `Ctrl+Alt+F2` → log in on the console → `journalctl -b -u greetd`, `journalctl --user -b -u niri -u dms`; or boot the previous generation |
 | No generation boots | Boot the NixOS installer USB and run the commands below |

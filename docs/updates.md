@@ -52,7 +52,7 @@ and NixOS release notes for options used here (evaluation warnings are printed b
 
 ## Rolling back
 
-- **At boot:** systemd-boot lists the last 20 generations (press Space during start-up).
+- **At boot:** systemd-boot lists the last 20 generations (hold Space during start-up).
   Choose an older one; nothing is lost. (Windows is started with F12 or from the Dux power menu, not from this
   menu.)
 - **From a running system:** `sudo nixos-rebuild switch --rollback`, or

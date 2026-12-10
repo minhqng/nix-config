@@ -10,6 +10,10 @@
 #   dfiles.service   file manager, org.freedesktop.FileManager1, portal FileChooser
 #   dsearch.service  file index for the launcher and Dux Files
 #   dcal.service     calendar sync and reminders (calendar backend for the shell)
+#
+# Dux GOP (`dgop`) is the system monitor library behind the bar's CPU, memory and disk
+# widgets and the process list; the shell has it built in. The package adds it as a
+# command (`dgop top`, `dgop cpu`, `dgop processes`, ...), no service.
 let
   # Admin policy read by `dms` on every start (core/internal/clipolicy). NixOS owns the
   # compositor configuration, PAM and packages, so `dms setup` (which writes them; matched
@@ -64,5 +68,10 @@ in
 
   # cups-pk-helper: Dux's printer panel adds/configures queues through it (polkit-mediated).
   services.dbus.packages = [ pkgs.cups-pk-helper ];
-  environment.systemPackages = [ pkgs.cups-pk-helper ];
+  environment.systemPackages = [
+    pkgs.cups-pk-helper
+    # Coloured like the shell: Dux renders the theme into ~/.config/dgop/colors.json
+    # (Settings > Theme > Apps, "dgop").
+    pkgs.dux-gop
+  ];
 }

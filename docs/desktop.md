@@ -103,7 +103,9 @@ for meaning. Dark is the default; light mode (porcelain) follows the Dux light/d
   Mineral Jade themes, dark and light.
 - **What is enforced:** the theme keys in Dux's `settings.json` (theme, transparency,
   blur, corners, gaps, motion, fonts) are restored on every rebuild; change them in the
-  repository. Everything else in Dux Settings stays yours.
+  repository. Everything else in Dux Settings stays yours; the choices made there so far
+  (bar, clock, lock screen, launcher, notepad, weather, cursor, touchpad) are recorded in
+  `modules/home/desktop/dux-preferences.json` and seeded on a fresh install.
 - **Contrast:** `nix build .#checks.x86_64-linux.theme` checks every text colour against
   WCAG (AA for text, AAA for body text).
 
@@ -118,6 +120,10 @@ champagne inlay, centred beside its four sections (System, Desktop, Hardware,
 Connectivity) and a little shorter than them. The sections hang off one thin rail (`├── System`) that ends in the colour
 swatches, with no boxes; narrow windows put the logo above the text, terminals without
 graphics get the built-in text logo.
+
+`dgop top` is a terminal system monitor (Dux GOP, the library behind the bar's CPU and
+memory widgets and the task manager); `dgop cpu`, `dgop memory`, `dgop processes` and the
+others print one reading, `--json` for scripts. Dux renders its colours from the theme.
 
 ## Files, defaults and documents
 
@@ -153,8 +159,8 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
   platform profile and the CPU's energy preference.
 - Battery charge mode: Dux Settings → Battery. The Dell firmware offers Trickle, Fast,
   Standard, Adaptive (current) and Custom (`/sys/class/power_supply/BAT0/charge_types`).
-- Idle policy (Dux Settings → Power & Sleep): on AC the screen turns off after 10 min and locks
-  after 15 min, never suspends; on battery it turns off and locks after 5 min and suspends
+- Idle policy (Dux Settings → Power & Sleep): on AC the screen turns off after 10 min, locks
+  after 15 min and suspends after 20 min; on battery it turns off and locks after 5 min and suspends
   after 15 min. Closing the lid suspends (locks first) unless an external display is
   connected.
 - Fingerprint: `sudo`, administrator prompts (polkit) and the lock screen accept a finger

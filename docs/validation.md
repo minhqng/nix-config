@@ -93,6 +93,25 @@ Local package checks run at build time as well (Lotus' upstream tests).
   started and stopped after the handover. The backdrop is black. `desktop` checks the
   handover in the VM.
 
+### Dux GOP, Dux preferences, system review (2026-12-10)
+
+- Dux GOP 2.1.1 (`dgop`) installed; on the hardware `dgop cpu` reads the i7-12700H, and
+  Dux rendered `~/.config/dgop/colors.json` in dark Mineral Jade after a light/dark
+  switch. `desktop` reads `dgop memory` in the VM.
+- The owner's Dux Settings choices (32 keys, plus AC suspend after 20 min) are in
+  `dux-preferences.json`; the seed built from the repository equals the live
+  `settings.json` except Dux's own bookkeeping (`configVersion`,
+  `dmsWindowsFloatingSeeded`, `builtInPluginSettings`). The switch left the live file
+  unchanged.
+- Review of the running system: no failed units; boot 15.1 s (firmware 5.8, loader 3.4,
+  kernel 0.8, initrd 2.4, userspace 2.7). The loader time was the visible 3 s menu, now
+  hidden (`timeout 0` on the ESP). Error-level journal lines are dbus-broker's duplicate
+  service names (the session bus reads the system profile through both its config and
+  `XDG_DATA_DIRS`; first copy wins), the USB-C `ucsi` firmware timeout, and session
+  teardown at sign-out; none needs a change. The keyring is unlocked after sign-in.
+- Housekeeping already in place: weekly GC (30 days), store optimisation, 20 boot entries,
+  zram, continuous TRIM, systemd-oomd. Root uses 4% (27 of 728 GB).
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -106,7 +125,8 @@ updates.
 - [ ] Boot splash: the author's colours on pure black, the NixOS logo with a light running round it, opening with a glitch burst and repeating it every 3.8 s, centred and crisp on the panel, with and without the external display connected
 
 **Boot and display**
-- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter; `uname -r` is the latest stable series
+- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter with no boot menu in between; `uname -r` is the latest stable series
+- [ ] Holding Space during start-up shows the boot menu with the previous generations
 - [ ] Internal panel at 3072×1920 with sensible scale; text crisp in GTK, Qt, Brave, VS Code, XWayland (Zoom)
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
 - [ ] Brightness keys and OSD; external monitor brightness via DDC/CI
@@ -142,6 +162,7 @@ updates.
 - [ ] Power profiles change `/sys/firmware/acpi/platform_profile`
 - [ ] Battery charge mode (Dux Settings → Battery) changes `/sys/class/power_supply/BAT0/charge_types`
 - [ ] Idle on battery: screen off + lock at 5 min, suspend at 15 min
+- [ ] Idle on AC: screen off at 10 min, lock at 15 min, suspend at 20 min
 
 **Devices and connectivity**
 - [ ] Wi-Fi (WPA2/WPA3, enterprise if used), VPN import (.ovpn / OpenConnect), Bluetooth headset (A2DP + microphone)

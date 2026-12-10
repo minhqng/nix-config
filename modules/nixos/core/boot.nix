@@ -86,7 +86,10 @@ in
       };
 
       efi.canTouchEfiVariables = true;
-      timeout = 3;
+      # Hidden menu: boot straight into the newest generation (a visible 3 s menu was a
+      # fifth of the boot). Holding Space during start-up shows it for older generations;
+      # Windows starts from F12 or Dux's power menu ("Restart to Windows").
+      timeout = 0;
     };
 
     initrd = {

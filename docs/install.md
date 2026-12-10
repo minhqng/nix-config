@@ -32,7 +32,7 @@ neither path touches it.
    The first build downloads roughly 15 GiB (most of it from the binary cache) and builds a
    few small local packages. The previous generation stays in the boot menu.
 
-4. **Reboot.** systemd-boot shows the new entry first (press Space during boot for the menu;
+4. **Reboot.** systemd-boot shows the new entry first (hold Space during boot for the menu;
    Windows is not in this menu: it has its own ESP and is started with F12 at power-on, or
    from the power menu once Windows is added as a reboot target, see below). The
    nixos-chase-glitch splash hands over to the Dux Greeter.
