@@ -1,7 +1,8 @@
 # Starship's "catppuccin-powerline" preset (starship 1.27, `starship preset catppuccin-powerline`),
 # kept segment for segment and recoloured with Mineral Jade roles. The palette itself is
 # not in this file: modules/home/shell/shell.nix adds it from modules/theme/mineral-jade.nix.
-# Changes from upstream: colour names, the NixOS glyph and the nix_shell segment.
+# Changes from upstream: colour names, the NixOS glyph, the nix_shell segment and a space after
+# the user name, so the arrow into the directory segment does not touch it.
 
 "$schema" = 'https://starship.rs/config-schema.json'
 
@@ -70,7 +71,7 @@ Void = " "
 show_always = true
 style_user = "bg:jade fg:crust"
 style_root = "bg:jade fg:crust"
-format = '[$user]($style)'
+format = '[$user ]($style)'
 
 [directory]
 style = "bg:sage fg:crust"

@@ -14,6 +14,7 @@
 | `tools` | `import-windows-fonts`: copies (following symlinks) as regular files, skips non-fonts, idempotent, `--list`, `--remove` |
 | `theme` | Mineral Jade legibility (WCAG 2.x): body text ≥ 7:1 on every surface, secondary/muted text, accents used as text and ANSI colours ≥ 4.5:1, text on accent fills and containers, strong outlines ≥ 3:1, in dark and light |
 | `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync, a Ghostty window into which real Right Alt key presses type `äöüßÄ€` and a Compose sequence types `„` (through niri, fcitx5's de(us) key state and text-input-v3), wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, and no failed system or user units. Screenshots are kept in the result |
+| `splash` | QEMU VM with the panel's 3072x1920: the boot splash's logo sits exactly where a centred frame puts it (measured on screenshots, glitched frames skipped), and still does on both displays after a second, wider (3440x1440) GPU appears while it runs, as i915 and the external display do a moment after Plymouth starts on the laptop. The package's own script fails this (184 px to the left) |
 
 The VM renders in software (no virgl in the build sandbox), so it proves integration, not
 GPU paths; the test sets Mesa's software path for that reason only.
@@ -61,6 +62,18 @@ Local package checks run at build time as well (Lotus' upstream tests).
   Narrow and Serif with all four styles.
 - fastfetch prints exactly 35 lines, the logo's height in rows.
 
+### Splash layout, fastfetch rail (2026-12-10, third pass)
+
+- The splash was off centre on the laptop because the package's script places the logo once,
+  on the firmware framebuffer; i915 then brings up the panel and the external display,
+  which widens Plymouth's canvas. Reproduced in the `splash` check (the package's script:
+  184 px to the left, which is (3440 − 3072) / 2); `splash.script` lays out on the area
+  every display shows and again whenever it changes, and passes.
+- Now the glitch variant, 720 px frames (the logo 468 px tall, 1.5 times before), drawn 1:1
+  on the panel; 30 distinct files for the 48 frames, each loaded once.
+- fastfetch: one rail from user@host through the sections to the colour swatches, still
+  35 lines.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -70,10 +83,10 @@ updates.
 - [ ] Bar, launcher, control centre and notifications translucent over a frosted wallpaper; Ghostty translucent and blurred with rounded corners
 - [ ] Light/dark toggle in Dux switches GTK, Qt, Ghostty and VS Code together
 - [ ] Ghostty: bar cursor; a short jade trail when the cursor jumps; `fastfetch`: the carved-jade logomark exactly as tall as the text, undistorted
-- [ ] Boot splash: Mineral Jade background, the NixOS logo with a light running round it, crisp on the panel and the external display
+- [ ] Boot splash: Mineral Jade background, the NixOS logo with a light running round it and a short glitch burst per loop, centred and crisp on the panel, with and without the external display connected
 
 **Boot and display**
-- [ ] Dell logo → nixos-chase splash → Dux Greeter; `uname -r` is the latest stable series
+- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter; `uname -r` is the latest stable series
 - [ ] Internal panel at 3072×1920 with sensible scale; text crisp in GTK, Qt, Brave, VS Code, XWayland (Zoom)
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
 - [ ] Brightness keys and OSD; external monitor brightness via DDC/CI

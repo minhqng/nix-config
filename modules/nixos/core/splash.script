@@ -1,0 +1,168 @@
+// Boot splash script for the nixos-chase frames (github:DanielTallon/nix-packages), laid
+// out for this laptop. It replaces the package's own nixos-chase.script; the package's
+// build fills in the same placeholders, and boot.nix adds the frame table.
+//
+// Adapted from nixos-chase.script (frame loop and prompt code from
+// https://github.com/Muddyblack/NixOS, MIT License, Copyright (c) 2026 Muddyblack; the
+// licence ships in the theme package's share/doc).
+//
+// Layout. Plymouth centres every display on one canvas as large as the largest of them, so
+// the part of the canvas that every display shows is the smallest display, centred.
+// Everything is placed in that area, and placed again whenever it changes: Plymouth starts
+// on the firmware's framebuffer and i915 replaces it a moment later (adding the external
+// display when one is plugged in, which widens the canvas). Positions computed once at
+// start were stale after that handover, which left the logo off centre.
+
+Window.SetBackgroundTopColor(BACKGROUND_PLACEHOLDER);
+Window.SetBackgroundBottomColor(BACKGROUND_PLACEHOLDER);
+
+// Displays run at scale 1 (plymouthd.conf), where Plymouth's default 12 pt is 16 px on a
+// 226 ppi panel. 17 pt (23 px) is the desktop's interface text at its 1.5 scale.
+font = "Sans 17";
+margin = 60;
+
+// ── Frames ─────────────────────────────────────────────────
+// frame_file[i] is the file frame i shows. The glitch loop runs the chase twice, so all
+// but its glitched frames repeat; each file is loaded once.
+frame_count = FRAME_COUNT_PLACEHOLDER;
+FRAME_TABLE_PLACEHOLDER
+// (Not `i`: a top-level name is global, and the functions below use `i` for their own.)
+for (frame = 0; frame < frame_count; frame++) {
+  if (!loaded[frame_file[frame]])
+    loaded[frame_file[frame]] = Image("frame-" + frame_file[frame] + ".png");
+  anim_image[frame] = loaded[frame_file[frame]];
+}
+
+anim_sprite = Sprite(anim_image[0]);
+anim_sprite.SetZ(0);
+
+// Globals: assigned inside functions, they must exist before (Plymouth's scoping), and
+// sprites must stay referenced or they disappear.
+area_x = 0;
+area_y = 0;
+area_w = 0;
+area_h = 0;
+prompt_img = null;
+prompt_sprite = null;
+bullets = null;
+bullet_count = 0;
+msg_img = null;
+msg_sprite = null;
+bullet_img = Image.Text("*", TEXT_PLACEHOLDER, 1, font);
+
+// ── Boot / shutdown label (bottom right) ──────────────────
+mode = Plymouth.GetMode();
+if (mode == "shutdown")
+  mode_text = "Shutting down...";
+else if (mode == "reboot")
+  mode_text = "Rebooting...";
+else
+  mode_text = "Booting...";
+mode_img = Image.Text(mode_text, LABEL_PLACEHOLDER, 1, font);
+mode_sprite = Sprite(mode_img);
+mode_sprite.SetZ(10);
+
+fun place_mode_label() {
+  mode_sprite.SetX(area_x + area_w - mode_img.GetWidth() - margin);
+  mode_sprite.SetY(area_y + area_h - mode_img.GetHeight() - margin);
+}
+
+// ── Status messages (above the label) ─────────────────────
+fun place_message() {
+  if (!msg_sprite) return;
+  msg_sprite.SetX(area_x + area_w - msg_img.GetWidth() - margin);
+  msg_sprite.SetY(area_y + area_h - margin - mode_img.GetHeight() - 16 - msg_img.GetHeight());
+}
+
+fun MessageCallback(text) {
+  if (text == "Password incorrect" || text == "Authentication failure" || text == "Login failed")
+    msg_img = Image.Text(text, ERROR_PLACEHOLDER, 1, font);
+  else
+    msg_img = Image.Text(text, MESSAGE_PLACEHOLDER, 1, font);
+  msg_sprite = Sprite(msg_img);
+  msg_sprite.SetZ(11);
+  place_message();
+}
+Plymouth.SetMessageFunction(MessageCallback);
+
+// ── Disk password prompt (centred, below the logo) ────────
+fun place_prompt() {
+  if (!prompt_sprite) return;
+  centre = area_x + area_w / 2;
+  top = area_y + area_h * 0.8;
+  prompt_sprite.SetX(Math.Int(centre - prompt_img.GetWidth() / 2));
+  prompt_sprite.SetY(Math.Int(top));
+  left = centre - bullet_count * bullet_img.GetWidth() / 2;
+  for (i = 0; i < bullet_count; i++) {
+    bullets[i].SetX(Math.Int(left + i * bullet_img.GetWidth()));
+    bullets[i].SetY(Math.Int(top + prompt_img.GetHeight() + 6));
+  }
+}
+
+fun DisplayPasswordCallback(prompt, count) {
+  prompt_img = Image.Text("Enter Password:", TEXT_PLACEHOLDER, 1, font);
+  prompt_sprite = Sprite(prompt_img);
+  prompt_sprite.SetZ(10);
+  bullets = null;
+  for (i = 0; i < count; i++) {
+    bullets[i] = Sprite(bullet_img);
+    bullets[i].SetZ(10);
+  }
+  bullet_count = count;
+  place_prompt();
+}
+Plymouth.SetDisplayPasswordFunction(DisplayPasswordCallback);
+
+fun DisplayNormalCallback() {
+  prompt_sprite = null;
+  bullets = null;
+  bullet_count = 0;
+  msg_sprite = null;
+}
+Plymouth.SetDisplayNormalFunction(DisplayNormalCallback);
+
+// ── Layout ─────────────────────────────────────────────────
+// The area every display shows (see the top); everything is placed again when it changes.
+fun layout() {
+  for (i = 0; Window.GetWidth(i); i++) {
+    left = Window.GetX(i);
+    top = Window.GetY(i);
+    right = left + Window.GetWidth(i);
+    bottom = top + Window.GetHeight(i);
+    if (i == 0) {
+      x0 = left;
+      y0 = top;
+      x1 = right;
+      y1 = bottom;
+    }
+    x0 = Math.Max(x0, left);
+    y0 = Math.Max(y0, top);
+    x1 = Math.Min(x1, right);
+    y1 = Math.Min(y1, bottom);
+  }
+  if (i == 0) return;  // no display yet
+  if (x0 == area_x && y0 == area_y && x1 - x0 == area_w && y1 - y0 == area_h) return;
+
+  area_x = x0;
+  area_y = y0;
+  area_w = x1 - x0;
+  area_h = y1 - y0;
+  anim_sprite.SetX(Math.Int(area_x + (area_w - anim_image[0].GetWidth()) / 2));
+  anim_sprite.SetY(Math.Int(area_y + (area_h - anim_image[0].GetHeight()) / 2));
+  place_mode_label();
+  place_message();
+  place_prompt();
+}
+layout();
+
+// ── Animation ──────────────────────────────────────────────
+// Plymouth calls the refresh function at 50 Hz; advance one frame every N ticks.
+ticks_per_frame = TICKS_PER_FRAME_PLACEHOLDER;
+progress = 0;
+
+fun refresh_callback() {
+  layout();
+  anim_sprite.SetImage(anim_image[Math.Int(progress / ticks_per_frame) % frame_count]);
+  progress++;
+}
+Plymouth.SetRefreshFunction(refresh_callback);

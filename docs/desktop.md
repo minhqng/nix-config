@@ -111,8 +111,9 @@ only while the window is focused). Programs that ask for another cursor shape (V
 normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout in Mineral
 Jade. `fastfetch` shows the NixOS logomark carved as a faceted jade stone with a
 champagne inlay, exactly as tall as its four sections (System, Desktop, Hardware,
-Connectivity); narrow windows put it above the text, terminals without graphics get the
-built-in text logo.
+Connectivity). The sections hang off one thin rail (`├── System`) that ends in the colour
+swatches, with no boxes; narrow windows put the logo above the text, terminals without
+graphics get the built-in text logo.
 
 ## Files, defaults and documents
 

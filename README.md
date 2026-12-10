@@ -35,7 +35,7 @@ modules/home/                Home Manager modules: desktop/ apps/ shell/ (+ seed
 home/minhqng/                the user's Home Manager entry point
 pkgs/                        local packages: display-mode, import-windows-fonts,
                              fontconfig-fallback, nm-connection-editor, fcitx5-lotus 7.1
-tests/                       flake checks: lint, fonts, policy, tools, theme, desktop VM test
+tests/                       flake checks: lint, fonts, policy, tools, theme, desktop and splash VM tests
 docs/                        architecture, installation, operations
 ```
 

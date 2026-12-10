@@ -4,8 +4,9 @@
   ...
 }:
 
-# fastfetch: four open sections (System, Desktop, Hardware, Connectivity) beside the NixOS
-# logomark carved in jade.
+# fastfetch: four sections (System, Desktop, Hardware, Connectivity) beside the NixOS
+# logomark carved in jade. No boxes: one thin rail runs down from user@host, each section
+# branches off it (├── System) and it ends in the colour swatches (╰── ● ● ●).
 #
 # The logo is rendered at build time (logo.py) from the official logomark (NixOS/branding,
 # "NixOS Logo" by Simon Frankau, Tim Cuthbertson and Daniel Baker, CC BY 4.0): faceted
@@ -22,20 +23,26 @@ let
 
   cellAspect = 2.2; # JetBrains Mono: 1.32 em high, 0.6 em wide
 
+  # The rail: quieter than the labels (textSecondary), so it links the sections without
+  # framing them. Rows hang one column in from it, under their section's name.
+  rail = "{#${c.outlineStrong}}";
+
   section = colour: label: {
     type = "custom";
-    format = "{#${colour}}── {#bold_${c.text}}${label}{#}";
+    format = "${rail}├── {#bold_${colour}}${label}{#}";
   };
 
   row =
     colour: icon: label: module:
     {
-      key = "   {#${colour}}${icon}  {#${c.textSecondary}}${label}";
+      key = "${rail}│   {#${colour}}${icon}  {#${c.textSecondary}}${label}";
     }
     // module;
 
+  # The space between sections, with the rail running through it.
   blank = {
-    type = "break";
+    type = "custom";
+    format = "${rail}│{#}";
   };
 
   sh = text: {
@@ -224,10 +231,14 @@ let
     (row c.info "󰕾" "Audio" (sh audio))
     blank
 
+    # The end of the rail: the terminal's palette (what the `colors` module prints, which
+    # has no way to start a line with the rail).
     {
-      type = "colors";
-      symbol = "circle";
-      paddingLeft = 3;
+      type = "custom";
+      format =
+        "${rail}╰── "
+        + lib.concatMapStringsSep " " (n: "{#38;5;${toString n}}●") (lib.reverseList (lib.range 1 8))
+        + "{#}";
     }
   ];
 
@@ -290,7 +301,8 @@ in
           separator = c.outline;
         };
         key = {
-          width = 18;
+          # The longest key, "│   󰜘  Generation", is 17 columns; values start two after it.
+          width = 20;
           type = "string";
         };
         duration.abbreviation = true;

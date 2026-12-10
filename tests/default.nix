@@ -30,4 +30,7 @@ in
 
   # Boots the greeter and a full niri + Dux session in QEMU.
   desktop = import ./desktop.nix { inherit inputs pkgs lib; };
+
+  # The boot splash, centred on the panel and after a second display appears (QEMU).
+  splash = import ./splash.nix { inherit inputs pkgs; };
 }
