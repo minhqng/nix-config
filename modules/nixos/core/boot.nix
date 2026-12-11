@@ -123,7 +123,8 @@ in
   };
 
   # Dual boot: Windows lives on its own ESP. It is reached through the firmware one-shot
-  # menu (F12) or Dux's power menu "Reboot to <entry>" (EFI BootNext through pkexec; added under
-  # Settings → Power & Sleep → Reboot targets), which needs efibootmgr.
+  # menu (F12) or Dux's power menu "Reboot to <entry>" (EFI BootNext through pkexec, see
+  # desktop/dux.nix; added under Settings → Power & Sleep → Reboot targets), which needs
+  # efibootmgr.
   environment.systemPackages = [ pkgs.efibootmgr ];
 }

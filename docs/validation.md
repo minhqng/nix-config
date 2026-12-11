@@ -124,6 +124,18 @@ Local package checks run at build time as well (Lotus' upstream tests).
 - Generations 1-10 (the intermediate states of the rebuild) deleted; the boot menu holds
   the current and previous generation. GC freed 4.2 GiB; the store is 21 GB.
 
+### Reboot to Windows Boot Manager (2026-12-11)
+
+- The power menu entry did nothing: Dux sets the one-time EFI BootNext with
+  `pkexec efibootmgr --bootnext 0001`, and NixOS 26.11 made the setuid pkexec wrapper
+  opt-in (`security.polkit.enablePkexecWrapper`), so pkexec stopped at "must be setuid
+  root" before any prompt. The same broke battery charge mode and the task manager's
+  root actions. The wrapper is enabled in `desktop/dux.nix`.
+- On the hardware: `/run/wrappers/bin/pkexec` is setuid and first on Dux's PATH; Dux's
+  own parser finds `Boot0001` "Windows Boot Manager" matching the saved entry; the
+  firmware accepts BootNext 0001 (set and cleared again, BootOrder unchanged). `desktop`
+  checks the wrapper in the VM. The reboot itself is in the hardware checklist.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa

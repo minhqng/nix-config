@@ -121,6 +121,12 @@ pkgs.testers.runNixOSTest {
         machine.sleep(5)
         machine.screenshot("02-session")
 
+    with subtest("pkexec reaches polkit for Dux's administrator actions"):
+        # Reboot targets, battery charge mode, the task manager's root actions.
+        as_user('[ "$(command -v pkexec)" = /run/wrappers/bin/pkexec ] && [ -u /run/wrappers/bin/pkexec ]')
+        out = machine.succeed(user_cmd("pkexec --disable-internal-agent true 2>&1 || true"))
+        assert "must be setuid root" not in out, out
+
     with subtest("the wallpaper shows from the start and Dux Shell takes it over"):
         journal = "journalctl --user -u wallpaper-preload -o cat"
         wait_as_user(f"{journal} | grep -q 'handing over'", timeout=120)
