@@ -82,10 +82,16 @@ the update workflow, on `update/flake-lock`:
 | Build system, run tests | The system closure, then `nix flake check` (every check, the KVM-accelerated VM tests too), then the nvd package diff against the base revision in the run summary |
 | Report and merge the update | Update branch only: commit status and package diff on the pull request; fast-forwards `main` if everything passed |
 
-- **Binary cache:** what CI builds itself (about 300 paths: the unfree vendor packages, the
-  ONLYOFFICE font set, Lotus, generated files) is kept in the GitHub Actions cache by
-  magic-nix-cache, scoped per branch. Everything else comes from cache.nixos.org. CI uses
-  the cache only: the laptop never substitutes from it.
+- **Binary cache:** cache.nixos.org, the official cache (CI and laptop alike), serves about
+  1700 of the system's ~2000 paths. CI builds the other ~300 itself in about three minutes:
+  Lotus with its tests, the unfree vendor packages (VS Code, Zoom, Claude Code), glibc
+  locales and the generated configuration. A private cache for them was tested and left out
+  (2026-12-13). magic-nix-cache was throttled by GitHub's cache API within seconds by the
+  closure's lookups. A whole-store snapshot (cache-nix-action) is larger than the 10 GB
+  cache quota. A `file://` cache of just those paths is refused by Nix, which requires
+  every path they reference to be in the cache as well. A pushed cache (Cachix, Attic)
+  would also serve the laptop, but needs a service, a signing key and a filter keeping the
+  unfree packages private; for three minutes a run, not worth it.
 - Changes to Markdown files or `LICENSE` alone don't run CI. Neither do pull requests that
   change nothing but `flake.lock`; that filter keeps the update workflow's pull requests from
   queueing runs that wait for approval. Start CI for such a branch by hand:

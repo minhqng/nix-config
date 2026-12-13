@@ -91,16 +91,8 @@ jobs:
             exit 1
           fi
 
-      # Caches what CI builds itself (about 300 paths: the unfree vendor packages, the
-      # ONLYOFFICE font set, Lotus, generated files) in the GitHub Actions cache, scoped per
-      # branch. Everything else comes from cache.nixos.org. CI only: the laptop never
-      # substitutes from it.
-      - name: Binary cache (GitHub Actions cache)
-        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
-        with:
-          use-flakehub: disabled
-          diagnostic-endpoint: ""
-
+      # cache.nixos.org serves about 1700 of the system's ~2000 paths; CI builds the rest
+      # (about three minutes). docs/updates.md, "Binary cache", explains why no extra cache.
       - name: Build the system
         id: system
         run: |
