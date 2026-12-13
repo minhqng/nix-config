@@ -156,13 +156,28 @@ Local package checks run at build time as well (Lotus' upstream tests).
 - Branch and pull-request handling (fresh, identical, newer, someone else's commits, nothing
   to update) and the report-and-merge step (pass, main moved on, refused, failure, draft,
   superseded commit, no pull request, slow merge detection) checked against a local remote
-  with a stubbed `gh`. The real fast-forward merge runs with the first update on the new
-  workflow.
-- This week's update (#2: nixpkgs `f13cc22` → `a349d4b`, Home Manager, nix-packages) passed
-  the previous workflow's checks (evaluation, lint, scan, system, `fonts`, `policy`,
-  `tools`); its VM tests run when the update workflow next refreshes it.
+  with a stubbed `gh`.
+- This week's update (#2: nixpkgs `f13cc22` → `a349d4b`, Home Manager, nix-packages),
+  refreshed by the new workflow: CI passed every check, both VM tests included (system and
+  tests 8.5 min), put the nvd diff in the pull request (14 entries, among them Firefox
+  161.0.1 → 162.0 and Mesa 26.3.1 → 26.3.2) and fast-forwarded `main` to the tested commit
+  `52d5c47`; GitHub marked #2 merged and the branch was deleted. The refresh queued no
+  `pull_request` run.
 - `nix eval` of a clean checkout and of `git+file:…?rev=` give the same toplevel store path,
   so CI and the laptop compute the same system for a commit.
+
+### First boot of a CI-merged update (2026-12-13)
+
+- Generation 14 runs `rwcna93…-nixos-system-inspiron-7620-27.05.20261209.a349d4b`, the
+  path CI built and tested for `52d5c47` (`nixos-version --json` reports that revision);
+  kernel 7.3.8.
+- No failed system or user units; boot 15.3 s; the journal holds no warning or error the
+  previous boot did not.
+- `nix store verify --no-trust -r /run/current-system`: 1979 paths intact; btrfs device
+  stats all zero.
+- VA-API (iHD), the panel at 3072x1920 (scale 1.5) beside a 3440x1440 HDMI monitor at
+  100 Hz, PipeWire with the HDMI sinks, Wi-Fi, a Bluetooth keyboard, Fcitx5 and the
+  unlocked keyring verified; btrbk took its hourly snapshot; `fwupdmgr`: no updates.
 
 ## Hardware checklist (after the first boot)
 
@@ -221,7 +236,7 @@ updates.
 - [ ] Network printer found and prints; USB printer (IPP-over-USB) if available
 - [ ] Scanner found in Document Scanner
 - [ ] USB drive and phone (MTP) mount in Dux Files; Thunderbolt dock authorized
-- [ ] `fwupdmgr get-devices` lists the system firmware
+- [x] `fwupdmgr get-devices` lists the system firmware
 
 **Apps and data**
 - [ ] `import-windows-fonts --from-windows` imports; ONLYOFFICE lists the Windows fonts
