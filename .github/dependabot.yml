@@ -1,0 +1,16 @@
+# Keeps the SHA-pinned actions in .github/workflows current. Grouped into one monthly pull
+# request, a week after a release (a compromised release is usually caught by then). These
+# are reviewed and merged by hand; CI tests them like any pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore(ci)

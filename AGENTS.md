@@ -50,4 +50,6 @@ reviewed and activated by its owner.
   An override of a nixpkgs package must retire itself once nixpkgs catches up
   (see pkgs/fcitx5-lotus.nix).
 - Unfree packages are allowed by name in modules/nixos/core/nixpkgs.nix.
+- `flake.lock` moves through the weekly update pull request, which CI tests and merges
+  (docs/updates.md). Don't bundle input updates with other changes.
 - Commits: Conventional Commits (`feat(desktop): …`, `fix(fonts): …`).

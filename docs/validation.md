@@ -3,7 +3,9 @@
 ## Automated checks
 
 `nix flake check` runs everything below (`-L` for logs). Individual checks:
-`nix build .#checks.x86_64-linux.<name> -L`.
+`nix build .#checks.x86_64-linux.<name> -L`. CI runs all of them, the VM tests with KVM, for
+every push to `main`, every pull request and the weekly input update, which reaches `main`
+only when they pass (docs/updates.md).
 
 | Check | What it proves |
 |---|---|
@@ -135,6 +137,32 @@ Local package checks run at build time as well (Lotus' upstream tests).
   own parser finds `Boot0001` "Windows Boot Manager" matching the saved entry; the
   firmware accepts BootNext 0001 (set and cleared again, BootOrder unchanged). `desktop`
   checks the wrapper in the VM. The reboot itself is in the hardware checklist.
+
+### Update pipeline and CI (2026-12-13)
+
+- CI on a GitHub-hosted runner (4 vCPU, KVM): evaluation, lint and secret scan 42 s; system
+  closure 5–6 min (cache.nixos.org serves about 1700 of ~2000 paths; Lotus with its tests,
+  VS Code, Zoom, Claude Code, glibc locales and cups are built); every check including both
+  VM tests 3 min (`desktop` script 107 s, `splash` 35 s, the guest kernel reports KVM);
+  package diff 17 s. About ten minutes a run; 87 GiB free, so no disk clean-up.
+- magic-nix-cache: GitHub throttled it four seconds into the system build ("rate limit
+  exceeded"); it uploaded nothing and left about 4000 failed lookups in the log. Removed
+  (docs/updates.md, "Binary cache").
+- Update workflow, run by hand: GitHub Actions opens the pull request (the setting that made
+  the 2026-12-12 run fail is on), the commit carries the pending CI status, and CI is
+  dispatched on the branch. A second run reports "#2 already proposes these inputs on the
+  current main" and pushes nothing. GitHub queued the bot pull request's own `pull_request`
+  run as waiting for approval, as documented; ci.yml now skips lock-only pull requests.
+- Branch and pull-request handling (fresh, identical, newer, someone else's commits, nothing
+  to update) and the report-and-merge step (pass, main moved on, refused, failure, draft,
+  superseded commit, no pull request, slow merge detection) checked against a local remote
+  with a stubbed `gh`. The real fast-forward merge runs with the first update on the new
+  workflow.
+- This week's update (#2: nixpkgs `f13cc22` → `a349d4b`, Home Manager, nix-packages) passed
+  the previous workflow's checks (evaluation, lint, scan, system, `fonts`, `policy`,
+  `tools`); its VM tests run when the update workflow next refreshes it.
+- `nix eval` of a clean checkout and of `git+file:…?rev=` give the same toplevel store path,
+  so CI and the laptop compute the same system for a commit.
 
 ## Hardware checklist (after the first boot)
 
