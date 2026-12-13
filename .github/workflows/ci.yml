@@ -3,31 +3,39 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", LICENSE]
   pull_request:
+    # flake.lock-only pull requests come from update.yml. Events caused by its GITHUB_TOKEN
+    # would only queue runs waiting for approval, so it dispatches this workflow instead.
+    paths-ignore: ["**.md", LICENSE, flake.lock]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash # -e and -o pipefail
+
 jobs:
   check:
     name: Evaluate, lint, scan
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for the secret scan
+          persist-credentials: false
 
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-      - name: Evaluate the workstation
-        run: nix eval --raw .#nixosConfigurations.inspiron-7620.config.system.build.toplevel.drvPath
 
       - name: Evaluate every flake output and check
         run: nix flake check --no-build --show-trace
@@ -38,28 +46,219 @@ jobs:
       - name: Secret scan
         run: nix develop --command gitleaks git --redact --no-banner .
 
-  # Builds the complete system closure and the generated-config checks. The VM desktop
-  # test needs more time than hosted runners allow; run it locally (docs/validation.md).
+  # The complete system and every flake check, the QEMU VM tests included (KVM is available
+  # on GitHub-hosted Linux runners for public repositories), then the package diff against
+  # the base revision.
   build:
-    name: Build system and checks
+    name: Build system, run tests
     runs-on: ubuntu-latest
     needs: check
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    outputs:
+      system: ${{ steps.system.outputs.path }}
+      diff: ${{ steps.diff.outputs.diff }}
     steps:
-      - name: Free disk space
+      # Two system closures (about 18 GiB each) for a lock update's diff, plus the VM tests.
+      # Runners usually have room; deleting preinstalled SDKs costs a minute and a half.
+      - name: Free disk space if needed
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
+          avail=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          echo "Available: ${avail} GiB"
+          if [ "$avail" -lt 60 ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            df -h /
+          fi
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the base revision for the package diff
+          persist-credentials: false
 
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            system-features = nixos-test benchmark big-parallel kvm
 
-      - name: Build
-        run: >-
-          nix build --print-build-logs --keep-going
-          .#checks.x86_64-linux.toplevel
-          .#checks.x86_64-linux.fonts
-          .#checks.x86_64-linux.policy
-          .#checks.x86_64-linux.tools
+      # Without KVM, QEMU falls back to emulation and the VM tests crawl into their timeouts.
+      - name: Require KVM
+        run: |
+          if [ ! -w /dev/kvm ]; then
+            echo "::error::/dev/kvm is not available; the VM tests need hardware virtualisation."
+            exit 1
+          fi
+
+      # Caches what CI builds itself (about 300 paths: the unfree vendor packages, the
+      # ONLYOFFICE font set, Lotus, generated files) in the GitHub Actions cache, scoped per
+      # branch. Everything else comes from cache.nixos.org. CI only: the laptop never
+      # substitutes from it.
+      - name: Binary cache (GitHub Actions cache)
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        with:
+          use-flakehub: disabled
+          diagnostic-endpoint: ""
+
+      - name: Build the system
+        id: system
+        run: |
+          nix build --print-build-logs --out-link system \
+            .#nixosConfigurations.inspiron-7620.config.system.build.toplevel
+          echo "path=$(readlink system)" >>"$GITHUB_OUTPUT"
+
+      - name: Run every check, including the QEMU VM tests
+        run: nix flake check --print-build-logs --keep-going
+
+      # Informational: never fails the run.
+      - name: Package diff against the base revision
+        id: diff
+        if: ${{ !cancelled() && steps.system.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          SYSTEM: ${{ steps.system.outputs.path }}
+        run: |
+          case "$EVENT" in
+            push) base=$BEFORE ;;
+            pull_request) base=$PR_BASE ;;
+            *) base=$(git merge-base HEAD origin/main) ;;
+          esac
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null || [ "$base" = "$(git rev-parse HEAD)" ]; then
+            echo "No base revision to compare with."
+            exit 0
+          fi
+          nix build --out-link base-system \
+            "git+file://$PWD?rev=$base#nixosConfigurations.inspiron-7620.config.system.build.toplevel"
+          nix shell --inputs-from . nixpkgs#nvd --command \
+            nvd --color never diff base-system system >"$RUNNER_TEMP/diff.txt"
+
+          {
+            echo "### System"
+            echo "\`$SYSTEM\`"
+            echo
+            echo "### Package changes against ${base:0:12}"
+            echo '```'
+            cat "$RUNNER_TEMP/diff.txt"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+
+          # Pull request descriptions hold 65536 characters.
+          delimiter="EOF_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+          {
+            echo "diff<<$delimiter"
+            if [ "$(wc -c <"$RUNNER_TEMP/diff.txt")" -gt 50000 ]; then
+              head -c 50000 "$RUNNER_TEMP/diff.txt"
+              echo
+              echo "[truncated; the full diff is in the run summary]"
+            else
+              cat "$RUNNER_TEMP/diff.txt"
+            fi
+            echo "$delimiter"
+          } >>"$GITHUB_OUTPUT"
+
+  # The lock-update pull request (update.yml): report the result on it, and fast-forward
+  # main to the tested commit when every check passed. A fast-forward keeps the commit, so
+  # the laptop builds exactly the system CI built (same store path).
+  update-pr:
+    name: Report and merge the update
+    runs-on: ubuntu-latest
+    needs: [check, build]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/update/flake-lock' }}
+    timeout-minutes: 10
+    permissions:
+      contents: write # move main, delete the branch
+      pull-requests: write # update the description, comment
+      statuses: write # the CI status on the commit
+      actions: write # re-run update.yml when main moved on
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: update/flake-lock
+      BASE: main
+      SHA: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PASSED: ${{ needs.check.result == 'success' && needs.build.result == 'success' }}
+      SYSTEM: ${{ needs.build.outputs.system }}
+      DIFF: ${{ needs.build.outputs.diff }}
+    steps:
+      - name: Report, then merge if everything passed
+        run: |
+          if [ "$PASSED" = true ]; then
+            state=success description="Checks, system build and VM tests passed"
+          else
+            state=failure description="Checks, system build or VM tests failed"
+          fi
+          # Checks of dispatched runs don't show on pull requests; a commit status does.
+          gh api "repos/$GH_REPO/statuses/$SHA" --silent -f state="$state" -f context=CI \
+            -f description="$description" -f target_url="$RUN_URL"
+
+          pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open \
+            --json number,headRefOid,isDraft --jq '.[] | "\(.number) \(.headRefOid) \(.isDraft)"')
+          if [ -z "$pr" ]; then
+            echo "No open update pull request."
+            exit 0
+          fi
+          read -r number head draft <<<"$pr"
+          if [ "$head" != "$SHA" ]; then
+            echo "#$number has moved on to $head, which gets its own run."
+            exit 0
+          fi
+
+          # Replace an earlier report at the end of the description.
+          gh pr view "$number" --json body --jq .body | sed '/^<!-- ci-report -->$/,$d' >"$RUNNER_TEMP/body.md"
+          {
+            echo '<!-- ci-report -->'
+            echo "**CI: $state** for $SHA ([run]($RUN_URL))"
+            if [ -n "$SYSTEM" ]; then
+              echo
+              echo "System: \`$SYSTEM\`"
+            fi
+            if [ -n "$DIFF" ]; then
+              echo
+              echo '<details open><summary>Package changes (nvd)</summary>'
+              echo
+              echo '```'
+              printf '%s\n' "$DIFF"
+              echo '```'
+              echo '</details>'
+            fi
+          } >>"$RUNNER_TEMP/body.md"
+          gh pr edit "$number" --body-file "$RUNNER_TEMP/body.md"
+
+          if [ "$PASSED" != true ]; then
+            gh pr comment "$number" --body "CI failed for $SHA, so nothing was merged: $RUN_URL
+          The next update run retries with the newest inputs. To keep this branch instead, push a fix to it; the update workflow then leaves it alone."
+            exit 0
+          fi
+          if [ "$draft" = true ]; then
+            echo "#$number is a draft: held, not merged."
+            exit 0
+          fi
+
+          # Fast-forward only: GitHub refuses if main moved on while CI ran. Then the update is
+          # regenerated on top of the new main and tested again.
+          if ! out=$(gh api -X PATCH "repos/$GH_REPO/git/refs/heads/$BASE" -f sha="$SHA" -F force=false 2>&1); then
+            if grep -q "not a fast forward" <<<"$out"; then
+              echo "::notice::$BASE moved on while CI ran; regenerating the update on top of it."
+              gh workflow run update.yml --ref "$BASE"
+              exit 0
+            fi
+            echo "::error::Could not move $BASE to $SHA: $out"
+            exit 1
+          fi
+          echo "$BASE is now $SHA."
+
+          # GitHub marks the pull request merged once it finds the commit on main. Deleting the
+          # branch before that would close it unmerged, so wait for it.
+          for _ in $(seq 12); do
+            if [ "$(gh pr view "$number" --json state --jq .state)" = MERGED ]; then
+              gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH" --silent
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::#$number is not marked merged yet; $BRANCH stays until the next update run reuses it."

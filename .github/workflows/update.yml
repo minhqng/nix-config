@@ -1,61 +1,111 @@
 name: Update flake inputs
 
-# Proposes a lock-file update as a pull request; nothing is merged or deployed
-# automatically. Review with docs/updates.md, then merge and rebuild locally.
+# Proposes the week's lock-file update as one pull request on a fixed branch. CI tests it
+# (dispatched here: events from GITHUB_TOKEN don't start pull_request runs) and merges it
+# when every check passes. Nothing is deployed: on the laptop, `git pull` and `nh os boot`
+# (docs/updates.md). Needs the repository setting "Allow GitHub Actions to create and
+# approve pull requests".
 on:
   schedule:
     - cron: "0 2 * * 6" # Saturday 09:00 in Asia/Ho_Chi_Minh
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: flake-update
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash # -e and -o pipefail
+
 jobs:
   update:
     name: Propose input updates
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the update branch
+      pull-requests: write # open, refresh or close the pull request
+      statuses: write # mark the commit pending until CI reports
+      actions: write # dispatch CI on the branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: update/flake-lock
+      BASE: main
+      BOT_NAME: github-actions[bot]
+      BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
     steps:
-      - name: Checkout
+      # Keeps the token for `git push` below; this job uploads no artifacts.
+      - name: Checkout # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # also when run by hand from another branch
+          fetch-depth: 0 # compare with the existing update branch
 
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
-      - name: Update the lock file
-        run: nix flake update 2>&1 | tee "$RUNNER_TEMP/update.log"
-
-      - name: Evaluate the updated workstation
+      - name: Update flake.lock
         run: |
-          nix eval --raw .#nixosConfigurations.inspiron-7620.config.system.build.toplevel.drvPath
-          nix flake check --no-build
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+          nix flake update --commit-lock-file \
+            --option commit-lock-file-summary "chore(flake): update inputs"
 
-      - name: Open a pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Push the branch, open or refresh the pull request, start CI
         run: |
-          if git diff --quiet flake.lock; then
+          pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[].number')
+          remote=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH" || true)
+
+          # Never overwrite someone's fixes on the branch.
+          if [ -n "$remote" ]; then
+            others=$(git log --format=%ae "origin/$BASE..$remote" | grep -vxF "$BOT_EMAIL" || true)
+            if [ -n "$others" ]; then
+              echo "::warning::$BRANCH has commits by someone else; leaving it and its pull request alone."
+              exit 0
+            fi
+          fi
+
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$BASE")" ]; then
             echo "All inputs are current."
+            if [ -n "$pr" ]; then
+              gh pr close "$pr" --delete-branch --comment "$BASE already has these inputs or newer ones."
+            fi
             exit 0
           fi
-          branch="update/flake-lock-$(date -u +%Y-%m-%d)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch --create "$branch"
-          git commit --quiet --message "chore(flake): update inputs" flake.lock
-          git push origin "$branch"
+
+          if [ -n "$pr" ] && [ "$(git rev-parse "$remote^{tree}")" = "$(git rev-parse "HEAD^{tree}")" ] &&
+            [ "$(git rev-parse "$remote~1")" = "$(git rev-parse "origin/$BASE")" ]; then
+            echo "#$pr already proposes these inputs on the current $BASE."
+            exit 0
+          fi
+
+          # One branch, rebuilt from main each time; the lease refuses if it changed meanwhile.
+          git push --force-with-lease="refs/heads/$BRANCH:$remote" origin "HEAD:refs/heads/$BRANCH"
+
           {
-            echo "Automated \`nix flake update\`. The updated system evaluates; build, test and"
-            echo "compare it locally before merging (docs/updates.md)."
+            echo "Weekly \`nix flake update\`. CI builds the system and runs every check, including the"
+            echo "QEMU VM tests, adds the package diff below and merges this pull request when"
+            echo "everything passes. Nothing is deployed: on the laptop, \`git pull\` and \`nh os boot\`"
+            echo "(docs/updates.md)."
+            echo
+            echo "To hold the update, mark this pull request as a draft. To fix a breakage, push to"
+            echo "this branch; the update workflow then leaves it alone."
             echo
             echo '```'
-            cat "$RUNNER_TEMP/update.log"
+            git log -1 --format=%b | sed -E "s/\?narHash=[^']*//g"
             echo '```'
           } >"$RUNNER_TEMP/body.md"
-          gh pr create --base "${{ github.ref_name }}" --head "$branch" \
-            --title "flake.lock: update inputs ($(date -u +%Y-%m-%d))" \
-            --body-file "$RUNNER_TEMP/body.md"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "$BASE" --head "$BRANCH" --title "chore(flake): update inputs" \
+              --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" --silent \
+            -f state=pending -f context=CI -f description="Checks, system build and VM tests running" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/ci.yml?query=branch%3A$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"

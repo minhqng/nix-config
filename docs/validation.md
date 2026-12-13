@@ -3,7 +3,9 @@
 ## Automated checks
 
 `nix flake check` runs everything below (`-L` for logs). Individual checks:
-`nix build .#checks.x86_64-linux.<name> -L`.
+`nix build .#checks.x86_64-linux.<name> -L`. CI runs all of them, the VM tests with KVM, for
+every push to `main`, every pull request and the weekly input update, which reaches `main`
+only when they pass (docs/updates.md).
 
 | Check | What it proves |
 |---|---|

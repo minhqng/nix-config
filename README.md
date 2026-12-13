@@ -42,9 +42,9 @@ docs/                        architecture, installation, operations
 ## Everyday commands
 
 ```sh
-nh os switch                 # build, show the diff, activate (or: nh os boot)
-nh os switch --update        # update all inputs first
-nix flake check              # every check, including the desktop VM test (~5 min)
+git pull --ff-only           # take main, with CI's weekly tested input update
+nh os boot                   # build, show the diff, boot into it next (or: nh os switch)
+nix flake check              # every check, including the VM tests (~5 min)
 nix fmt                      # format
 nix develop                  # linters, nvd, nix-diff, mcp-nixos
 ```
@@ -56,7 +56,8 @@ nix develop                  # linters, nvd, nix-diff, mcp-nixos
 - [Desktop guide](docs/desktop.md): key bindings, meetings, input method, devices
 - [Presentations and displays](docs/presentation.md)
 - [Fonts](docs/fonts.md): coverage, fallback order, importing Windows fonts
-- [Updates](docs/updates.md): controlled updates, review, rollback
+- [Updates](docs/updates.md): weekly input updates tested and merged by CI, manual
+  deployment, rollback
 - [Backup and recovery](docs/backup-and-recovery.md): snapshots, restic, disaster recovery
 - [Validation](docs/validation.md): automated checks and the hardware checklist
 
