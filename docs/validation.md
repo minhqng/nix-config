@@ -204,6 +204,8 @@ updates.
 - [ ] `Super+P` → Mirror: projector shows the panel, both at native resolution, pointer visible, video smooth
 - [ ] `Super+P` → External only / Laptop only / Extend each work
 - [ ] Unplug while mirroring or in External only → the panel comes back within ~2 s
+- [ ] While mirroring, `notify-send test` shows no popup on either screen (the bar shows Do Not Disturb); after **Extend** Do Not Disturb is off again, and stays on if it was on before mirroring
+- [ ] While mirroring, Passwords and Keys (Seahorse) is a black box on the projector and normal on the panel
 - [ ] HDMI audio selectable in the control centre
 - [ ] Lid closed with HDMI connected keeps running; lid closed without → suspends
 
