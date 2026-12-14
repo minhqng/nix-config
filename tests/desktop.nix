@@ -136,6 +136,9 @@ pkgs.testers.runNixOSTest {
         assert calls and not unknown, f"no such Dux IPC function: {unknown}"
         for command in sorted(set(re.findall(r'\bspawn "([^"]+)"', config))):
             as_user(f"command -v {shlex.quote(command)}")
+        # niri validates actions in binds, not the ones spawned through `niri msg action`.
+        for action in sorted(set(re.findall(r'spawn "niri" "msg" "action" "([^"]+)"', config))):
+            as_user(f"niri msg action {shlex.quote(action)} --help >/dev/null")
 
     with subtest("pkexec reaches polkit for Dux's administrator actions"):
         # Reboot targets, battery charge mode, the task manager's root actions.

@@ -348,13 +348,13 @@ binds {
     }
 
     // === Input ===
-    XF86TouchpadToggle allow-when-locked=true repeat=false {
-        spawn "niri" "msg" "action" "toggle-touchpad";
-    }
-    XF86TouchpadOn allow-when-locked=true repeat=false {
+    // Keys that switch the touchpad in firmware report the result; Dux shows it. There is no
+    // XF86TouchpadToggle bind: niri 26.04 has no action to switch the touchpad (its
+    // `toggle-touchpad` comes after 26.04), and Dux 2.1.2 has no IPC for it.
+    XF86TouchpadOn allow-when-locked=true repeat=false hotkey-overlay-title=null {
         spawn "dms" "ipc" "call" "niri" "showTouchpadOsd" "true";
     }
-    XF86TouchpadOff allow-when-locked=true repeat=false {
+    XF86TouchpadOff allow-when-locked=true repeat=false hotkey-overlay-title=null {
         spawn "dms" "ipc" "call" "niri" "showTouchpadOsd" "false";
     }
 
