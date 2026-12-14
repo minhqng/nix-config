@@ -7,7 +7,9 @@ let
   btrfsOptions = [
     "compress=zstd:1" # best throughput/ratio balance on NVMe (Fedora's default)
     "noatime"
-    "discard=async" # continuous TRIM; no fstrim timer needed
+    # Continuous TRIM of freed extents. NixOS's weekly fstrim timer stays on (its default):
+    # it also trims the ESP, which is mounted without discard.
+    "discard=async"
   ];
 in
 {
