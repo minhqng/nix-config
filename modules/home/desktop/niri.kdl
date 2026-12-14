@@ -234,8 +234,8 @@ recent-windows {
 // them in Settings → Keyboard shortcuts; overrides are written to dms/binds.kdl.
 //
 // Directional keys (arrows and H/J/K/L) share one grammar (docs/desktop.md):
-//   Super+key              go: columns ←/→, windows then workspaces ↑/↓, continuing onto
-//                          the next monitor or workspace at the edge
+//   Super+key              go: columns ←/→; windows ↑/↓, continuing onto the workspace
+//                          above or below at the end of the column
 //   Super+Shift+key        take the focused column or window along the same way
 //   Super+Ctrl+key         jump to the monitor in that direction
 //   Super+Ctrl+Shift+key   send the column to that monitor
@@ -371,26 +371,29 @@ binds {
     Mod+W { toggle-column-tabbed-display; }
     Mod+Shift+W hotkey-overlay-title="Create window rule" { spawn "dms" "ipc" "call" "window-rules" "toggle"; }
 
-    // === Focus: onto the next workspace or monitor at the edge ===
-    Mod+Left  { focus-column-or-monitor-left; }
+    // === Focus: ↑/↓ continue onto the next workspace at the end of a column ===
+    // ←/→ stay on the monitor (Ctrl crosses monitors): niri finds the monitor to the right
+    // by direction, not adjacency, so while mirroring the projector parked beside the panel
+    // would take the focus from the slides.
+    Mod+Left  { focus-column-left; }
     Mod+Down  { focus-window-or-workspace-down; }
     Mod+Up    { focus-window-or-workspace-up; }
-    Mod+Right { focus-column-or-monitor-right; }
-    Mod+H     { focus-column-or-monitor-left; }
+    Mod+Right { focus-column-right; }
+    Mod+H     { focus-column-left; }
     Mod+J     { focus-window-or-workspace-down; }
     Mod+K     { focus-window-or-workspace-up; }
-    Mod+L     { focus-column-or-monitor-right; }
+    Mod+L     { focus-column-right; }
     Mod+BackSpace hotkey-overlay-title="Previous Workspace" { focus-workspace-previous; }
 
     // === Move: Shift takes the column or window along ===
-    Mod+Shift+Left  { move-column-left-or-to-monitor-left; }
+    Mod+Shift+Left  { move-column-left; }
     Mod+Shift+Down  { move-window-down-or-to-workspace-down; }
     Mod+Shift+Up    { move-window-up-or-to-workspace-up; }
-    Mod+Shift+Right { move-column-right-or-to-monitor-right; }
-    Mod+Shift+H     { move-column-left-or-to-monitor-left; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+H     { move-column-left; }
     Mod+Shift+J     { move-window-down-or-to-workspace-down; }
     Mod+Shift+K     { move-window-up-or-to-workspace-up; }
-    Mod+Shift+L     { move-column-right-or-to-monitor-right; }
+    Mod+Shift+L     { move-column-right; }
 
     // === Columns ===
     Mod+Home { focus-column-first; }

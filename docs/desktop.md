@@ -14,7 +14,7 @@ H/J/K/L) follows the same grammar: `Super` goes, `Shift` takes the window along,
 
 | Keys | Action |
 |---|---|
-| `Super+←` / `Super+→` | Column to the left / right; past the last column, the next monitor |
+| `Super+←` / `Super+→` | Column to the left / right |
 | `Super+↑` / `Super+↓` | Window above / below; past the end of the column, the workspace above / below |
 | `Super+Shift+←` … `Super+Shift+↓` | Take the column (←/→) or the window (↑/↓) along the same way |
 | `Super+Ctrl+←` … `Super+Ctrl+↓` | Monitor in that direction |

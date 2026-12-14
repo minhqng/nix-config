@@ -141,9 +141,10 @@ keys stay as the user or the application left them.
   with key enrollment; it is out of scope here.
 - **One keymap grammar.** Dux's niri template mixes niri's convention (Ctrl carries the
   column) with its own (Shift carries). The keymap uses one rule for every direction key:
-  `Super` goes, `Shift` takes the window along, `Ctrl` works with monitors. Focus and
-  moves continue across the edge onto the next workspace or monitor. Modes and states
-  are on `Super+Alt`. The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the
+  `Super` goes, `Shift` takes the window along, `Ctrl` works with monitors. `↑`/`↓`
+  continue onto the next workspace at the end of a column. `←`/`→` do not cross onto
+  another monitor: niri picks "the monitor to the right" by direction, not adjacency, so
+  while mirroring it would be the parked projector. Modes and states are on `Super+Alt`. The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the
   earlier keymaps used them. `tests/keymap-check.py` (lint) keeps the docs' key tables and
   `niri.kdl` in agreement and rejects duplicates. The VM test checks that every bound Dux
   IPC call exists in the running shell.
