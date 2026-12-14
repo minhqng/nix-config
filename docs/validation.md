@@ -229,8 +229,9 @@ updates.
 - [ ] Boot splash: the author's colours on pure black, the NixOS logo with a light running round it, opening with a glitch burst and repeating it every 3.8 s, centred and crisp on the panel, with and without the external display connected
 
 **Boot and display**
-- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter with no boot menu in between: no `/sys/firmware/efi/efivars/LoaderConfigTimeout-*` (else `sudo bootctl set-timeout ""`) and `systemd-analyze` reports the loader under 1 s; `uname -r` is the latest stable series
+- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter with no boot menu in between: no `/sys/firmware/efi/efivars/LoaderConfigTimeout-*` (else `sudo bootctl set-timeout ""`) and `systemd-analyze` reports the loader at most 1.6 s (reading the kernel and initrd through the firmware takes about 1.4 s), kernel + initrd at most 4 s and `graphical.target` at most 3 s into userspace; `uname -r` is the latest stable series
 - [ ] Holding Space during start-up shows the boot menu with the previous generations
+- [ ] With an external display connected, the function row's display-switch key (if the keyboard has one) opens the `display-mode` menu once; it may arrive as `XF86Display` or as `Super+P`, and both are bound
 - [ ] Internal panel at 3072×1920 with sensible scale; text crisp in GTK, Qt, Brave, VS Code, XWayland (Zoom)
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
 - [ ] Brightness keys and OSD; external monitor brightness via DDC/CI
@@ -243,6 +244,7 @@ updates.
 - [ ] Unplug while mirroring or in External only → the panel comes back within ~2 s
 - [ ] While mirroring, `notify-send test` shows no popup on either screen (the bar shows Do Not Disturb); after **Extend** Do Not Disturb is off again, and stays on if it was on before mirroring
 - [ ] While mirroring, Passwords and Keys (Seahorse) is a black box on the projector and normal on the panel
+- [ ] While mirroring, `Super+←` / `Super+→` stay on the panel: the projector's mirror window never takes the focus
 - [ ] HDMI audio selectable in the control centre
 - [ ] Lid closed with HDMI connected keeps running; lid closed without → suspends
 
@@ -258,13 +260,18 @@ updates.
 - [ ] ONLYOFFICE: a document in Aptos and one in Calibri show those fonts (not substitutes) in the font box
 - [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing; a two-finger click is a right click anywhere on the pad (clickfinger; on an install that predates the seed, choose it once in Dux Settings → Mouse & Touchpad → Click method)
 - [ ] Media, volume, mic-mute and keyboard-backlight keys
+- [ ] `Super+Alt+D` shows and hides the Do Not Disturb icon on the bar's control-centre button; `Super+Alt+P` and `Super+Alt+A` show the new power profile and audio output on screen; `Super+Alt+T` switches light and dark (on an install older than these defaults, see "Modes and states" in docs/desktop.md)
+- [ ] Two monitors in Extend: `Super+Ctrl+←/→` moves the focus between them and `Super+Shift+Ctrl+←/→` takes the column along; `Super+↓` at the bottom of a column goes on to the workspace below
 
 **Authentication**
 - [ ] `fprintd-enroll`; then `sudo true`, an admin prompt (e.g. Printers) and the lock screen accept the finger
 - [ ] After login, Brave / VS Code / Zoom never ask to unlock the keyring
 
 **Power**
-- [ ] Lid close → lock + suspend; resume restores Wi-Fi, Bluetooth audio and displays
+- [ ] Lid close → lock + suspend. On opening, without touching anything: the lock screen within 3 s, Wi-Fi within 10 s, the Bluetooth keyboard within 5 s, displays restored; `/sys/power/suspend_stats/fail` stays 0
+- [ ] Idle power on battery (panel at 40 %, Wi-Fi and Bluetooth on, no browser), averaged over 3 minutes: at most 7 W (good: 6 W; investigate above 9 W)
+- [ ] A lid-closed suspend of 30 min or more spends at least 90 % of the time in S0ix; overnight on battery the charge drops by at most 1 % of full charge per hour (target 0.5 %/h; about 2 %/h means S0ix was not reached)
+- [ ] Thermal headroom: on AC in Performance, under a 5-minute all-core load, the package sustains more than the 20 W that Balanced allows. If it stays near 20 W below 85 °C, try thermald (`services.thermald.enable`) and keep it only if sustained power rises and idle power does not get worse
 - [ ] Power profiles change `/sys/firmware/acpi/platform_profile`
 - [ ] Battery charge mode (Dux Settings → Battery) changes `/sys/class/power_supply/BAT0/charge_types`
 - [ ] Idle on battery: screen off + lock at 5 min, suspend at 15 min
@@ -274,6 +281,7 @@ updates.
 - [ ] Wi-Fi (WPA2/WPA3, enterprise if used), VPN import (.ovpn / OpenConnect), Bluetooth headset (A2DP + microphone)
 - [ ] Network printer found and prints; USB printer (IPP-over-USB) if available
 - [ ] Scanner found in Document Scanner
+- [ ] Speakers: covering the grilles on the underside does not nearly silence the sound, because the top speakers play too. The kernel's top-speaker quirk list lacks this model's ID (1028:0b3c), and pin 0x17 is unconnected. If the top speakers are silent, `options snd_sof_intel_hda_generic hda_model=1028:0b71` in `boot.extraModprobeConfig` borrows a sibling model's quirk; afterwards `/sys/class/sound/hwC0D0/driver_pin_configs` lists `0x17 0x90170150`, and the headset microphone and HDMI audio still work
 - [ ] USB drive and phone (MTP) mount in Dux Files; Thunderbolt dock authorized
 - [x] `fwupdmgr get-devices` lists the system firmware
 
@@ -282,3 +290,48 @@ updates.
 - [ ] `podman run --rm quay.io/podman/hello`, `docker run --rm hello-world`; Podman Desktop connects
 - [ ] `/.snapshots` has hourly `home.*` snapshots after a couple of hours
 - [ ] (When enabled) `sudo restic-offsite snapshots` lists a backup after the first daily run
+
+## Power measurements
+
+On battery for at least 10 minutes (on AC the battery reports about 1 mA), profile
+Balanced. Idle power, starting a minute after the last input (the screen locks at 5 min):
+
+```sh
+for i in $(seq 36); do
+  echo "$(cat /sys/class/power_supply/BAT0/current_now) $(cat /sys/class/power_supply/BAT0/voltage_now)"
+  sleep 5
+done | awk '{ s += $1 * $2 / 1e12 } END { printf "mean %.2f W over %d samples\n", s / NR, NR }'
+```
+
+S0ix residency, after opening the lid:
+
+```sh
+hw=$(cat /sys/power/suspend_stats/last_hw_sleep) # µs in S0ix during the last suspend
+journalctl -k -b -o short-unix --no-pager | awk -v hw="$hw" '
+  /PM: suspend entry/ { e = $1 } /PM: suspend exit/ { x = $1 }
+  END { printf "suspended %.0f s, S0ix %.0f s (%.0f %%)\n", x - e, hw / 1e6, 100 * hw / 1e6 / (x - e) }'
+```
+
+Suspend drain overnight:
+
+```sh
+# Before closing the lid:
+echo "$(date +%s) $(cat /sys/class/power_supply/BAT0/charge_now)" >"$XDG_RUNTIME_DIR/drain-start"
+# After opening it:
+read -r t0 c0 <"$XDG_RUNTIME_DIR/drain-start"
+awk -v t0="$t0" -v c0="$c0" -v t1="$(date +%s)" \
+  -v c1="$(cat /sys/class/power_supply/BAT0/charge_now)" \
+  -v full="$(cat /sys/class/power_supply/BAT0/charge_full)" \
+  'BEGIN { h = (t1 - t0) / 3600; printf "%.1f h, %.2f %% of full charge per hour\n", h, 100 * (c0 - c1) / full / h }'
+```
+
+Sustained power limit per profile (no root needed); under load, `turbostat --show
+PkgWatt,PkgTmp` (root) shows what the package actually draws:
+
+```sh
+for p in power-saver balanced performance; do
+  powerprofilesctl set "$p"; sleep 2
+  echo "$p: PL1 $(($(cat /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw) / 1000000)) W"
+done
+powerprofilesctl set balanced
+```
