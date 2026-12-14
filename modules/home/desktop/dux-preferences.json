@@ -436,6 +436,7 @@
     "apps": "list"
   },
   "touchpadAccelSpeed": 0.3,
+  "touchpadClickMethod": "clickfinger",
   "useAutoLocation": true,
   "wallpaperBackgroundColorMode": "primary",
   "weatherProviders": [

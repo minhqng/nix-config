@@ -217,7 +217,7 @@ updates.
 - [ ] Vietnamese (Telex) with `Ctrl+Space` in Brave, Firefox, VS Code, Ghostty, Text Editor, ONLYOFFICE, Zoom chat
 - [ ] German (US): `RAlt+a/o/u/s/e` → ä ö ü ß €, `RAlt+Shift+a` → Ä, in the same apps; under Lotus `RAlt` is plain Alt; Left Alt shortcuts unchanged
 - [ ] ONLYOFFICE: a document in Aptos and one in Calibri show those fonts (not substitutes) in the font box
-- [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing
+- [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing; a two-finger click is a right click anywhere on the pad (clickfinger; on an install that predates the seed, choose it once in Dux Settings → Mouse & Touchpad → Click method)
 - [ ] Media, volume, mic-mute and keyboard-backlight keys
 
 **Authentication**

@@ -18,6 +18,10 @@ input {
         }
     }
 
+    // Only a fallback until Dux Shell starts: it rewrites dms/input.kdl from Settings →
+    // Mouse & Touchpad on every start, and pointing-device sections replace each other
+    // instead of merging (niri wiki, Configuration: Include), so this block never combines
+    // with Dux's. dux-preferences.json seeds Dux with these choices (and the pointer speed).
     touchpad {
         tap
         dwt
