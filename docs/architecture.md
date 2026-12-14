@@ -76,7 +76,7 @@ both system and user configuration.
 | File | Owner | How |
 |---|---|---|
 | `~/.config/niri/config.kdl` | Nix (read-only link) | Validated with `niri validate` at build time |
-| `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl`; `binds.kdl` last, so shell keybinding edits override defaults |
+| `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl`; `binds.kdl` last, so shell keybinding edits override defaults. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
 | `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); theme keys managed |
 | `~/.config/dms/themes/mineral-jade.json` | Nix (read-only link) | Dux custom theme generated from the palette |
 | `~/.config/gtk-{3,4}.0/gtk.css` | Nix (read-only link) | Imports Dux's `dank-colors.css` |
@@ -139,3 +139,28 @@ keys stay as the user or the application left them.
   then pin a specific series (`linuxPackages_6_NN`) until it is fixed (docs/updates.md).
 - **No Secure Boot (yet).** Lanzaboote can be added later as a separate, deliberate change
   with key enrollment; it is out of scope here.
+- **One keymap grammar.** Dux's niri template mixes niri's convention (Ctrl carries the
+  column) with its own (Shift carries). The keymap uses one rule for every direction key:
+  `Super` goes, `Shift` takes the window along, `Ctrl` works with monitors. Focus and
+  moves continue across the edge onto the next workspace or monitor. Modes and states
+  are on `Super+Alt`. The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the
+  earlier keymaps used them. `tests/keymap-check.py` (lint) keeps the docs' key tables and
+  `niri.kdl` in agreement and rejects duplicates. The VM test checks that every bound Dux
+  IPC call exists in the running shell.
+- **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
+  not screencasts, and does not report wl-mirror as a cast. So neither the popups'
+  `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.
+  The mirror unit therefore holds Do Not Disturb itself, from `ExecStartPre` to
+  `ExecStopPost`, through Dux's IPC, instead of a second notification policy.
+- **What is blanked in captures.** Notification popups are blanked in screencasts only:
+  Do Not Disturb covers the other cases, and blanking them in screenshots would surprise.
+  Keyring prompts and Seahorse are blanked in every capture except niri's interactive
+  screenshot UI (`block-out-from "screen-capture"`).
+- **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
+  it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices
+  (clickfinger, tap, natural scrolling, speed) live in Dux's settings, seeded from
+  `dux-preferences.json`. The block in `niri.kdl` is only the fallback until Dux starts.
+- **Boot menu timeout.** `boot.loader.timeout = 0` writes `loader.conf`, but systemd-boot
+  prefers the `LoaderConfigTimeout` EFI variable when it exists. It is written by
+  `bootctl set-timeout` and the menu's timeout keys. The configuration does not write
+  NVRAM; removing a stale variable is a one-off owner action (`bootctl set-timeout ""`).
