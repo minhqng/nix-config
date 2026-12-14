@@ -230,8 +230,19 @@ recent-windows {
 }
 
 // ---------------------------------------------------------------------------------------
-// Key bindings (Dux Shell defaults plus workstation additions). Change them in
-// Settings → Keyboard shortcuts; overrides are written to dms/binds.kdl.
+// Key bindings: Dux Shell's defaults, made consistent, plus workstation additions. Change
+// them in Settings → Keyboard shortcuts; overrides are written to dms/binds.kdl.
+//
+// Directional keys (arrows and H/J/K/L) share one grammar (docs/desktop.md):
+//   Super+key              go: columns ←/→, windows then workspaces ↑/↓, continuing onto
+//                          the next monitor or workspace at the edge
+//   Super+Shift+key        take the focused column or window along the same way
+//   Super+Ctrl+key         jump to the monitor in that direction
+//   Super+Ctrl+Shift+key   send the column to that monitor
+// Workspace keys: Super+PgUp/PgDn, U/I and 1-9 go there; with Shift the column comes along;
+// Super+Ctrl+PgUp/PgDn (U/I) moves the workspace itself. Super+Alt+letter switches a mode
+// or a state: night light, keep awake, Do Not Disturb, theme, power profile, audio output,
+// shared window or monitor.
 // ---------------------------------------------------------------------------------------
 
 binds {
@@ -265,6 +276,15 @@ binds {
     Mod+Shift+C hotkey-overlay-title="Color Picker" { spawn "dms" "ipc" "call" "color-picker" "toggle"; }
     Mod+Alt+N hotkey-overlay-title="Night Mode" { spawn "dms" "ipc" "call" "night" "toggle"; }
     Mod+Alt+I hotkey-overlay-title="Idle Inhibit" { spawn "dms" "ipc" "call" "inhibit" "toggle"; }
+    Mod+Alt+D hotkey-overlay-title="Do Not Disturb" {
+        spawn "dms" "ipc" "call" "notifications" "toggleDoNotDisturb";
+    }
+    Mod+Alt+T hotkey-overlay-title="Light / Dark Theme" { spawn "dms" "ipc" "call" "theme" "toggle"; }
+    Mod+Alt+P hotkey-overlay-title="Next Power Profile" {
+        spawn "dms" "ipc" "call" "powerprofile" "cycle";
+    }
+    // Speakers, HDMI/DisplayPort audio, a headset: the next output, with an OSD.
+    Mod+Alt+A hotkey-overlay-title="Next Audio Output" { spawn "dms" "ipc" "call" "audio" "cycleoutput"; }
     Mod+Comma hotkey-overlay-title="Settings" {
         spawn "dms" "ipc" "call" "settings" "focusOrToggle";
     }
@@ -351,34 +371,37 @@ binds {
     Mod+W { toggle-column-tabbed-display; }
     Mod+Shift+W hotkey-overlay-title="Create window rule" { spawn "dms" "ipc" "call" "window-rules" "toggle"; }
 
-    // === Focus ===
-    Mod+Left  { focus-column-left; }
-    Mod+Down  { focus-window-down; }
-    Mod+Up    { focus-window-up; }
-    Mod+Right { focus-column-right; }
-    Mod+H     { focus-column-left; }
-    Mod+J     { focus-window-down; }
-    Mod+K     { focus-window-up; }
-    Mod+L     { focus-column-right; }
+    // === Focus: onto the next workspace or monitor at the edge ===
+    Mod+Left  { focus-column-or-monitor-left; }
+    Mod+Down  { focus-window-or-workspace-down; }
+    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+Right { focus-column-or-monitor-right; }
+    Mod+H     { focus-column-or-monitor-left; }
+    Mod+J     { focus-window-or-workspace-down; }
+    Mod+K     { focus-window-or-workspace-up; }
+    Mod+L     { focus-column-or-monitor-right; }
+    Mod+BackSpace hotkey-overlay-title="Previous Workspace" { focus-workspace-previous; }
 
-    // === Move ===
-    Mod+Shift+Left  { move-column-left; }
-    Mod+Shift+Down  { move-window-down; }
-    Mod+Shift+Up    { move-window-up; }
-    Mod+Shift+Right { move-column-right; }
-    Mod+Shift+H     { move-column-left; }
-    Mod+Shift+J     { move-window-down; }
-    Mod+Shift+K     { move-window-up; }
-    Mod+Shift+L     { move-column-right; }
+    // === Move: Shift takes the column or window along ===
+    Mod+Shift+Left  { move-column-left-or-to-monitor-left; }
+    Mod+Shift+Down  { move-window-down-or-to-workspace-down; }
+    Mod+Shift+Up    { move-window-up-or-to-workspace-up; }
+    Mod+Shift+Right { move-column-right-or-to-monitor-right; }
+    Mod+Shift+H     { move-column-left-or-to-monitor-left; }
+    Mod+Shift+J     { move-window-down-or-to-workspace-down; }
+    Mod+Shift+K     { move-window-up-or-to-workspace-up; }
+    Mod+Shift+L     { move-column-right-or-to-monitor-right; }
 
     // === Columns ===
     Mod+Home { focus-column-first; }
     Mod+End  { focus-column-last; }
-    Mod+Ctrl+Home { move-column-to-first; }
-    Mod+Ctrl+End  { move-column-to-last; }
+    Mod+Shift+Home { move-column-to-first; }
+    Mod+Shift+End  { move-column-to-last; }
 
-    // === Monitors ===
+    // === Monitors: Ctrl ===
     Mod+Ctrl+Left  { focus-monitor-left; }
+    Mod+Ctrl+Down  { focus-monitor-down; }
+    Mod+Ctrl+Up    { focus-monitor-up; }
     Mod+Ctrl+Right { focus-monitor-right; }
     Mod+Ctrl+H     { focus-monitor-left; }
     Mod+Ctrl+J     { focus-monitor-down; }
@@ -399,6 +422,11 @@ binds {
         spawn "dms" "ipc" "call" "outputs" "cycleProfile";
     }
     Mod+Shift+P { power-off-monitors; }
+    // The display-switch key opens the same menu. The keyboard, Dell WMI and the ACPI video
+    // bus can all report it, so the cooldown absorbs a second copy of one press.
+    XF86Display repeat=false cooldown-ms=500 hotkey-overlay-title="Display Mode" {
+        spawn "display-mode" "menu";
+    }
 
     // === Screen sharing (niri "Dynamic Cast Target" in the portal picker) ===
     Mod+Alt+C hotkey-overlay-title="Share: Focused Window" { set-dynamic-cast-window; }
@@ -406,34 +434,30 @@ binds {
     Mod+Alt+X hotkey-overlay-title="Share: Stop Dynamic Target" { clear-dynamic-cast-target; }
 
     // === Workspaces ===
-    Mod+Page_Down      { focus-workspace-down; }
-    Mod+Page_Up        { focus-workspace-up; }
-    Mod+U              { focus-workspace-down; }
-    Mod+I              { focus-workspace-up; }
-    Mod+Ctrl+Down      { move-column-to-workspace-down; }
-    Mod+Ctrl+Up        { move-column-to-workspace-up; }
-    Mod+Ctrl+U         { move-column-to-workspace-down; }
-    Mod+Ctrl+I         { move-column-to-workspace-up; }
+    Mod+Page_Down { focus-workspace-down; }
+    Mod+Page_Up   { focus-workspace-up; }
+    Mod+U         { focus-workspace-down; }
+    Mod+I         { focus-workspace-up; }
+    Mod+Shift+Page_Down { move-column-to-workspace-down; }
+    Mod+Shift+Page_Up   { move-column-to-workspace-up; }
+    Mod+Shift+U         { move-column-to-workspace-down; }
+    Mod+Shift+I         { move-column-to-workspace-up; }
+    Mod+Ctrl+Page_Down  { move-workspace-down; }
+    Mod+Ctrl+Page_Up    { move-workspace-up; }
+    Mod+Ctrl+U          { move-workspace-down; }
+    Mod+Ctrl+I          { move-workspace-up; }
     Mod+Alt+R hotkey-overlay-title="Rename Workspace" {
         spawn "dms" "ipc" "call" "workspace-rename" "open";
     }
-    Mod+Shift+Page_Down { move-workspace-down; }
-    Mod+Shift+Page_Up   { move-workspace-up; }
-    Mod+Shift+U         { move-workspace-down; }
-    Mod+Shift+I         { move-workspace-up; }
 
-    Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
-    Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
-    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
-    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
+    // Wheel: workspaces; with Shift (or a horizontal wheel), columns. Windows are moved with
+    // the mouse by dragging (Super+drag, or in the overview).
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
     Mod+WheelScrollRight      { focus-column-right; }
     Mod+WheelScrollLeft       { focus-column-left; }
-    Mod+Ctrl+WheelScrollRight { move-column-right; }
-    Mod+Ctrl+WheelScrollLeft  { move-column-left; }
-    Mod+Shift+WheelScrollDown      { focus-column-right; }
-    Mod+Shift+WheelScrollUp        { focus-column-left; }
-    Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
-    Mod+Ctrl+Shift+WheelScrollUp   { move-column-left; }
+    Mod+Shift+WheelScrollDown { focus-column-right; }
+    Mod+Shift+WheelScrollUp   { focus-column-left; }
 
     Mod+1 { focus-workspace 1; }
     Mod+2 { focus-workspace 2; }

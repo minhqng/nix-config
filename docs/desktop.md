@@ -2,9 +2,50 @@
 
 `Super` is the Mod key. `Super+Shift+/` shows every binding; Dux Settings → Keyboard
 Shortcuts edits them (saved in `~/.config/niri/dms/binds.kdl`, which overrides the
-defaults below).
+defaults below). The lint check fails if a key in these tables is not bound in
+`modules/home/desktop/niri.kdl`, or if a key is bound twice.
 
-## Essentials
+## Moving around
+
+niri lays windows out in columns on an endless horizontal strip, one strip per workspace;
+each monitor stacks its workspaces vertically. Every direction key (the arrows, or
+H/J/K/L) follows the same grammar: `Super` goes, `Shift` takes the window along, and
+`Ctrl` works with whole monitors.
+
+| Keys | Action |
+|---|---|
+| `Super+←` / `Super+→` | Column to the left / right; past the last column, the next monitor |
+| `Super+↑` / `Super+↓` | Window above / below; past the end of the column, the workspace above / below |
+| `Super+Shift+←` … `Super+Shift+↓` | Take the column (←/→) or the window (↑/↓) along the same way |
+| `Super+Ctrl+←` … `Super+Ctrl+↓` | Monitor in that direction |
+| `Super+Ctrl+Shift+←` … `Super+Ctrl+Shift+↓` | Send the column to that monitor |
+| `Super+Home` / `Super+End` | First / last column; with `Shift`, move the column there |
+| `Super+PgUp` / `Super+PgDn`, `Super+I` / `Super+U` | Workspace above / below; with `Shift`, take the column along |
+| `Super+Ctrl+PgUp` / `Super+Ctrl+PgDn` | Move the workspace itself up / down |
+| `Super+1` … `Super+9` | Workspace 1-9; with `Shift`, take the column along |
+| `Super+Backspace` | Back to the previous workspace |
+| `Super+O`, `Super+Tab` | Overview: every workspace, zoomed out |
+| `Alt+Tab`, `` Alt+` `` | Recent windows; recent windows of the same app |
+
+With the mouse: `Super`+wheel scrolls through workspaces, `Super+Shift`+wheel through
+columns; drag with `Super` held (or in the overview) to move a window.
+
+## Windows
+
+| Keys | Action |
+|---|---|
+| `Super+Q`, `Alt+F4` | Close |
+| `Super+F` / `Super+Shift+F` | Maximize the column / full screen |
+| `Super+Ctrl+F` | Widen the column into the free space |
+| `Super+Ctrl+Shift+F` | Windowed full screen (for sharing one window) |
+| `Super+R` / `Super+Shift+R` | Next preset width / height (⅓, ½, ⅔, full) |
+| `Super+-` / `Super+=` | 10% narrower / wider; with `Shift`, lower / taller |
+| `Super+C` | Centre the column |
+| `Super+W` | Tabbed column |
+| `Super+[` / `Super+]` | Pull the window into the column on the left / right, or push it out |
+| `Super+Shift+T` | Float or tile the window (`Super+Shift+V` switches between floating and tiled) |
+
+## Shell, apps and session
 
 | Keys | Action |
 |---|---|
@@ -16,21 +57,29 @@ defaults below).
 | `Super+,` | Settings |
 | `Super+V` | Clipboard history |
 | `Super+Ctrl+N` | Notification centre |
+| `Super+N` | Notepad |
 | `Super+X` | Power menu |
 | `Super+Alt+L` | Lock |
 | `Ctrl+Shift+Esc`, `Ctrl+Alt+Del` | Task manager |
-| `Super+O`, `Super+Tab` | Overview |
-| `Alt+Tab` | Recent windows |
-| `Super+Q` | Close window |
-| `Super+F` / `Super+Shift+F` | Maximize column / full screen |
-| `Super+W` | Tabbed column |
+| `Print`, `Ctrl+Print`, `Alt+Print`, `Super+Shift+S` | Screenshot region / screen / window / region (copied and saved to `~/Pictures/Screenshots`) |
+| `Super+Shift+C` | Colour picker |
+| `Super+Escape` | Take the shortcuts back from an app that captured them (remote desktop, VM) |
+
+Volume, microphone, media and brightness keys also work on the lock screen; with `Ctrl`,
+the volume keys change the playing app's volume instead.
+
+## Modes and states: `Super+Alt`
+
+| Keys | Action |
+|---|---|
+| `Super+Alt+D` | Do Not Disturb |
 | `Super+Alt+N` | Night light |
 | `Super+Alt+I` | Keep awake (idle inhibit) |
-| `Print`, `Ctrl+Print`, `Alt+Print`, `Super+Shift+S` | Screenshot region / screen / window / region (copied and saved to `~/Pictures/Screenshots`) |
-
-niri arranges windows in columns on an endless horizontal strip per workspace: `Super+←/→`
-moves focus between columns, `Super+↑/↓` between windows and workspaces;
-add `Ctrl` to move the window instead.
+| `Super+Alt+T` | Light / dark theme |
+| `Super+Alt+P` | Next power profile (Power Saver, Balanced, Performance) |
+| `Super+Alt+A` | Next audio output (speakers, HDMI, a headset) |
+| `Super+Alt+C`, `Super+Alt+Shift+C`, `Super+Alt+X` | Share the focused window / monitor, pause (see Online meetings) |
+| `Super+Alt+R` | Rename the workspace |
 
 ## Online meetings
 
@@ -53,7 +102,8 @@ add `Ctrl` to move the window instead.
 
 ## Displays and presentations
 
-`Super+P` picks **Mirror**, **Extend**, **External display only** or **Laptop panel only**.
+`Super+P` (or the keyboard's display-switch key) picks **Mirror**, **Extend**, **External
+display only** or **Laptop panel only**.
 Details, limits and troubleshooting: [presentation.md](presentation.md). Persistent
 arrangements (position, scale, refresh rate, per-setup profiles) are in Dux Settings →
 Displays; `Super+Ctrl+P` cycles saved profiles.
