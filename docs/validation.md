@@ -236,10 +236,11 @@ Automated, on the resulting commits:
     lease that the guard renews and Dux's timer ends, leave an indefinite one alone, and
     keep and restore a timed one;
   - every bound Dux IPC function exists in the running shell, every bound command is on
-    the session PATH, and every action spawned through `niri msg action` exists;
+    the user manager's PATH (which niri spawns with), and every action spawned
+    through `niri msg action` exists;
   - key presses through QEMU toggle Do Not Disturb (`Super+Alt+D`) and switch
     workspaces (`Super+2`, `Super+Backspace`);
-  - `display-mode menu` opens one menu at a time.
+  - `display-mode menu` opens one menu at a time, and a second press never asks Dux.
 - `dms keybinds show niri --path` on the new `niri.kdl` names every bind.
 - gitleaks finds no leaks.
 

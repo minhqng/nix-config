@@ -123,19 +123,21 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("02-session")
 
     with subtest("key bindings reach commands and Dux IPC functions that exist"):
-        # Dux's IPC registry as the running shell reports it (`dms ipc list` asks Quickshell).
+        # Dux's IPC registry as the running shell reports it (the targets `dms ipc --help` lists).
         registry = {}
-        for line in as_user("dms ipc list").splitlines():
+        for line in as_user("dms ipc --help").splitlines():
             target, _, functions = line.strip().partition(" ")
             if line.startswith("  ") and functions:
                 registry[target] = {f.strip() for f in functions.split(",")}
-        assert registry, "dms ipc list printed no targets"
+        assert registry, "dms ipc --help listed no targets"
         config = as_user("cat ~/.config/niri/config.kdl")
         calls = set(re.findall(r'spawn "dms" "ipc" "call" "([^"]+)" "([^"]+)"', config))
         unknown = sorted(f"{t} {f}" for t, f in calls if f not in registry.get(t, ()))
         assert calls and not unknown, f"no such Dux IPC function: {unknown}"
+        # niri spawns with the user manager's environment, not a login shell's.
+        path = as_user("systemctl --user show-environment | sed -n 's/^PATH=//p'").strip()
         for command in sorted(set(re.findall(r'\bspawn "([^"]+)"', config))):
-            as_user(f"command -v {shlex.quote(command)}")
+            as_user(f"PATH={shlex.quote(path)}; command -v {shlex.quote(command)}")
         # niri validates actions in binds, not the ones spawned through `niri msg action`.
         for action in sorted(set(re.findall(r'spawn "niri" "msg" "action" "([^"]+)"', config))):
             as_user(f"niri msg action {shlex.quote(action)} --help >/dev/null")
@@ -215,6 +217,7 @@ pkgs.testers.runNixOSTest {
         machine.send_key("meta_l-alt-d")
         wait_as_user(f'[ "$({dnd})" = false ]', timeout=20)
         focused = "niri msg --json workspaces | jq -e '.[] | select(.is_focused) | .idx == {}'"
+        wait_as_user(focused.format(1), timeout=20)
         machine.send_key("meta_l-2")
         wait_as_user(focused.format(2), timeout=20)
         machine.send_key("meta_l-backspace")
@@ -296,8 +299,13 @@ pkgs.testers.runNixOSTest {
             "-- $(command -v display-mode) menu"
         )
         wait_as_user(f'! flock --nonblock "{lock}" true', timeout=30)
-        # Returns at once instead of opening a second menu behind the first, which stays open.
-        as_user("timeout 10 display-mode menu")
+        # A second press returns at once, before asking Dux for a menu (a `dms` stub first on
+        # PATH would record the request), and the first menu stays open.
+        as_user(
+            "stub=$(mktemp -d) && printf '#!/bin/sh\\ntouch %s/asked\\n' \"$stub\" >\"$stub/dms\""
+            ' && chmod +x "$stub/dms" && PATH="$stub:$PATH" timeout 10 display-mode menu'
+            ' && test ! -e "$stub/asked"'
+        )
         as_user("systemctl --user is-active --quiet display-menu-test.service")
         machine.send_key("esc")
         wait_as_user("! systemctl --user is-active --quiet display-menu-test.service", timeout=30)
