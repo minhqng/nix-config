@@ -190,6 +190,10 @@ Measured on generation 14 before the changes:
   The menu appeared 37 ms after the loader started, and the kernel started 2.77 s later.
   The loader took 3.3-3.4 s on all 15 recorded boots. Removing the variable is an owner
   action (hardware checklist).
+- **Suspend reaches S0ix.** The last lid-closed suspend lasted 4132 s, of which 4127 s
+  were in S0ix (`last_hw_sleep`, measured with the command under Power measurements). The
+  day's two suspends both succeeded.
+- **Battery: 76 % of its design capacity** (5.64 of 7.39 Ah), charge mode Adaptive.
 
 Found by reading the niri 26.04, Dux 2.1.2 and wl-mirror sources; the tests could not
 show these:
@@ -201,19 +205,34 @@ show these:
   `dms/input.kdl` replaces niri's touchpad section instead of merging with it.
 - **The kernel command line carried `splash` twice.**
 - **The keymap mixed two conventions** (see architecture.md).
+- **While mirroring, `Super+→` at the last column focused the projector's mirror
+  window,** because niri picks the monitor to the right by direction, not adjacency.
+- **`XF86TouchpadToggle` spawned a niri action that 26.04 does not have.**
+- **Some state changes were invisible:** Dux's power-profile OSD and the bar's Do Not
+  Disturb icon are off by default.
+- **Dux's cheat sheet showed raw action names for ten binds.**
+- **The cast-target keys contradicted niri's and Dux's next defaults.**
+- **Comments that live state or upstream sources contradict:**
+  - LVFS has no BIOS for this model;
+  - thermald would complement power-profiles-daemon, not compete;
+  - Avahi announces the machine on every network;
+  - the weekly Docker prune starts dockerd;
+  - the Podman user socket was enabled twice.
 
 Automated, on the resulting commits:
-- `lint` passes, including the new keymap check. It parses 157 bindings and the 71 keys
+- `lint` passes, including the new keymap check. It parses 156 bindings and the 73 keys
   in the desktop guide's tables, finds no duplicates, and finds every documented key
   bound.
 - `fonts`, `policy`, `tools`, `theme`, `toplevel` and `desktop` all pass.
 - New in the VM test:
   - the mirror's Do Not Disturb hooks, run from transient units, leave the user's own
     Do Not Disturb alone;
-  - every bound Dux IPC function exists in the running shell, and every bound command
-    is on the session PATH;
+  - every bound Dux IPC function exists in the running shell, every bound command is on
+    the session PATH, and every action spawned through `niri msg action` exists;
   - key presses through QEMU toggle Do Not Disturb (`Super+Alt+D`) and switch
-    workspaces (`Super+2`, `Super+Backspace`).
+    workspaces (`Super+2`, `Super+Backspace`);
+  - `display-mode menu` opens one menu at a time.
+- `dms keybinds show niri --path` on the new `niri.kdl` names every bind.
 - gitleaks finds no leaks.
 
 ## Hardware checklist (after the first boot)
