@@ -251,7 +251,7 @@ updates.
 **Meetings**
 - [ ] Google Meet in Brave and Firefox: share entire screen, a window, a tab; notifications not visible to others
 - [ ] Zoom: PipeWire screen sharing (after the one-time setting), camera, microphone, speaker
-- [ ] Dynamic cast target: `Super+Alt+C` / `Super+Alt+Shift+C` switch what is shared
+- [ ] Dynamic cast target: `Super+Alt+W` / `Super+Alt+M` switch what is shared, `Super+Alt+C` clears it
 - [ ] Screen does not blank during a call or video
 
 **Input**

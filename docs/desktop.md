@@ -78,7 +78,7 @@ the volume keys change the playing app's volume instead.
 | `Super+Alt+T` | Light / dark theme |
 | `Super+Alt+P` | Next power profile (Power Saver, Balanced, Performance) |
 | `Super+Alt+A` | Next audio output (speakers, HDMI, a headset) |
-| `Super+Alt+C`, `Super+Alt+Shift+C`, `Super+Alt+X` | Share the focused window / monitor, pause (see Online meetings) |
+| `Super+Alt+W`, `Super+Alt+M`, `Super+Alt+C` | Share the focused window / monitor, clear (see Online meetings) |
 | `Super+Alt+R` | Rename the workspace |
 
 Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
@@ -94,8 +94,8 @@ disturb; in On-screen displays, turn on Power profile.
   on while anything is shared, and notification popups are blanked in screencasts
   (critical ones still show on the laptop).
 - **Switching what you share without stopping:** choose *niri Dynamic Cast Target* in the
-  picker, then `Super+Alt+C` shares the focused window, `Super+Alt+Shift+C` the focused
-  monitor and `Super+Alt+X` pauses.
+  picker, then `Super+Alt+W` shares the focused window and `Super+Alt+M` the focused
+  monitor; `Super+Alt+C` clears it (the stream shows nothing until you pick again).
 - **Presenting a window full screen while you keep other windows:** `Super+Ctrl+Shift+F`
   (windowed full screen: the app believes it is full screen and the share shows only its
   content).
