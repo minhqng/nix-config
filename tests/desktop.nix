@@ -248,21 +248,45 @@ pkgs.testers.runNixOSTest {
         wait_as_user(f"niri msg --json outputs | grep -q '\"{output}\"'", timeout=10)
 
     with subtest("display-mode: Do Not Disturb is held while mirroring"):
-        # The mirror unit runs these as ExecStartPre/ExecStopPost; run them the same way, as
-        # transient units of the user manager (its environment, not the login shell's).
-        dnd = "dms ipc call notifications getDoNotDisturb"
+        # The mirror unit runs hold-dnd/release-dnd as ExecStartPre/ExecStopPost and the
+        # guard runs renew-dnd; run them the same way, as transient units of the user manager.
+        call = "dms ipc call notifications"
         hook = "systemd-run --user --quiet --wait --collect -- $(command -v display-mode)"
-        assert as_user(dnd).strip() == "false"
+        lease = "$XDG_RUNTIME_DIR/display-mode/dnd-lease"
+
+        def dnd() -> tuple[bool, int]:
+            on = as_user(f"{call} getDoNotDisturb").strip() == "true"
+            return on, int(as_user(f"{call} getDoNotDisturbUntil").strip())
+
+        def now_ms() -> int:
+            return int(as_user("date +%s%3N").strip())
+
+        # Off: held as a lease of a few minutes, renewed, then left to Dux's own timer.
+        assert dnd() == (False, 0)
         as_user(f"{hook} hold-dnd")
-        assert as_user(dnd).strip() == "true", "mirroring did not hold Do Not Disturb"
+        on, until = dnd()
+        assert on and until > now_ms() + 4 * 60_000, "mirroring did not hold Do Not Disturb"
+        as_user(f"{call} enableDoNotDisturbUntil {now_ms() + 60_000}")
+        as_user(f'echo "$({call} getDoNotDisturbUntil) 0" >"{lease}"')  # about to run out
+        as_user(f"{hook} renew-dnd")
+        assert dnd()[1] > now_ms() + 4 * 60_000, "the guard did not renew the lease"
         as_user(f"{hook} release-dnd")
-        assert as_user(dnd).strip() == "false", "Do Not Disturb outlived the mirror"
-        # Do Not Disturb the user turned on stays theirs: not taken over, not released.
-        as_user("dms ipc call notifications enableDoNotDisturbIndefinitely")
+        wait_as_user(f'[ "$({call} getDoNotDisturb)" = false ]', timeout=15)
+
+        # Do Not Disturb the user turned on indefinitely stays theirs.
+        as_user(f"{call} enableDoNotDisturbIndefinitely")
         as_user(f"{hook} hold-dnd")
         as_user(f"{hook} release-dnd")
-        assert as_user(dnd).strip() == "true", "the user's Do Not Disturb was released"
-        as_user("dms ipc call notifications disableDoNotDisturb")
+        assert dnd() == (True, 0), "the user's Do Not Disturb was taken over"
+
+        # A timed one is kept on through the mirror and restored afterwards.
+        as_user(f"{call} enableDoNotDisturbFor 1")
+        user_until = dnd()[1]
+        as_user(f"{hook} hold-dnd")
+        assert dnd()[1] > user_until, "a timed Do Not Disturb could run out mid-talk"
+        as_user(f"{hook} release-dnd")
+        assert dnd() == (True, user_until), "the user's timed Do Not Disturb was not restored"
+        as_user(f"{call} disableDoNotDisturb")
 
     with subtest("display-mode: one menu at a time"):
         # The display key can arrive twice for one press (XF86Display and Super+P).

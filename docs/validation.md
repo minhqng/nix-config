@@ -219,14 +219,22 @@ show these:
   - the weekly Docker prune starts dockerd;
   - the Podman user socket was enabled twice.
 
+Found by an independent review of those commits, and fixed:
+- **The mirror's first Do Not Disturb hold could outlive it.** Signing out while mirroring
+  stopped Dux before the release, so Do Not Disturb stayed on in the saved session. It
+  also mistook Dux's screen-share hold for the user's, and cut a timed Do Not Disturb
+  short. The hold is now a renewed lease of a few minutes (architecture.md).
+- **The "Mirroring displays" notification was held back by that Do Not Disturb.**
+
 Automated, on the resulting commits:
 - `lint` passes, including the new keymap check. It parses 156 bindings and the 73 keys
   in the desktop guide's tables, finds no duplicates, and finds every documented key
   bound.
 - `fonts`, `policy`, `tools`, `theme`, `toplevel` and `desktop` all pass.
 - New in the VM test:
-  - the mirror's Do Not Disturb hooks, run from transient units, leave the user's own
-    Do Not Disturb alone;
+  - the mirror's Do Not Disturb hooks, run from transient units, hold Do Not Disturb as a
+    lease that the guard renews and Dux's timer ends, leave an indefinite one alone, and
+    keep and restore a timed one;
   - every bound Dux IPC function exists in the running shell, every bound command is on
     the session PATH, and every action spawned through `niri msg action` exists;
   - key presses through QEMU toggle Do Not Disturb (`Super+Alt+D`) and switch
@@ -264,6 +272,7 @@ updates.
 - [ ] While mirroring, `notify-send test` shows no popup on either screen (the bar shows Do Not Disturb); after **Extend** Do Not Disturb is off again, and stays on if it was on before mirroring
 - [ ] While mirroring, Passwords and Keys (Seahorse) is a black box on the projector and normal on the panel
 - [ ] While mirroring, `Super+←` / `Super+→` stay on the panel: the projector's mirror window never takes the focus
+- [ ] Signing out while mirroring, then back in: Do Not Disturb is off again within 5 minutes
 - [ ] HDMI audio selectable in the control centre
 - [ ] Lid closed with HDMI connected keeps running; lid closed without → suspends
 

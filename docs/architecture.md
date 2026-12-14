@@ -154,8 +154,12 @@ keys stay as the user or the application left them.
 - **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
   not screencasts, and does not report wl-mirror as a cast. So neither the popups'
   `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.
-  The mirror unit therefore holds Do Not Disturb itself, from `ExecStartPre` to
-  `ExecStopPost`, through Dux's IPC, instead of a second notification policy.
+  The mirror unit therefore holds Do Not Disturb itself through Dux's IPC, instead of a
+  second notification policy. It holds it as a timed Do Not Disturb of a few minutes that
+  the guard renews, so a logout or crash while mirroring cannot leave it on for good (Dux
+  saves Do Not Disturb with the session). It leaves an indefinite one the user turned on
+  alone, takes over Dux's own screen-share hold (which would end with the share, mid-talk),
+  and restores a timed one afterwards.
 - **What is blanked in captures.** Notification popups are blanked in screencasts only:
   Do Not Disturb covers the other cases, and blanking them in screenshots would surprise.
   Keyring prompts and Seahorse are blanked in every capture except niri's interactive

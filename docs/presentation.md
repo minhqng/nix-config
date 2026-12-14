@@ -31,8 +31,11 @@ native resolution and refresh rate**:
 Everything you do on the panel, including full-screen apps, video and slides, appears on the
 projector. Notifications do not: the mirror holds Dux's **Do Not Disturb** while it runs, so
 popups stay out of both screens and collect in the notification centre (critical ones,
-such as a battery warning, still show). Do Not Disturb you had already turned on stays as
-you left it; otherwise it turns off when the mirror stops.
+such as a battery warning, still show). Do Not Disturb you had turned on until further
+notice stays as you left it; one with an end time stays on while mirroring and keeps its
+end time; otherwise it turns off when the mirror stops. The mirror holds it a few minutes at
+a time and renews it, so it also ends by itself if you sign out while mirroring. For the
+same reason there is no "Mirroring displays" notification: both screens show the result.
 
 Why this is needed: wl-mirror copies the panel through screencopy, which niri treats as a
 screen capture rather than a screencast. The popups' `block-out-from "screencast"` rule does
@@ -69,7 +72,8 @@ display is connected; select it there (or in Volume Control).
 The VM test (tests/desktop.nix) proves that wl-mirror captures and shows a niri output in
 the real session, that `external` and `extend` start and stop the guard, that the guard
 restores the layout and exits when its display is gone, and that the mirror unit's hooks
-hold and release Do Not Disturb (leaving the user's own Do Not Disturb alone). The VM has a single virtual
+hold, renew and release Do Not Disturb (leaving an indefinite one alone and restoring a
+timed one). The VM has a single virtual
 output and no eDP panel, so the full two-display mirror, physical hot-plug, the projector's
 EDID modes, HDMI audio and i915 at 3072×1920 + 1080p need the hardware checklist in
 [validation.md](validation.md).

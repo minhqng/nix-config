@@ -29,7 +29,11 @@ readonly unit="display-mode-mirror"
 readonly guard_unit="display-mode-guard"
 readonly state_dir="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/display-mode"
 readonly saved="$state_dir/position.json"
-readonly dnd_held="$state_dir/dnd-held"
+# The Do Not Disturb the mirror holds: "<deadline> <deadline to restore, or 0>" (epoch ms).
+readonly dnd_lease="$state_dir/dnd-lease"
+# Held as a short lease, renewed while mirroring, so that it ends by itself if the session
+# ends first (Dux saves Do Not Disturb with the session).
+readonly lease_ms=$((5 * 60 * 1000)) renew_ms=$((3 * 60 * 1000))
 self=$(readlink -f "$0")
 readonly self
 # Distance between the panel and a mirroring external output: far enough that the outputs
@@ -127,25 +131,76 @@ start_guard() {
 # screencopy frames as screen captures, which the popups' `block-out-from "screencast"`
 # rule does not cover, and it reports only screencopy with damage tracking (not
 # wl-mirror's) as a screencast, so Dux's "Do Not Disturb while screen sharing" does not
-# see the mirror either. The mirror unit therefore holds Do Not Disturb from start to stop.
-# Do Not Disturb turned on indefinitely belongs to the user and is left alone; a timed one
-# is replaced so that it cannot run out mid-talk. Failures never block the mirror.
+# see the mirror either. The mirror therefore holds Do Not Disturb itself, as a timed one
+# (a lease) that the guard renews and that ends through Dux's own timer:
+#   - Do Not Disturb turned on indefinitely by the user is left alone;
+#   - Dux's own screen-share hold is taken over, because Dux drops it when the share ends,
+#     possibly mid-talk;
+#   - a timed one is extended while mirroring and restored afterwards;
+#   - after a logout or crash while mirroring, the lease runs out within minutes.
+# Dux's IPC exits 0 even for an unknown function, so replies are checked. Failures never
+# block the mirror.
+dux_dnd() {
+  timeout 5 dms ipc call notifications "$@" 2>/dev/null
+}
+
+now_ms() {
+  date +%s%3N
+}
+
+take_lease() { # deadline, deadline to restore
+  [[ $(dux_dnd enableDoNotDisturbUntil "$1") == *SUCCESS ]] || return 0
+  mkdir -p "$state_dir"
+  echo "$1 $2" >"$dnd_lease"
+}
+
 hold_dnd() {
-  local on timed_until
-  on=$(dms ipc call notifications getDoNotDisturb 2>/dev/null) || return 0
-  timed_until=$(dms ipc call notifications getDoNotDisturbUntil 2>/dev/null) || return 0
-  if [[ $on == true && $timed_until == 0 ]]; then
+  rm -f "$dnd_lease"
+  local on until now restore=0
+  on=$(dux_dnd getDoNotDisturb) || return 0
+  until=$(dux_dnd getDoNotDisturbUntil) || return 0
+  [[ $on =~ ^(true|false)$ && $until =~ ^[0-9]+$ ]] || return 0
+  now=$(now_ms)
+  if [[ $on == true && $until == 0 ]]; then
+    [[ $(timeout 5 dms ipc call settings dumpSession 2>/dev/null |
+      jq -r '.doNotDisturbHeldByScreenShare // false' 2>/dev/null) == true ]] || return 0
+  elif [[ $on == true ]]; then
+    restore=$until
+  fi
+  take_lease "$((restore > now + lease_ms ? restore : now + lease_ms))" "$restore"
+}
+
+# Prints the lease ("deadline restore"); fails if there is none. Never fails the caller:
+# the guard runs renew_dnd under `set -e` and must outlive a release racing with it.
+read_lease() {
+  local lease
+  lease=$(cat "$dnd_lease" 2>/dev/null) || return 1
+  [[ $lease =~ ^[0-9]+\ [0-9]+$ ]] && echo "$lease"
+}
+
+# Run by the guard's loop while mirroring.
+renew_dnd() {
+  local deadline restore now
+  read -r deadline restore < <(read_lease) || return 0
+  now=$(now_ms)
+  ((now >= deadline - renew_ms)) || return 0
+  if [[ $(dux_dnd getDoNotDisturbUntil) != "$deadline" ]]; then
+    rm -f "$dnd_lease" # changed meanwhile: the user's now
     return 0
   fi
-  dms ipc call notifications enableDoNotDisturbIndefinitely >/dev/null 2>&1 || return 0
-  mkdir -p "$state_dir"
-  : >"$dnd_held"
+  take_lease "$((now + lease_ms))" "$restore"
 }
 
 release_dnd() {
-  [[ -e $dnd_held ]] || return 0
-  rm -f "$dnd_held"
-  dms ipc call notifications disableDoNotDisturb >/dev/null 2>&1 || true
+  local deadline restore end
+  read -r deadline restore < <(read_lease) || return 0
+  rm -f "$dnd_lease"
+  [[ $(dux_dnd getDoNotDisturbUntil) == "$deadline" ]] || return 0
+  # Ended by Dux's timer rather than switched off: an expiry is not the user dismissing it,
+  # so Dux holds Do Not Disturb again if a screen share is still running.
+  end=$(($(now_ms) + 2000))
+  ((restore > end)) && end=$restore
+  dux_dnd enableDoNotDisturbUntil "$end" >/dev/null || true
 }
 
 cmd_mirror() {
@@ -164,17 +219,14 @@ cmd_mirror() {
   niri msg output "$external" position set "$x" "$y"
 
   stop_unit "$unit"
-  # Ordered after Dux Shell so that at logout the mirror stops first and the release
-  # still reaches the shell (Do Not Disturb is saved with the session).
+  # No "mirroring" notification: Do Not Disturb would hold it back, and both screens show
+  # the result anyway.
   systemd-run --user --quiet --collect --unit="$unit" \
     --description="Mirror $internal on $external" \
-    --property=After=dms.service \
-    --property="ExecStartPre=$self hold-dnd" \
-    --property="ExecStopPost=$self release-dnd" \
+    --property="ExecStartPre=-$self hold-dnd" \
+    --property="ExecStopPost=-$self release-dnd" \
     -- "$(command -v wl-mirror)" --fullscreen-output "$external" "$internal"
   start_guard
-
-  notify "Mirroring displays" "$internal is shown on $external at its native resolution."
 }
 
 cmd_extend() {
@@ -227,6 +279,7 @@ cmd_watch() {
   while sleep 2; do
     # The compositor went away (session ended): nothing left to restore.
     outputs >/dev/null 2>&1 || exit 0
+    renew_dnd
     connected "$external" && continue
 
     stop_unit "$unit"
@@ -310,6 +363,7 @@ main() {
     # Internal: run by display-mode-guard.service and display-mode-mirror.service.
     watch) cmd_watch ;;
     hold-dnd) hold_dnd ;;
+    renew-dnd) renew_dnd ;;
     release-dnd) release_dnd ;;
     *) die "Unknown mode '$cmd' (mirror, extend, external, internal, status, menu)." ;;
   esac
