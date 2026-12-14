@@ -27,8 +27,10 @@
     avahi = {
       enable = true;
       nssmdns4 = true;
-      # Publishing stays as ipp-usb configures it: it advertises USB IPP printers and
-      # scanners on the loopback interface for CUPS and sane-airscan.
+      # Publishing stays as the ipp-usb module configures it. ipp-usb advertises USB IPP
+      # printers and scanners on the loopback interface for CUPS and sane-airscan; the
+      # module also turns publishing on in general, so Avahi announces this machine's
+      # `<host name>.local` on every network, and user programs may publish services.
       openFirewall = true;
     };
   };
