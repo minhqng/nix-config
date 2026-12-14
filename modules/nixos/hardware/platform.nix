@@ -21,15 +21,21 @@
   };
 
   services = {
-    # Dell publishes BIOS/EC/Thunderbolt/dock firmware on LVFS.
+    # LVFS delivers the UEFI CA and dbx updates and Dell dock and peripheral firmware. It
+    # has no BIOS for this model: fwupd lists the system firmware as updatable but not
+    # supported (2026-12), so BIOS updates come from Dell (F12 BIOS flash or the Windows
+    # installer).
     fwupd.enable = true;
 
     # Thunderbolt 4 device authorization (docks, NVMe enclosures) honouring the BIOS
     # security level; replaces a manual sysfs write per device.
     hardware.bolt.enable = true;
 
-    # Firmware/EC owns thermals on this Dell (int3400 DPTF + dell_pc platform_profile).
-    # thermald is intentionally not enabled: power-profiles-daemon already drives
-    # platform_profile and EPP, and a second policy daemon would compete with it.
+    # Firmware/EC owns thermals on this Dell (int3400 DPTF + dell_pc platform_profile), and
+    # power-profiles-daemon drives platform_profile and EPP. thermald would not compete with
+    # it: its adaptive mode applies Dell's DPTF tables and reads the active profile over
+    # D-Bus as an input (DEVELOPER.md, "Power_slider"). It stays off until the
+    # thermal-headroom check in docs/validation.md shows that the firmware's sustained
+    # limit (20 W in Balanced) holds the CPU back.
   };
 }

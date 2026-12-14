@@ -132,8 +132,11 @@ keys stay as the user or the application left them.
 - **Fonts: explicit fallback.** fontconfig's default ranking lets Unifont and Last Resort
   win for scripts that Noto covers. The generated configuration gives a deterministic
   order. See docs/fonts.md.
-- **No thermald, no TLP.** The Dell firmware and `platform_profile` handle thermals;
-  power-profiles-daemon is the only power policy.
+- **No thermald, no TLP.** power-profiles-daemon is the only power policy. It drives
+  Dell's `platform_profile` and Intel EPP, and Dux uses its D-Bus API; TLP would replace it.
+  thermald would complement rather than compete (its adaptive mode reads the active
+  profile as an input). It stays off until the thermal-headroom check in
+  docs/validation.md shows that the firmware's sustained limit holds the CPU back.
 - **Kernel:** `linuxPackages_latest`, for current Alder Lake, i915 and Dell platform
   driver fixes. If a release regresses, boot the previous generation from the boot menu,
   then pin a specific series (`linuxPackages_6_NN`) until it is fixed (docs/updates.md).
