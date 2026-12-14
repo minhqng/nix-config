@@ -1,16 +1,19 @@
 # Desktop guide
 
-`Super` is the Mod key. `Super+Shift+/` shows every binding; Dux Settings → Keyboard
-Shortcuts edits them (saved in `~/.config/niri/dms/binds.kdl`, which overrides the
-defaults below). The lint check fails if a key in these tables is not bound in
-`modules/home/desktop/niri.kdl`, or if a key is bound twice.
+`Super` is the Mod key. `Super+Shift+/` shows every binding. Dux Settings → Keyboard
+Shortcuts can change what a key does or add keys (saved in `~/.config/niri/dms/binds.kdl`,
+which overrides the defaults below). It cannot remove a key bound in
+`modules/home/desktop/niri.kdl`, so giving an action another key there leaves the old key
+working too. The lint check fails if a key in these tables is not bound in `niri.kdl`, or
+if a key is bound twice.
 
 ## Moving around
 
 niri lays windows out in columns on an endless horizontal strip, one strip per workspace;
 each monitor stacks its workspaces vertically. Every direction key (the arrows, or
 H/J/K/L) follows the same grammar: `Super` goes, `Shift` takes the window along, and
-`Ctrl` works with whole monitors.
+`Ctrl` works with whole monitors. The workspace keys follow it too, except that `Ctrl`
+moves the workspace itself.
 
 | Keys | Action |
 |---|---|
@@ -21,7 +24,7 @@ H/J/K/L) follows the same grammar: `Super` goes, `Shift` takes the window along,
 | `Super+Ctrl+Shift+←` … `Super+Ctrl+Shift+↓` | Send the column to that monitor |
 | `Super+Home` / `Super+End` | First / last column; with `Shift`, move the column there |
 | `Super+PgUp` / `Super+PgDn`, `Super+I` / `Super+U` | Workspace above / below; with `Shift`, take the column along |
-| `Super+Ctrl+PgUp` / `Super+Ctrl+PgDn` | Move the workspace itself up / down |
+| `Super+Ctrl+PgUp` / `Super+Ctrl+PgDn`, `Super+Ctrl+I` / `Super+Ctrl+U` | Move the workspace itself up / down |
 | `Super+1` … `Super+9` | Workspace 1-9; with `Shift`, take the column along |
 | `Super+Backspace` | Back to the previous workspace |
 | `Super+O`, `Super+Tab` | Overview: every workspace, zoomed out |

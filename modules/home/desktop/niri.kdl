@@ -186,7 +186,9 @@ window-rule {
     open-floating true
 }
 
-// Picture-in-picture video stays on top as a small floating window.
+// Picture-in-picture video opens as a small floating window in the corner. It stays above
+// the tiled windows of its own workspace only: niri 26.04 has no windows that follow
+// across workspaces.
 window-rule {
     match title=r#"^Picture-in-Picture$"#
     match title=r#"^Picture in picture$"#
