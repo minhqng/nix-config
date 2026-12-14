@@ -9,6 +9,7 @@ pkgs.runCommand "lint"
       shellcheck
       actionlint
       findutils
+      python3
     ];
   }
   ''
@@ -23,5 +24,7 @@ pkgs.runCommand "lint"
     find . -name '*.sh' -print0 | xargs -0 shellcheck --shell=bash --external-sources
     echo "== actionlint"
     actionlint .github/workflows/*.yml
+    echo "== keymap (niri.kdl against the docs' key tables)"
+    python3 tests/keymap-check.py modules/home/desktop/niri.kdl docs/*.md
     touch $out
   ''

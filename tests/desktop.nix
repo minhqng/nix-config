@@ -63,6 +63,7 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     import json
+    import re
     import shlex
     from datetime import timedelta
 
@@ -120,6 +121,21 @@ pkgs.testers.runNixOSTest {
         as_user("dgop memory --json | jq -e '.total > 0'")
         machine.sleep(5)
         machine.screenshot("02-session")
+
+    with subtest("key bindings reach commands and Dux IPC functions that exist"):
+        # Dux's IPC registry as the running shell reports it (`dms ipc list` asks Quickshell).
+        registry = {}
+        for line in as_user("dms ipc list").splitlines():
+            target, _, functions = line.strip().partition(" ")
+            if line.startswith("  ") and functions:
+                registry[target] = {f.strip() for f in functions.split(",")}
+        assert registry, "dms ipc list printed no targets"
+        config = as_user("cat ~/.config/niri/config.kdl")
+        calls = set(re.findall(r'spawn "dms" "ipc" "call" "([^"]+)" "([^"]+)"', config))
+        unknown = sorted(f"{t} {f}" for t, f in calls if f not in registry.get(t, ()))
+        assert calls and not unknown, f"no such Dux IPC function: {unknown}"
+        for command in sorted(set(re.findall(r'\bspawn "([^"]+)"', config))):
+            as_user(f"command -v {shlex.quote(command)}")
 
     with subtest("pkexec reaches polkit for Dux's administrator actions"):
         # Reboot targets, battery charge mode, the task manager's root actions.
