@@ -58,7 +58,7 @@ both system and user configuration.
 | Lock screen, idle, DPMS, suspend policy | Dux Shell (logind integration) | `/etc/pam.d/dankshell`, fingerprint in parallel |
 | Screen inhibit (`org.freedesktop.ScreenSaver`) | Dux Shell | Video calls and players keep the screen on |
 | Power profiles | power-profiles-daemon | Dell `platform_profile` + Intel EPP; no thermald, no TLP |
-| Battery, charge limit | UPower; Dux Shell (charge limit via sysfs, polkit) | |
+| Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which answer "No such device" on BIOS 1.39.0 |
 | Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | |
 | File chooser portal | Dux Files (`dfiles`), GTK fallback | |
 | Screencast, screenshot, remote-desktop portals | xdg-desktop-portal-gnome (niri module default) | Uses niri's Mutter-compatible D-Bus API |

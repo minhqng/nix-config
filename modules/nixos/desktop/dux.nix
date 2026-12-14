@@ -51,7 +51,7 @@ in
   environment.etc."dms/cli-policy.json".text = builtins.toJSON cliPolicy;
 
   # Dux runs its administrator actions through `pkexec` (behind its polkit agent's prompt):
-  # "Reboot to <entry>" (efibootmgr --bootnext), battery charge mode, the task manager's
+  # "Reboot to <entry>" (efibootmgr --bootnext), the battery charge limit, the task manager's
   # actions on other users' processes and its root view (dms sysmon-helper), and user
   # management. NixOS 26.11 made the setuid pkexec wrapper opt-in; without it every one of
   # these fails with "pkexec must be setuid root". GNOME and Cinnamon opt in the same way.

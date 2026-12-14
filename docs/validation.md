@@ -292,7 +292,7 @@ updates.
 - [ ] A lid-closed suspend of 30 min or more spends at least 90 % of the time in S0ix; overnight on battery the charge drops by at most 1 % of full charge per hour (target 0.5 %/h; about 2 %/h means S0ix was not reached)
 - [ ] Thermal headroom: on AC in Performance, under a 5-minute all-core load, the package sustains more than the 20 W that Balanced allows. If it stays near 20 W below 85 °C, try thermald (`services.thermald.enable`) and keep it only if sustained power rises and idle power does not get worse
 - [ ] Power profiles change `/sys/firmware/acpi/platform_profile`
-- [ ] Battery charge mode (Dux Settings → Battery) changes `/sys/class/power_supply/BAT0/charge_types`
+- [ ] Battery charge mode: `echo Standard | sudo tee /sys/class/power_supply/BAT0/charge_types` moves the brackets to Standard, and the mode survives a reboot (set it back afterwards)
 - [ ] Idle on battery: screen off + lock at 5 min, suspend at 15 min
 - [ ] Idle on AC: screen off at 10 min, lock at 15 min, suspend at 20 min
 

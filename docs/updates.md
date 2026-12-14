@@ -154,5 +154,6 @@ and NixOS release notes for options used here (evaluation warnings are printed b
 - Garbage collection runs weekly and deletes generations older than 30 days
   (`nix.gc`); the store is deduplicated automatically. Boot entries are capped at 20.
 - `nh clean all --keep 10` cleans up interactively.
-- Firmware: `fwupdmgr refresh && fwupdmgr get-updates` (BIOS updates on AC power).
+- Firmware: `fwupdmgr refresh && fwupdmgr get-updates` (on AC power). This model's BIOS is
+  not on LVFS; check Dell's support site for BIOS releases.
 - Containers: Docker and Podman prune unused images weekly.

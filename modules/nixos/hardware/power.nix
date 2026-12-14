@@ -8,7 +8,9 @@ _:
     # balanced/performance) and Intel EPP; Dux Shell exposes it in its battery panel.
     power-profiles-daemon.enable = true;
 
-    # Battery state, history and charge limits for Dux Shell.
+    # Battery state and history for Dux Shell. Charge limits need the charge-threshold
+    # files, which answer "No such device" on this BIOS; the firmware's charge modes
+    # (/sys/class/power_supply/BAT0/charge_types) take their place (docs/desktop.md).
     upower = {
       enable = true;
       criticalPowerAction = "PowerOff";

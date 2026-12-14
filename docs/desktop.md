@@ -211,14 +211,20 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 - **External drives and phones:** mounted from Dux Files' sidebar (udisks2, gvfs MTP).
 - **Thunderbolt docks:** authorize once when prompted; `boltctl list` shows devices.
 - **External monitor brightness:** the brightness slider drives monitors over DDC/CI.
-- **Firmware:** `fwupdmgr get-updates` (Dell BIOS, dock and Thunderbolt firmware via LVFS).
+- **Firmware:** `fwupdmgr get-updates` (UEFI certificate and dbx updates, dock and
+  Thunderbolt firmware, via LVFS). LVFS has no BIOS for this model; BIOS updates come from
+  Dell's support site (F12 → BIOS Flash Update, or the Windows installer).
 
 ## Power and security
 
 - Power profiles (Power Saver / Balanced / Performance) in the control centre drive the Dell
   platform profile and the CPU's energy preference.
-- Battery charge mode: Dux Settings → Battery. The Dell firmware offers Trickle, Fast,
-  Standard, Adaptive (current) and Custom (`/sys/class/power_supply/BAT0/charge_types`).
+- Battery charge mode: the Dell firmware offers Trickle, Fast, Standard, Adaptive (current)
+  and Custom, in BIOS setup or as root through
+  `/sys/class/power_supply/BAT0/charge_types` (for example
+  `echo Standard | sudo tee /sys/class/power_supply/BAT0/charge_types`). Dux Settings →
+  Battery → Charge limit writes charge-threshold files instead; on BIOS 1.39.0 these answer
+  "No such device", so use the charge modes.
 - Idle policy (Dux Settings → Power & Sleep): on AC the screen turns off after 10 min, locks
   after 15 min and suspends after 20 min; on battery it turns off and locks after 5 min and suspends
   after 15 min. Closing the lid suspends (locks first) unless an external display is
