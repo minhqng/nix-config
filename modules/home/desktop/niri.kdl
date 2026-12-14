@@ -86,7 +86,9 @@ layer-rule {
     place-within-backdrop true
 }
 
-// Keep notifications out of screen shares and recordings (meetings, presentations).
+// Blank notification popups in PipeWire screencasts (meetings, portal recorders). Dux also
+// turns Do Not Disturb on while a screencast runs, and the presentation mirror, which is a
+// screen capture rather than a screencast, holds it itself (display-mode).
 layer-rule {
     match namespace="^dms:notification-popup$"
     block-out-from "screencast"
@@ -204,11 +206,13 @@ window-rule {
     open-focused false
 }
 
-// Password and authentication prompts are never captured by screen sharing.
+// Password prompts and the keyring manager (which can reveal stored passwords) are blanked
+// in every capture: screencasts, the presentation mirror (screencopy) and screenshots.
+// niri's interactive screenshot UI still shows them, for deliberate captures.
 window-rule {
     match app-id=r#"^gcr-prompter$"#
     match app-id=r#"^org\.gnome\.seahorse\.Application$"#
-    block-out-from "screencast"
+    block-out-from "screen-capture"
 }
 
 debug {
