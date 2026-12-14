@@ -260,6 +260,7 @@ updates.
 - [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter with no boot menu in between: no `/sys/firmware/efi/efivars/LoaderConfigTimeout-*` (else `sudo bootctl set-timeout ""`) and `systemd-analyze` reports the loader at most 1.6 s (reading the kernel and initrd through the firmware takes about 1.4 s), kernel + initrd at most 4 s and `graphical.target` at most 3 s into userspace; `uname -r` is the latest stable series
 - [ ] Holding Space during start-up shows the boot menu with the previous generations
 - [ ] With an external display connected, the function row's display-switch key (if the keyboard has one) opens the `display-mode` menu once; it may arrive as `XF86Display` or as `Super+P`, and both are bound
+- [ ] Plugging or unplugging a display does not open the `display-mode` menu by itself (the keyboard, "Video Bus" and "Dell WMI hotkeys" all report the display-switch key, and ACPI firmware can send it on hot-plug)
 - [ ] Internal panel at 3072×1920 with sensible scale; text crisp in GTK, Qt, Brave, VS Code, XWayland (Zoom)
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
 - [ ] Brightness keys and OSD; external monitor brightness via DDC/CI

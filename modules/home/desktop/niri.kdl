@@ -21,7 +21,8 @@ input {
     // Only a fallback until Dux Shell starts: it rewrites dms/input.kdl from Settings →
     // Mouse & Touchpad on every start, and pointing-device sections replace each other
     // instead of merging (niri wiki, Configuration: Include), so this block never combines
-    // with Dux's. dux-preferences.json seeds Dux with these choices (and the pointer speed).
+    // with Dux's. Dux's defaults already tap to click, ignore the touchpad while typing and
+    // scroll naturally; dux-preferences.json seeds the click method and the pointer speed.
     touchpad {
         tap
         dwt
@@ -209,8 +210,9 @@ window-rule {
 }
 
 // Password prompts and the keyring manager (which can reveal stored passwords) are blanked
-// in every capture: screencasts, the presentation mirror (screencopy) and screenshots.
-// niri's interactive screenshot UI still shows them, for deliberate captures.
+// in every capture: screencasts, the presentation mirror (screencopy) and screenshots,
+// including Dux's (the Print keys). Only niri's own interactive screenshot UI would show
+// them (niri wiki, Window Rules: block-out-from); no key here opens it.
 window-rule {
     match app-id=r#"^gcr-prompter$"#
     match app-id=r#"^org\.gnome\.seahorse\.Application$"#

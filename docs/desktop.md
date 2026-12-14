@@ -4,8 +4,9 @@
 Shortcuts can change what a key does or add keys (saved in `~/.config/niri/dms/binds.kdl`,
 which overrides the defaults below). It cannot remove a key bound in
 `modules/home/desktop/niri.kdl`, so giving an action another key there leaves the old key
-working too. The lint check fails if a key in these tables is not bound in `niri.kdl`, or
-if a key is bound twice.
+working too. The lint check fails if a key in the first column of these tables is not
+bound in `niri.kdl`, or if a key is bound twice. It does not check what a key does, and of
+a range such as `Super+3…8` it reads only the ends.
 
 ## Moving around
 

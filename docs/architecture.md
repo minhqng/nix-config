@@ -147,10 +147,13 @@ keys stay as the user or the application left them.
   `Super` goes, `Shift` takes the window along, `Ctrl` works with monitors. `↑`/`↓`
   continue onto the next workspace at the end of a column. `←`/`→` do not cross onto
   another monitor: niri picks "the monitor to the right" by direction, not adjacency, so
-  while mirroring it would be the parked projector. Modes and states are on `Super+Alt`. The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the
-  earlier keymaps used them. `tests/keymap-check.py` (lint) keeps the docs' key tables and
-  `niri.kdl` in agreement and rejects duplicates. The VM test checks that every bound Dux
-  IPC call exists in the running shell.
+  while mirroring it would be the parked projector. Modes and states are on `Super+Alt`.
+  The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the earlier keymaps used
+  them. `tests/keymap-check.py` (lint) rejects a key bound twice and a key written in the
+  first column of a docs key table that `niri.kdl` does not bind. It checks that keys are
+  bound, not what they do, and reads only the two ends of a range such as `Super+3…8` and
+  none of the variants the prose describes. The VM test checks that every bound Dux IPC
+  call exists in the running shell.
 - **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
   not screencasts, and does not report wl-mirror as a cast. So neither the popups'
   `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.
@@ -162,12 +165,14 @@ keys stay as the user or the application left them.
   and restores a timed one afterwards.
 - **What is blanked in captures.** Notification popups are blanked in screencasts only:
   Do Not Disturb covers the other cases, and blanking them in screenshots would surprise.
-  Keyring prompts and Seahorse are blanked in every capture except niri's interactive
-  screenshot UI (`block-out-from "screen-capture"`).
+  Keyring prompts and Seahorse are blanked in every capture (`block-out-from
+  "screen-capture"`), Dux's screenshots included; only niri's own interactive screenshot
+  UI would show them, and no key opens it.
 - **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
-  it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices
-  (clickfinger, tap, natural scrolling, speed) live in Dux's settings, seeded from
-  `dux-preferences.json`. The block in `niri.kdl` is only the fallback until Dux starts.
+  it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices live in
+  Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and
+  `dux-preferences.json` seeds clickfinger and the pointer speed. The block in `niri.kdl`
+  is only the fallback until Dux starts.
 - **Boot menu timeout.** `boot.loader.timeout = 0` writes `loader.conf`, but systemd-boot
   prefers the `LoaderConfigTimeout` EFI variable when it exists. It is written by
   `bootctl set-timeout` and the menu's timeout keys. The configuration does not write
