@@ -179,6 +179,43 @@ Local package checks run at build time as well (Lotus' upstream tests).
   100 Hz, PipeWire with the HDMI sinks, Wi-Fi, a Bluetooth keyboard, Fcitx5 and the
   unlocked keyring verified; btrbk took its hourly snapshot; `fwupdmgr`: no updates.
 
+### Desktop audit: mirroring, touchpad, keymap, boot (2026-12-14)
+
+Measured on generation 14 before the changes:
+- **Boot: 20.2 s.** Firmware 6.0 s, loader 3.4 s, kernel 0.8 s, initrd 2.5 s, and
+  userspace 7.5 s. `graphical.target` was reached 2.2 s into userspace; the rest was
+  fstrim, nix-gc and fwupd catching up after the machine had been off.
+- **Correction to the 2026-12-10 record: the boot menu was never hidden.** NVRAM holds
+  `LoaderConfigTimeout` = 2, which systemd-boot prefers to `timeout 0` in `loader.conf`.
+  The menu appeared 37 ms after the loader started, and the kernel started 2.77 s later.
+  The loader took 3.3-3.4 s on all 15 recorded boots. Removing the variable is an owner
+  action (hardware checklist).
+
+Found by reading the niri 26.04, Dux 2.1.2 and wl-mirror sources; the tests could not
+show these:
+- **Notification popups reached the projector while mirroring.** wl-mirror's screencopy is
+  a screen capture to niri, not a screencast, so neither `block-out-from "screencast"` nor
+  Dux's automatic Do Not Disturb applied. The same gap exposed the keyring prompt and
+  Seahorse.
+- **The touchpad ran libinput's default button areas, not clickfinger.** Dux's
+  `dms/input.kdl` replaces niri's touchpad section instead of merging with it.
+- **The kernel command line carried `splash` twice.**
+- **The keymap mixed two conventions** (see architecture.md).
+
+Automated, on the resulting commits:
+- `lint` passes, including the new keymap check. It parses 157 bindings and the 71 keys
+  in the desktop guide's tables, finds no duplicates, and finds every documented key
+  bound.
+- `fonts`, `policy`, `tools`, `theme`, `toplevel` and `desktop` all pass.
+- New in the VM test:
+  - the mirror's Do Not Disturb hooks, run from transient units, leave the user's own
+    Do Not Disturb alone;
+  - every bound Dux IPC function exists in the running shell, and every bound command
+    is on the session PATH;
+  - key presses through QEMU toggle Do Not Disturb (`Super+Alt+D`) and switch
+    workspaces (`Super+2`, `Super+Backspace`).
+- gitleaks finds no leaks.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
