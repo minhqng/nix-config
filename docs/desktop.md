@@ -81,6 +81,12 @@ the volume keys change the playing app's volume instead.
 | `Super+Alt+C`, `Super+Alt+Shift+C`, `Super+Alt+X` | Share the focused window / monitor, pause (see Online meetings) |
 | `Super+Alt+R` | Rename the workspace |
 
+Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
+control-centre button. The power profile, audio output and keep-awake changes appear on
+screen. An install set up before these defaults needs them switched on once in Dux
+Settings: in Bar widgets, open the control-centre button's options and turn on Do not
+disturb; in On-screen displays, turn on Power profile.
+
 ## Online meetings
 
 - **Sharing the screen or a window** (Brave, Firefox, Zoom, Teams/Meet in the browser):

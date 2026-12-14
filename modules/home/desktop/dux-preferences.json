@@ -118,7 +118,11 @@
           "id": "network_speed_monitor"
         },
         "battery",
-        "controlCenterButton"
+        {
+          "enabled": true,
+          "id": "controlCenterButton",
+          "showDoNotDisturbIcon": true
+        }
       ],
       "screenPreferences": [
         "all"
@@ -429,6 +433,7 @@
   "notepadShowLineNumbers": true,
   "notepadTransparencyOverride": 0.7,
   "osdAlwaysShowValue": true,
+  "osdPowerProfileEnabled": true,
   "powerActionHoldDuration": 0.25,
   "showSeconds": true,
   "showWeekNumber": true,
