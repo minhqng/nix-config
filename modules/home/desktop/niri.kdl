@@ -230,8 +230,11 @@ recent-windows {
 }
 
 // ---------------------------------------------------------------------------------------
-// Key bindings: Dux Shell's defaults, made consistent, plus workstation additions. Change
-// them in Settings → Keyboard shortcuts; overrides are written to dms/binds.kdl.
+// Key bindings: Dux Shell's defaults, made consistent, plus workstation additions.
+// Settings → Keyboard shortcuts can change what a key does and add keys (written to
+// dms/binds.kdl, which overrides these); it cannot remove a key bound here, so moving an
+// action to another key leaves this one working too. Dux's cheat sheet names a bind by
+// its hotkey-overlay-title, or by its action when Dux knows that action.
 //
 // Directional keys (arrows and H/J/K/L) share one grammar (docs/desktop.md):
 //   Super+key              go: columns ←/→; windows ↑/↓, continuing onto the workspace
@@ -365,7 +368,7 @@ binds {
     Mod+Shift+F { fullscreen-window; }
     // Fullscreen inside its tile: lets meeting apps and browsers "go fullscreen" while
     // staying a normal window (useful when sharing a single window).
-    Mod+Ctrl+Shift+F { toggle-windowed-fullscreen; }
+    Mod+Ctrl+Shift+F hotkey-overlay-title="Windowed Fullscreen" { toggle-windowed-fullscreen; }
     Mod+Shift+T { toggle-window-floating; }
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
     Mod+W { toggle-column-tabbed-display; }
@@ -376,23 +379,23 @@ binds {
     // by direction, not adjacency, so while mirroring the projector parked beside the panel
     // would take the focus from the slides.
     Mod+Left  { focus-column-left; }
-    Mod+Down  { focus-window-or-workspace-down; }
-    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+Down  hotkey-overlay-title="Focus Down (or Workspace Below)" { focus-window-or-workspace-down; }
+    Mod+Up    hotkey-overlay-title="Focus Up (or Workspace Above)" { focus-window-or-workspace-up; }
     Mod+Right { focus-column-right; }
     Mod+H     { focus-column-left; }
-    Mod+J     { focus-window-or-workspace-down; }
-    Mod+K     { focus-window-or-workspace-up; }
+    Mod+J     hotkey-overlay-title="Focus Down (or Workspace Below)" { focus-window-or-workspace-down; }
+    Mod+K     hotkey-overlay-title="Focus Up (or Workspace Above)" { focus-window-or-workspace-up; }
     Mod+L     { focus-column-right; }
     Mod+BackSpace hotkey-overlay-title="Previous Workspace" { focus-workspace-previous; }
 
     // === Move: Shift takes the column or window along ===
     Mod+Shift+Left  { move-column-left; }
-    Mod+Shift+Down  { move-window-down-or-to-workspace-down; }
-    Mod+Shift+Up    { move-window-up-or-to-workspace-up; }
+    Mod+Shift+Down  hotkey-overlay-title="Move Window Down (or to Workspace Below)" { move-window-down-or-to-workspace-down; }
+    Mod+Shift+Up    hotkey-overlay-title="Move Window Up (or to Workspace Above)" { move-window-up-or-to-workspace-up; }
     Mod+Shift+Right { move-column-right; }
     Mod+Shift+H     { move-column-left; }
-    Mod+Shift+J     { move-window-down-or-to-workspace-down; }
-    Mod+Shift+K     { move-window-up-or-to-workspace-up; }
+    Mod+Shift+J     hotkey-overlay-title="Move Window Down (or to Workspace Below)" { move-window-down-or-to-workspace-down; }
+    Mod+Shift+K     hotkey-overlay-title="Move Window Up (or to Workspace Above)" { move-window-up-or-to-workspace-up; }
     Mod+Shift+L     { move-column-right; }
 
     // === Columns ===
@@ -484,7 +487,7 @@ binds {
     // === Column management & sizing ===
     Mod+BracketLeft  { consume-or-expel-window-left; }
     Mod+BracketRight { consume-or-expel-window-right; }
-    Mod+Period { expel-window-from-column; }
+    Mod+Period hotkey-overlay-title="Expel Window from Column" { expel-window-from-column; }
     Mod+R { switch-preset-column-width; }
     Mod+Shift+R { switch-preset-window-height; }
     Mod+Ctrl+R { reset-window-height; }
