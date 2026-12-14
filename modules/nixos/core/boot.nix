@@ -89,6 +89,9 @@ in
       # Hidden menu: boot straight into the newest generation (a visible 3 s menu was a
       # fifth of the boot). Holding Space during start-up shows it for older generations;
       # Windows starts from F12 or Dux's power menu ("Restart to Windows").
+      # systemd-boot prefers the LoaderConfigTimeout EFI variable (written by
+      # `bootctl set-timeout` and the menu's timeout keys) to this value in loader.conf;
+      # `bootctl set-timeout ""` removes it (systemd-boot(7), bootctl(1)).
       timeout = 0;
     };
 
@@ -112,9 +115,9 @@ in
     };
 
     consoleLogLevel = lib.mkDefault 3; # errors only; raise for debugging
+    # `splash` comes from boot.plymouth.
     kernelParams = [
       "quiet"
-      "splash"
       "udev.log_level=3"
       "systemd.show_status=auto"
     ];

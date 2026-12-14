@@ -192,7 +192,7 @@ updates.
 - [ ] Boot splash: the author's colours on pure black, the NixOS logo with a light running round it, opening with a glitch burst and repeating it every 3.8 s, centred and crisp on the panel, with and without the external display connected
 
 **Boot and display**
-- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter with no boot menu in between; `uname -r` is the latest stable series
+- [ ] Dell logo → nixos-chase-glitch splash → Dux Greeter with no boot menu in between: no `/sys/firmware/efi/efivars/LoaderConfigTimeout-*` (else `sudo bootctl set-timeout ""`) and `systemd-analyze` reports the loader under 1 s; `uname -r` is the latest stable series
 - [ ] Holding Space during start-up shows the boot menu with the previous generations
 - [ ] Internal panel at 3072×1920 with sensible scale; text crisp in GTK, Qt, Brave, VS Code, XWayland (Zoom)
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
