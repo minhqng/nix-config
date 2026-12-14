@@ -60,13 +60,12 @@ layout {
         off
     }
 
-    // Soft, low shadow in Mineral Jade's shadow tone (dms/colors.kdl sets the colour).
+    // Soft, low shadow; dms/colors.kdl gives it Mineral Jade's shadow tone.
     shadow {
         on
         softness 24
         spread 2
         offset x=0 y=6
-        color "#070B0C66"
     }
 }
 
@@ -163,18 +162,13 @@ animations {
 // Window rules
 // ---------------------------------------------------------------------------------------
 
-window-rule {
-    match app-id=r#"^org\.gnome\."#
-    draw-border-with-background false
-    geometry-corner-radius 12
-    clip-to-geometry true
-}
+// Rounded corners, clipping and borderless backgrounds for every window come from Dux's
+// global rule in dms/layout.kdl (radius: `niriLayoutRadiusOverride`, managed in dux.nix).
 
 // Ghostty is translucent (background-opacity); frost what shows through. The window rule
 // (not Ghostty's own blur request) makes the blur follow niri's rounded window corners.
 window-rule {
     match app-id=r#"^com\.mitchellh\.ghostty$"#
-    draw-border-with-background false
     background-effect {
         blur true
     }
