@@ -35,8 +35,9 @@ add `Ctrl` to move the window instead.
 ## Online meetings
 
 - **Sharing the screen or a window** (Brave, Firefox, Zoom, Teams/Meet in the browser):
-  the app opens the system picker; choose a monitor or a window. Notifications are hidden
-  from all screencasts.
+  the app opens the system picker; choose a monitor or a window. Dux turns Do Not Disturb
+  on while anything is shared, and notification popups are blanked in screencasts
+  (critical ones still show on the laptop).
 - **Switching what you share without stopping:** choose *niri Dynamic Cast Target* in the
   picker, then `Super+Alt+C` shares the focused window, `Super+Alt+Shift+C` the focused
   monitor and `Super+Alt+X` pauses.

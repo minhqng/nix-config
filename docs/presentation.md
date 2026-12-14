@@ -29,7 +29,14 @@ native resolution and refresh rate**:
    with the aspect ratio preserved, with the pointer visible.
 
 Everything you do on the panel, including full-screen apps, video and slides, appears on the
-projector. `Extend`, `External` and `Internal` stop the mirror and restore the external
+projector. Notifications do not: the mirror holds Dux's **Do Not Disturb** while it runs, so
+popups stay out of both screens and collect in the notification centre (critical ones,
+such as a battery warning, still show). Do Not Disturb you had already turned on stays as
+you left it; otherwise it turns off when the mirror stops.
+
+Why this is needed: wl-mirror copies the panel through screencopy, which niri treats as a
+screen capture rather than a screencast. The popups' `block-out-from "screencast"` rule does
+not apply to it, and Dux's automatic Do Not Disturb for screen sharing does not see it. `Extend`, `External` and `Internal` stop the mirror and restore the external
 display's previous position. Changes are transient: they never edit the layout that Dux
 Settings saves, and a reboot returns to the saved layout.
 
@@ -60,8 +67,9 @@ display is connected; select it there (or in Volume Control).
 ## Verified vs. hardware-dependent
 
 The VM test (tests/desktop.nix) proves that wl-mirror captures and shows a niri output in
-the real session, that `external` and `extend` start and stop the guard, and that the
-guard restores the layout and exits when its display is gone. The VM has a single virtual
+the real session, that `external` and `extend` start and stop the guard, that the guard
+restores the layout and exits when its display is gone, and that the mirror unit's hooks
+hold and release Do Not Disturb (leaving the user's own Do Not Disturb alone). The VM has a single virtual
 output and no eDP panel, so the full two-display mirror, physical hot-plug, the projector's
 EDID modes, HDMI audio and i915 at 3072×1920 + 1080p need the hardware checklist in
 [validation.md](validation.md).

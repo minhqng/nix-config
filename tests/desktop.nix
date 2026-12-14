@@ -214,6 +214,23 @@ pkgs.testers.runNixOSTest {
         # The output is still usable afterwards.
         wait_as_user(f"niri msg --json outputs | grep -q '\"{output}\"'", timeout=10)
 
+    with subtest("display-mode: Do Not Disturb is held while mirroring"):
+        # The mirror unit runs these as ExecStartPre/ExecStopPost; run them the same way, as
+        # transient units of the user manager (its environment, not the login shell's).
+        dnd = "dms ipc call notifications getDoNotDisturb"
+        hook = "systemd-run --user --quiet --wait --collect -- $(command -v display-mode)"
+        assert as_user(dnd).strip() == "false"
+        as_user(f"{hook} hold-dnd")
+        assert as_user(dnd).strip() == "true", "mirroring did not hold Do Not Disturb"
+        as_user(f"{hook} release-dnd")
+        assert as_user(dnd).strip() == "false", "Do Not Disturb outlived the mirror"
+        # Do Not Disturb the user turned on stays theirs: not taken over, not released.
+        as_user("dms ipc call notifications enableDoNotDisturbIndefinitely")
+        as_user(f"{hook} hold-dnd")
+        as_user(f"{hook} release-dnd")
+        assert as_user(dnd).strip() == "true", "the user's Do Not Disturb was released"
+        as_user("dms ipc call notifications disableDoNotDisturb")
+
     with subtest("no failed units"):
         print(machine.succeed("systemctl --failed --no-legend"))
         print(as_user("systemctl --user --failed --no-legend"))

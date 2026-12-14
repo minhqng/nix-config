@@ -19,6 +19,9 @@
 # Dux Shell's Displays page manages. Because they outlive a hot-unplug, `mirror` and
 # `external` start a guard that returns to the laptop panel when the external display
 # disappears; otherwise unplugging a projector could leave the panel dark.
+#
+# While mirroring, Dux Shell's Do Not Disturb is held so that notification popups on the
+# panel do not reach the audience (see hold_dnd).
 
 set -euo pipefail
 
@@ -26,6 +29,9 @@ readonly unit="display-mode-mirror"
 readonly guard_unit="display-mode-guard"
 readonly state_dir="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/display-mode"
 readonly saved="$state_dir/position.json"
+readonly dnd_held="$state_dir/dnd-held"
+self=$(readlink -f "$0")
+readonly self
 # Distance between the panel and a mirroring external output: far enough that the outputs
 # are not adjacent (the pointer only crosses between directly adjacent outputs).
 readonly mirror_gap=4096
@@ -114,7 +120,32 @@ start_guard() {
   stop_unit "$guard_unit"
   systemd-run --user --quiet --collect --unit="$guard_unit" \
     --description="Restore the laptop panel when $external is unplugged" \
-    -- "$(readlink -f "$0")" --output "$external" watch
+    -- "$self" --output "$external" watch
+}
+
+# Notification popups are drawn on the panel that wl-mirror copies. niri renders
+# screencopy frames as screen captures, which the popups' `block-out-from "screencast"`
+# rule does not cover, and it reports only screencopy with damage tracking (not
+# wl-mirror's) as a screencast, so Dux's "Do Not Disturb while screen sharing" does not
+# see the mirror either. The mirror unit therefore holds Do Not Disturb from start to stop.
+# Do Not Disturb turned on indefinitely belongs to the user and is left alone; a timed one
+# is replaced so that it cannot run out mid-talk. Failures never block the mirror.
+hold_dnd() {
+  local on timed_until
+  on=$(dms ipc call notifications getDoNotDisturb 2>/dev/null) || return 0
+  timed_until=$(dms ipc call notifications getDoNotDisturbUntil 2>/dev/null) || return 0
+  if [[ $on == true && $timed_until == 0 ]]; then
+    return 0
+  fi
+  dms ipc call notifications enableDoNotDisturbIndefinitely >/dev/null 2>&1 || return 0
+  mkdir -p "$state_dir"
+  : >"$dnd_held"
+}
+
+release_dnd() {
+  [[ -e $dnd_held ]] || return 0
+  rm -f "$dnd_held"
+  dms ipc call notifications disableDoNotDisturb >/dev/null 2>&1 || true
 }
 
 cmd_mirror() {
@@ -133,8 +164,13 @@ cmd_mirror() {
   niri msg output "$external" position set "$x" "$y"
 
   stop_unit "$unit"
+  # Ordered after Dux Shell so that at logout the mirror stops first and the release
+  # still reaches the shell (Do Not Disturb is saved with the session).
   systemd-run --user --quiet --collect --unit="$unit" \
     --description="Mirror $internal on $external" \
+    --property=After=dms.service \
+    --property="ExecStartPre=$self hold-dnd" \
+    --property="ExecStopPost=$self release-dnd" \
     -- "$(command -v wl-mirror)" --fullscreen-output "$external" "$internal"
   start_guard
 
@@ -266,7 +302,10 @@ main() {
     internal) cmd_internal ;;
     status) cmd_status ;;
     menu) cmd_menu ;;
+    # Internal: run by display-mode-guard.service and display-mode-mirror.service.
     watch) cmd_watch ;;
+    hold-dnd) hold_dnd ;;
+    release-dnd) release_dnd ;;
     *) die "Unknown mode '$cmd' (mirror, extend, external, internal, status, menu)." ;;
   esac
 }
