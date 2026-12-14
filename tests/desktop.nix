@@ -264,6 +264,20 @@ pkgs.testers.runNixOSTest {
         assert as_user(dnd).strip() == "true", "the user's Do Not Disturb was released"
         as_user("dms ipc call notifications disableDoNotDisturb")
 
+    with subtest("display-mode: one menu at a time"):
+        # The display key can arrive twice for one press (XF86Display and Super+P).
+        lock = "$XDG_RUNTIME_DIR/display-mode/menu.lock"
+        as_user(
+            "systemd-run --user --quiet --collect --unit=display-menu-test "
+            "-- $(command -v display-mode) menu"
+        )
+        wait_as_user(f'! flock --nonblock "{lock}" true', timeout=30)
+        # Returns at once instead of opening a second menu behind the first, which stays open.
+        as_user("timeout 10 display-mode menu")
+        as_user("systemctl --user is-active --quiet display-menu-test.service")
+        machine.send_key("esc")
+        wait_as_user("! systemctl --user is-active --quiet display-menu-test.service", timeout=30)
+
     with subtest("no failed units"):
         print(machine.succeed("systemctl --failed --no-legend"))
         print(as_user("systemctl --user --failed --no-legend"))

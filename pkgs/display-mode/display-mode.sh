@@ -255,6 +255,11 @@ cmd_status() {
 }
 
 cmd_menu() {
+  # One menu at a time: a single press of the display key can arrive as XF86Display and as
+  # Super+P (different input devices report it), and both are bound.
+  mkdir -p "$state_dir"
+  exec 9>"$state_dir/menu.lock"
+  flock --nonblock 9 || exit 0
   if [[ -z $(external_outputs) ]]; then
     # Leftovers of a mode whose display is gone: return to the panel.
     if unit_active "$unit" || unit_active "$guard_unit"; then

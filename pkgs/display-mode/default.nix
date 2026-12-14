@@ -5,6 +5,7 @@
   symlinkJoin,
   jq,
   libnotify,
+  util-linux,
   wl-mirror,
 }:
 
@@ -16,6 +17,7 @@ let
     runtimeInputs = [
       jq
       libnotify
+      util-linux # flock
       wl-mirror
     ];
     text = builtins.readFile ./display-mode.sh;
