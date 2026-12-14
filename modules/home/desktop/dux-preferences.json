@@ -1,4 +1,5 @@
 {
+  "avatarRing": "primary",
   "barConfigs": [
     {
       "attachToScreenEdge": false,
@@ -75,7 +76,8 @@
         {
           "enabled": true,
           "focusedWindowCompactMode": false,
-          "focusedWindowSize": 1,
+          "focusedWindowShowIcon": false,
+          "focusedWindowSize": 3,
           "id": "focusedWindow"
         }
       ],
@@ -112,7 +114,7 @@
         "clipboard",
         {
           "enabled": true,
-          "hideWhenIdle": true,
+          "hideWhenIdle": false,
           "id": "network_speed_monitor"
         },
         "battery",
@@ -435,7 +437,7 @@
   "spotlightSectionViewModes": {
     "apps": "list"
   },
-  "touchpadAccelSpeed": 0.3,
+  "touchpadAccelSpeed": 0.6,
   "touchpadClickMethod": "clickfinger",
   "useAutoLocation": true,
   "wallpaperBackgroundColorMode": "primary",
