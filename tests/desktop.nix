@@ -203,6 +203,20 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds("grep -qx '„' /tmp/compose", timeout=30)
         machine.send_chars("clear\n")
 
+    with subtest("key bindings work when pressed"):
+        # Real key presses through QEMU: niri's bindings, the commands they spawn and
+        # Dux's IPC, end to end.
+        dnd = "dms ipc call notifications getDoNotDisturb"
+        machine.send_key("meta_l-alt-d")
+        wait_as_user(f'[ "$({dnd})" = true ]', timeout=20)
+        machine.send_key("meta_l-alt-d")
+        wait_as_user(f'[ "$({dnd})" = false ]', timeout=20)
+        focused = "niri msg --json workspaces | jq -e '.[] | select(.is_focused) | .idx == {}'"
+        machine.send_key("meta_l-2")
+        wait_as_user(focused.format(2), timeout=20)
+        machine.send_key("meta_l-backspace")
+        wait_as_user(focused.format(1), timeout=20)
+
     with subtest("screen capture works for presentation mirroring"):
         output = next(iter(json.loads(as_user("niri msg --json outputs"))))
         as_user(
