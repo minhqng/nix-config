@@ -34,8 +34,7 @@
     pv
     lsof
     psmisc
-    htop
-    btop
+    htop # recovery-grade; `dgop top` (Dux) and its task manager cover the rest
 
     # Storage and recovery
     btrfs-progs
@@ -53,7 +52,7 @@
     # Archives
     zip
     unzip
-    p7zip
+    _7zz # `7zz`: 7-Zip's own Linux build; p7zip continues the 2016 p7zip port
     zstd
 
     # Hardware inventory and diagnostics
@@ -74,9 +73,8 @@
     libinput
     ddcutil
 
-    # Networking diagnostics
+    # Networking diagnostics; routes are traced with mtr (above) or iputils' tracepath
     dig
-    traceroute
     tcpdump
     iw
     ethtool
