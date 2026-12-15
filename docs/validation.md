@@ -289,7 +289,7 @@ updates.
 - [ ] German (US): `RAlt+a/o/u/s/e` → ä ö ü ß €, `RAlt+Shift+a` → Ä, in the same apps; under Lotus `RAlt` is plain Alt; Left Alt shortcuts unchanged
 - [ ] ONLYOFFICE: a document in Aptos and one in Calibri show those fonts (not substitutes) in the font box
 - [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing; a two-finger click is a right click anywhere on the pad (clickfinger; on an install that predates the seed, choose it once in Dux Settings → Mouse & Touchpad → Click method)
-- [ ] Media, volume, mic-mute and keyboard-backlight keys
+- [ ] Media, volume, mic-mute and keyboard-backlight keys; play/pause and next reach mpv as well as Brave
 - [ ] `Super+Alt+D` shows and hides the Do Not Disturb icon on the bar's control-centre button; `Super+Alt+P` and `Super+Alt+A` show the new power profile and audio output on screen; `Super+Alt+T` switches light and dark (on an install older than these defaults, see "Modes and states" in docs/desktop.md)
 - [ ] Two monitors in Extend: `Super+Ctrl+←/→` moves the focus between them and `Super+Shift+Ctrl+←/→` takes the column along; `Super+↓` at the bottom of a column goes on to the workspace below
 

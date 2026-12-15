@@ -176,6 +176,18 @@ pkgs.testers.runNixOSTest {
             timeout=60,
         )
 
+    with subtest("mpv speaks MPRIS, so the media keys and Dux's media panel reach it"):
+        as_user(
+            "systemd-run --user --quiet --collect --unit=mpv-test "
+            "-- $(command -v mpv) --idle=yes --vo=null --ao=null"
+        )
+        # mpv-mpris names each player with an instance suffix: org.mpris.MediaPlayer2.mpv.instance-*
+        wait_as_user(
+            "busctl --user list --no-legend | grep -q '^org\\.mpris\\.MediaPlayer2\\.mpv\\.'",
+            timeout=30,
+        )
+        as_user("systemctl --user stop mpv-test.service")
+
     with subtest("terminal opens as a niri window"):
         as_user("niri msg action spawn -- ghostty")
         wait_as_user("niri msg --json windows | grep -q com.mitchellh.ghostty", timeout=60)

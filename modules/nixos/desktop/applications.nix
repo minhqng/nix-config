@@ -36,7 +36,9 @@
     gnome-font-viewer
     snapshot # camera
     decibels # audio player
-    mpv # video player
+    # Video player. mpv has no MPRIS of its own; the script registers it on the session bus,
+    # so the media keys (Dux's `mpris` IPC) and Dux's media panel control it.
+    (mpv.override { scripts = [ mpvScripts.mpris ]; })
     pavucontrol # per-application audio routing
     seahorse # passwords and keys (GNOME Keyring)
     xdg-utils
