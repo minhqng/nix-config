@@ -27,3 +27,6 @@ restic-password*
 .idea/
 *.swp
 *~
+
+# Byte code left by running the Python test helpers
+__pycache__/
