@@ -168,7 +168,15 @@ keys stay as the user or the application left them.
   the guard renews, so a logout or crash while mirroring cannot leave it on for good (Dux
   saves Do Not Disturb with the session). It leaves an indefinite one the user turned on
   alone, takes over Dux's own screen-share hold (which would end with the share, mid-talk),
-  and restores a timed one afterwards.
+  and restores a timed one afterwards. The lease is recorded under `~/.local/state`, not
+  the runtime directory, because Dux keeps Do Not Disturb across sessions too: a oneshot
+  user unit settles a lease left by a session that ended while mirroring, restoring the
+  user's own deadline. A shell that does not answer (restarting) keeps the lease.
+- **Display changes are transactions.** Mode changes and the guard's restore take one lock;
+  the hold's steps take another. A mirror that cannot start puts the external display back;
+  wl-mirror is restarted on failure and, if it stays down, the guard falls back to Extend
+  rather than leave the projector parked out of reach. `External` starts its guard before
+  it turns the panel off.
 - **What is blanked in captures.** Notification popups are blanked in screencasts only:
   Do Not Disturb covers the other cases, and blanking them in screenshots would surprise.
   Keyring prompts and Seahorse are blanked in every capture (`block-out-from

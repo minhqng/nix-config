@@ -26,21 +26,32 @@ native resolution and refresh rate**:
    wander onto it and windows stay on the panel.
 3. `wl-mirror` runs as a transient user service (`display-mode-mirror.service`), full screen
    on the external output, showing the panel through the screencopy protocol: scaled to fit
-   with the aspect ratio preserved, with the pointer visible.
+   with the aspect ratio preserved, with the pointer visible. If it exits (it does when an
+   output disappears or the capture fails), systemd restarts it up to three times in 30 s.
+   If it stays down, the guard (`display-mode-guard.service`) switches to Extend and says
+   so, instead of leaving the projector parked out of reach with nothing on it. If the
+   mirror cannot start at all, the external display returns to where it was.
+
+Display changes never run alongside each other: a mode chosen while another change (or the
+guard's restore after an unplug) is still running waits for it to finish.
 
 Everything you do on the panel, including full-screen apps, video and slides, appears on the
 projector. Notifications do not: the mirror holds Dux's **Do Not Disturb** while it runs, so
 popups stay out of both screens and collect in the notification centre (critical ones,
 such as a battery warning, still show). Do Not Disturb you had turned on until further
 notice stays as you left it; one with an end time stays on while mirroring and keeps its
-end time; otherwise it turns off when the mirror stops. The mirror holds it a few minutes at
-a time and renews it, so it also ends by itself if you sign out while mirroring. For the
-same reason there is no "Mirroring displays" notification: both screens show the result.
+end time; otherwise it turns off when the mirror stops. Whatever you change while mirroring
+is yours: the mirror stops managing Do Not Disturb. It holds it a few minutes at a time and
+renews it, so it also ends by itself if the session ends while mirroring (a crash, a power
+loss); at the next sign-in `display-mode-settle.service` puts back your own end time. A Dux
+Shell restart while mirroring keeps the hold. For the same reason there is no "Mirroring
+displays" notification: both screens show the result.
 
 Why this is needed: wl-mirror copies the panel through screencopy, which niri treats as a
 screen capture rather than a screencast. The popups' `block-out-from "screencast"` rule does
-not apply to it, and Dux's automatic Do Not Disturb for screen sharing does not see it. `Extend`, `External` and `Internal` stop the mirror and restore the external
-display's previous position. Changes are transient: they never edit the layout that Dux
+not apply to it, and Dux's automatic Do Not Disturb for screen sharing does not see it.
+`Extend`, `External` and `Internal` stop the mirror and restore the external display's
+previous position. Changes are transient: they never edit the layout that Dux
 Settings saves, and a reboot returns to the saved layout.
 
 **Unplugging during a presentation is safe:** while mirroring or in external-only mode, a
@@ -71,9 +82,10 @@ display is connected; select it there (or in Volume Control).
 
 The VM test (tests/desktop.nix) proves that wl-mirror captures and shows a niri output in
 the real session, that `external` and `extend` start and stop the guard, that the guard
-restores the layout and exits when its display is gone, and that the mirror unit's hooks
-hold, renew and release Do Not Disturb (leaving an indefinite one alone and restoring a
-timed one). The VM has a single virtual
-output and no eDP panel, so the full two-display mirror, physical hot-plug, the projector's
+restores the layout and exits when its display is gone or the mirror stays down, that
+display changes wait for each other, and that the mirror unit's hooks hold, renew and
+release Do Not Disturb: an indefinite one is left alone, a timed one is restored, a lease
+survives a shell that is not answering, and the next session start settles a lease left
+behind. The VM has a single virtual output and no eDP panel, so the full two-display mirror, physical hot-plug, the projector's
 EDID modes, HDMI audio and i915 at 3072×1920 + 1080p need the hardware checklist in
 [validation.md](validation.md).

@@ -30,9 +30,11 @@ readonly guard_unit="display-mode-guard"
 readonly state_dir="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/display-mode"
 readonly saved="$state_dir/position.json"
 # The Do Not Disturb the mirror holds: "<deadline> <deadline to restore, or 0>" (epoch ms).
-readonly dnd_lease="$state_dir/dnd-lease"
+# Persistent, unlike the rest: Dux saves Do Not Disturb with the session, so a lease left
+# by a session that ended while mirroring is settled at the next start (see settle_lease).
+readonly dnd_lease="${XDG_STATE_HOME:-$HOME/.local/state}/display-mode/dnd-lease"
 # Held as a short lease, renewed while mirroring, so that it ends by itself if the session
-# ends first (Dux saves Do Not Disturb with the session).
+# ends first.
 readonly lease_ms=$((5 * 60 * 1000)) renew_ms=$((3 * 60 * 1000))
 self=$(readlink -f "$0")
 readonly self
@@ -97,10 +99,8 @@ unit_active() {
   systemctl --user --quiet is-active "$1.service"
 }
 
-stop_unit() {
-  if unit_active "$1"; then
-    systemctl --user stop "$1.service"
-  fi
+stop_unit() { # whatever its state, including between restarts
+  systemctl --user stop "$1.service" 2>/dev/null || true
   systemctl --user reset-failed "$1.service" 2>/dev/null || true
 }
 
@@ -120,11 +120,11 @@ restore_position() {
   rm -f "$saved"
 }
 
-start_guard() {
+start_guard() { # mode it guards: mirror or external
   stop_unit "$guard_unit"
   systemd-run --user --quiet --collect --unit="$guard_unit" \
     --description="Restore the laptop panel when $external is unplugged" \
-    -- "$self" --output "$external" watch
+    -- "$self" --output "$external" watch "$1"
 }
 
 # Notification popups are drawn on the panel that wl-mirror copies. niri renders
@@ -137,29 +137,72 @@ start_guard() {
 #   - Dux's own screen-share hold is taken over, because Dux drops it when the share ends,
 #     possibly mid-talk;
 #   - a timed one is extended while mirroring and restored afterwards;
-#   - after a logout or crash while mirroring, the lease runs out within minutes.
-# Dux's IPC exits 0 even for an unknown function, so replies are checked. Failures never
-# block the mirror.
+#   - anything the user changes while mirroring is theirs: the lease is dropped;
+#   - after a logout or crash while mirroring, the lease runs out within minutes, and the
+#     next session start restores the user's own deadline.
+# The hooks run in separate processes (the mirror unit's ExecStartPre/ExecStopPost, the
+# guard, the session-start unit) and serialise on a lock. Failures never block the mirror.
 dux_dnd() {
   timeout 5 dms ipc call notifications "$@" 2>/dev/null
+}
+
+# Dux's IPC exits 0 even for an unknown function, so replies are checked: no valid reply
+# means the shell is not answering (still starting, or restarting).
+dnd_until() {
+  local reply
+  reply=$(dux_dnd getDoNotDisturbUntil) && [[ $reply =~ ^[0-9]+$ ]] && echo "$reply"
+}
+
+dnd_on() {
+  local reply
+  reply=$(dux_dnd getDoNotDisturb) && [[ $reply =~ ^(true|false)$ ]] && echo "$reply"
 }
 
 now_ms() {
   date +%s%3N
 }
 
+with_dnd_lock() {
+  mkdir -p "$state_dir"
+  (
+    flock --wait 10 7 || exit 0
+    "$@"
+  ) 7>"$state_dir/dnd.lock"
+}
+
+# Prints the lease ("deadline restore"); fails if there is none. Never fails the caller:
+# the guard runs renew_dnd under `set -e`.
+read_lease() {
+  local lease
+  lease=$(cat "$dnd_lease" 2>/dev/null) || return 1
+  [[ $lease =~ ^[0-9]+\ [0-9]+$ ]] && echo "$lease"
+}
+
 take_lease() { # deadline, deadline to restore
   [[ $(dux_dnd enableDoNotDisturbUntil "$1") == *SUCCESS ]] || return 0
-  mkdir -p "$state_dir"
+  mkdir -p "${dnd_lease%/*}"
   echo "$1 $2" >"$dnd_lease"
 }
 
-hold_dnd() {
+# Hands a lease back to Dux's timer, which ends it now or at the user's own deadline. An
+# expiry is not the user dismissing Do Not Disturb, so Dux holds it again if a screen
+# share is still running. Kept while Dux does not answer, to be settled later.
+settle_lease() {
+  local deadline restore until end
+  read -r deadline restore < <(read_lease) || return 0
+  until=$(dnd_until) || return 0
+  if [[ $until == "$deadline" ]]; then
+    end=$(($(now_ms) + 2000))
+    ((restore > end)) && end=$restore
+    [[ $(dux_dnd enableDoNotDisturbUntil "$end") == *SUCCESS ]] || return 0
+  fi
   rm -f "$dnd_lease"
+}
+
+hold_dnd() {
+  settle_lease # left by a session that ended while mirroring
   local on until now restore=0
-  on=$(dux_dnd getDoNotDisturb) || return 0
-  until=$(dux_dnd getDoNotDisturbUntil) || return 0
-  [[ $on =~ ^(true|false)$ && $until =~ ^[0-9]+$ ]] || return 0
+  on=$(dnd_on) && until=$(dnd_until) || return 0
   now=$(now_ms)
   if [[ $on == true && $until == 0 ]]; then
     [[ $(timeout 5 dms ipc call settings dumpSession 2>/dev/null |
@@ -170,45 +213,50 @@ hold_dnd() {
   take_lease "$((restore > now + lease_ms ? restore : now + lease_ms))" "$restore"
 }
 
-# Prints the lease ("deadline restore"); fails if there is none. Never fails the caller:
-# the guard runs renew_dnd under `set -e` and must outlive a release racing with it.
-read_lease() {
-  local lease
-  lease=$(cat "$dnd_lease" 2>/dev/null) || return 1
-  [[ $lease =~ ^[0-9]+\ [0-9]+$ ]] && echo "$lease"
-}
-
 # Run by the guard's loop while mirroring.
 renew_dnd() {
-  local deadline restore now
+  local deadline restore now until on
   read -r deadline restore < <(read_lease) || return 0
   now=$(now_ms)
   ((now >= deadline - renew_ms)) || return 0
-  if [[ $(dux_dnd getDoNotDisturbUntil) != "$deadline" ]]; then
-    rm -f "$dnd_lease" # changed meanwhile: the user's now
-    return 0
+  until=$(dnd_until) && on=$(dnd_on) || return 0 # Dux restarting: next round
+  # Still ours, or it ran out while Dux was not answering (Dux ends an expired Do Not
+  # Disturb when it starts); anything else is the user's choice.
+  if [[ $until == "$deadline" ]] || { [[ $until == 0 && $on == false ]] && ((now >= deadline)); }; then
+    take_lease "$((now + lease_ms))" "$restore"
+  else
+    rm -f "$dnd_lease"
   fi
-  take_lease "$((now + lease_ms))" "$restore"
 }
 
-release_dnd() {
-  local deadline restore end
-  read -r deadline restore < <(read_lease) || return 0
-  rm -f "$dnd_lease"
-  [[ $(dux_dnd getDoNotDisturbUntil) == "$deadline" ]] || return 0
-  # Ended by Dux's timer rather than switched off: an expiry is not the user dismissing it,
-  # so Dux holds Do Not Disturb again if a screen share is still running.
-  end=$(($(now_ms) + 2000))
-  ((restore > end)) && end=$restore
-  dux_dnd enableDoNotDisturbUntil "$end" >/dev/null || true
+# Run once at session start (display-mode-settle.service, only if a lease was left).
+cmd_settle() {
+  local i
+  for ((i = 0; i < 30; i++)); do
+    dnd_until >/dev/null && break
+    sleep 2
+  done
+  # A mirror started meanwhile owns the lease now.
+  unit_active "$unit" || with_dnd_lock settle_lease
+}
+
+# Serialises display changes: the mode commands with each other and with the guard's
+# restore, so that two of them never interleave their output changes.
+lock_modes() {
+  mkdir -p "$state_dir"
+  exec 8>"$state_dir/mode.lock"
+  flock --wait 30 8 || die "Another display change did not finish."
 }
 
 cmd_mirror() {
+  lock_modes
   local internal
   internal=$(internal_output)
   [[ -n $internal ]] || die "The laptop panel is not available (lid closed?)."
   resolve_external
 
+  stop_unit "$guard_unit"
+  stop_unit "$unit"
   niri msg output "$internal" on
   niri msg output "$external" on
   save_position
@@ -216,20 +264,29 @@ cmd_mirror() {
   local x y
   read -r x y < <(outputs | jq -r --arg i "$internal" --argjson gap "$mirror_gap" \
     '.[$i].logical | "\(.x + .width + $gap) \(.y)"')
-  niri msg output "$external" position set "$x" "$y"
-
-  stop_unit "$unit"
+  # From here a failure would leave the external display parked out of reach with nothing
+  # on it, so it is undone. wl-mirror exits 1 when an output disappears or the capture
+  # fails; it is restarted a few times, then the guard falls back to Extend.
   # No "mirroring" notification: Do Not Disturb would hold it back, and both screens show
   # the result anyway.
-  systemd-run --user --quiet --collect --unit="$unit" \
-    --description="Mirror $internal on $external" \
-    --property="ExecStartPre=-$self hold-dnd" \
-    --property="ExecStopPost=-$self release-dnd" \
-    -- "$(command -v wl-mirror)" --fullscreen-output "$external" "$internal"
-  start_guard
+  if ! niri msg output "$external" position set "$x" "$y" ||
+    ! systemd-run --user --quiet --collect --unit="$unit" \
+      --description="Mirror $internal on $external" \
+      --property=Restart=on-failure --property=RestartSec=1 \
+      --property=StartLimitIntervalSec=30 --property=StartLimitBurst=3 \
+      --property="ExecStartPre=-$self hold-dnd" \
+      --property="ExecStopPost=-$self release-dnd" \
+      -- "$(command -v wl-mirror)" --fullscreen-output "$external" "$internal" ||
+    ! start_guard mirror; then
+    stop_unit "$guard_unit"
+    stop_unit "$unit"
+    restore_position
+    die "Mirroring did not start; $external is a separate desktop area."
+  fi
 }
 
 cmd_extend() {
+  lock_modes
   local internal
   internal=$(internal_output)
   resolve_external
@@ -242,18 +299,22 @@ cmd_extend() {
 }
 
 cmd_external() {
+  lock_modes
   local internal
   internal=$(internal_output)
   resolve_external
+  stop_unit "$guard_unit"
   stop_unit "$unit"
   niri msg output "$external" on
   restore_position
+  # The guard first: once the panel is off, it is what brings it back.
+  start_guard external
   [[ -n $internal ]] && niri msg output "$internal" off
-  start_guard
   notify "External display only" "The laptop panel is off."
 }
 
 cmd_internal() {
+  lock_modes
   local internal
   internal=$(internal_output)
   [[ -n $internal ]] || die "The laptop panel is not available (lid closed?)."
@@ -271,23 +332,37 @@ cmd_internal() {
   notify "Laptop panel only" "External displays are off."
 }
 
+mirror_running() { # also while systemd restarts it
+  [[ $(systemctl --user show -P ActiveState "$unit.service") =~ ^(active|activating|reloading)$ ]]
+}
+
 # Run by display-mode-guard.service while mirroring or using the external display only.
-cmd_watch() {
+cmd_watch() { # mode: mirror or external
+  local mode=${1:?watch needs a mode}
   [[ -n $external ]] || die "watch needs --output."
   local internal
   internal=$(internal_output)
   while sleep 2; do
     # The compositor went away (session ended): nothing left to restore.
     outputs >/dev/null 2>&1 || exit 0
-    renew_dnd
-    connected "$external" && continue
-
-    stop_unit "$unit"
-    [[ -n $internal ]] && niri msg output "$internal" on
-    # Applied by niri when the display is connected again (it keeps transient settings).
-    niri msg output "$external" position auto >/dev/null
-    rm -f "$saved"
-    notify "Display disconnected" "$external was unplugged; the laptop panel is on."
+    if ! connected "$external"; then
+      lock_modes
+      stop_unit "$unit"
+      [[ -n $internal ]] && niri msg output "$internal" on
+      # Applied by niri when the display is connected again (it keeps transient settings).
+      niri msg output "$external" position auto >/dev/null
+      rm -f "$saved"
+      notify "Display disconnected" "$external was unplugged; the laptop panel is on."
+      exit 0
+    fi
+    [[ $mode == mirror ]] || continue
+    with_dnd_lock renew_dnd
+    mirror_running && continue
+    lock_modes
+    restore_position
+    notify "Mirroring stopped" \
+      "wl-mirror exited; $external is a separate desktop area. Choose Mirror to try again." \
+      critical
     exit 0
   done
 }
@@ -335,7 +410,7 @@ cmd_menu() {
 }
 
 main() {
-  local cmd=""
+  local args=()
   while (($#)); do
     case $1 in
       --output)
@@ -347,24 +422,27 @@ main() {
         exit 0
         ;;
       *)
-        cmd=$1
+        args+=("$1")
         shift
         ;;
     esac
   done
+  local cmd=${args[0]:-menu}
 
-  case ${cmd:-menu} in
+  case $cmd in
     mirror) cmd_mirror ;;
     extend) cmd_extend ;;
     external) cmd_external ;;
     internal) cmd_internal ;;
     status) cmd_status ;;
     menu) cmd_menu ;;
-    # Internal: run by display-mode-guard.service and display-mode-mirror.service.
-    watch) cmd_watch ;;
-    hold-dnd) hold_dnd ;;
-    renew-dnd) renew_dnd ;;
-    release-dnd) release_dnd ;;
+    # Internal: run by display-mode-guard.service, display-mode-mirror.service and
+    # display-mode-settle.service.
+    watch) cmd_watch "${args[1]:-}" ;;
+    hold-dnd) with_dnd_lock hold_dnd ;;
+    renew-dnd) with_dnd_lock renew_dnd ;;
+    release-dnd) with_dnd_lock settle_lease ;;
+    settle) cmd_settle ;;
     *) die "Unknown mode '$cmd' (mirror, extend, external, internal, status, menu)." ;;
   esac
 }

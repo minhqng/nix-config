@@ -1,4 +1,9 @@
-{ config, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   sessionVariables = {
@@ -31,4 +36,25 @@ in
   home.sessionVariables = sessionVariables;
   # User services (Dux Shell runs as dms.service) receive them through environment.d.
   systemd.user.sessionVariables = sessionVariables;
+
+  # `display-mode mirror` holds Do Not Disturb as a short lease. Dux saves Do Not Disturb with
+  # the session, so if the session ends while mirroring, the next start settles the lease,
+  # which restores the user's own deadline. Skipped unless a lease was left.
+  systemd.user.services.display-mode-settle = {
+    Unit = {
+      Description = "Settle the Do Not Disturb left by an interrupted display mirror";
+      ConditionPathExists = "%S/display-mode/dnd-lease";
+      PartOf = [ "graphical-session.target" ];
+      After = [
+        "graphical-session.target"
+        "dms.service"
+      ];
+      Requisite = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe pkgs.workstation.display-mode} settle";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 }

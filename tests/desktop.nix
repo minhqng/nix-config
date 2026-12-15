@@ -246,16 +246,31 @@ pkgs.testers.runNixOSTest {
         as_user("! systemctl --user is-active --quiet display-mode-guard.service")
         assert "mode: extend" in as_user("display-mode status")
         # Guard path for an unplugged display: restores the layout and exits on its own.
-        as_user("timeout 20 display-mode --output HDMI-A-9 watch")
+        as_user("timeout 20 display-mode --output HDMI-A-9 watch external")
         # The output is still usable afterwards.
         wait_as_user(f"niri msg --json outputs | grep -q '\"{output}\"'", timeout=10)
+        # Guard path for a mirror whose wl-mirror is gone for good: falls back to Extend and
+        # exits on its own instead of leaving the display parked with nothing on it.
+        as_user(f"timeout 20 display-mode --output {output} watch mirror")
+
+    with subtest("display-mode: display changes never interleave"):
+        lock = "$XDG_RUNTIME_DIR/display-mode/mode.lock"
+        as_user(
+            "systemd-run --user --quiet --collect --unit=mode-lock-holder "
+            f'-- flock "{lock}" sleep 8'
+        )
+        wait_as_user(f'! flock --nonblock "{lock}" true', timeout=10)
+        # Waits for the change in progress instead of running alongside it.
+        as_user("timeout 3 display-mode extend; test $? -eq 124")
+        wait_as_user("! systemctl --user is-active --quiet mode-lock-holder.service", timeout=20)
+        as_user("timeout 10 display-mode extend")
 
     with subtest("display-mode: Do Not Disturb is held while mirroring"):
         # The mirror unit runs hold-dnd/release-dnd as ExecStartPre/ExecStopPost and the
         # guard runs renew-dnd; run them the same way, as transient units of the user manager.
         call = "dms ipc call notifications"
         hook = "systemd-run --user --quiet --wait --collect -- $(command -v display-mode)"
-        lease = "$XDG_RUNTIME_DIR/display-mode/dnd-lease"
+        lease = "$HOME/.local/state/display-mode/dnd-lease"
 
         def dnd() -> tuple[bool, int]:
             on = as_user(f"{call} getDoNotDisturb").strip() == "true"
@@ -289,6 +304,45 @@ pkgs.testers.runNixOSTest {
         assert dnd()[1] > user_until, "a timed Do Not Disturb could run out mid-talk"
         as_user(f"{hook} release-dnd")
         assert dnd() == (True, user_until), "the user's timed Do Not Disturb was not restored"
+        as_user(f"{call} disableDoNotDisturb")
+
+        # Dux not answering (restarting): the lease is kept for the guard's next round.
+        no_dux = (
+            "stub=$(mktemp -d) && printf '#!/bin/sh\\nexit 1\\n' >\"$stub/dms\""
+            ' && chmod +x "$stub/dms" && PATH="$stub:$PATH"'
+        )
+        due = f"{now_ms() + 60_000} 0"
+        as_user(f'mkdir -p "$(dirname "{lease}")" && echo "{due}" >"{lease}"')
+        as_user(f"{no_dux} display-mode renew-dnd")
+        assert as_user(f'cat "{lease}"').strip() == due, "a restarting shell dropped the lease"
+
+        # It ran out while Dux was not answering (Dux ends an expired one when it starts):
+        # taken again, because the mirror is still running.
+        as_user(f'echo "{now_ms() - 1000} 0" >"{lease}"')
+        as_user(f"{hook} renew-dnd")
+        on, until = dnd()
+        assert on and until > now_ms() + 4 * 60_000, "an expired lease was not taken again"
+
+        # Switched off by the user while mirroring: theirs, the lease is dropped.
+        as_user(f"{call} disableDoNotDisturb")
+        as_user(f'echo "{now_ms() + 60_000} 0" >"{lease}"')
+        as_user(f"{hook} renew-dnd")
+        as_user(f'! test -e "{lease}"')
+        assert dnd() == (False, 0)
+
+        # The session ended while mirroring over the user's own timed Do Not Disturb: the
+        # next session start restores the user's deadline.
+        user_until = now_ms() + 2 * 60_000
+        held = user_until + 2 * 60_000
+        as_user(f"{call} enableDoNotDisturbUntil {held}")
+        as_user(f'echo "{held} {user_until}" >"{lease}"')
+        as_user("systemctl --user start display-mode-settle.service")
+        assert dnd() == (True, user_until), "the user's deadline was not restored"
+        as_user(f'! test -e "{lease}"')
+        # Without a lease left, the unit does not even run.
+        as_user("systemctl --user start display-mode-settle.service")
+        result = "systemctl --user show -P ConditionResult display-mode-settle.service"
+        assert as_user(result).strip() == "no"
         as_user(f"{call} disableDoNotDisturb")
 
     with subtest("display-mode: one menu at a time"):
