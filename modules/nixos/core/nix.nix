@@ -51,7 +51,8 @@
 
   system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
 
-  # nh: friendlier rebuilds with build diffs (nvd) and a cleaner GC front-end.
+  # nh: friendlier rebuilds with its own build output and package diff, and a cleaner GC
+  # front-end. nvd and nom stay for plain `nix build` and for diffing any two closures.
   programs.nh = {
     enable = true;
     flake = "/home/${config.workstation.user.name}/nix-config";

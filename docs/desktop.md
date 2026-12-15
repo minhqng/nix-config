@@ -53,7 +53,7 @@ columns; drag with `Super` held (or in the overview) to move a window.
 
 | Keys | Action |
 |---|---|
-| `Super+Space` | Application launcher (also files, calculator, commands) |
+| `Super+Space` | Application launcher (also files, settings, clipboard, commands) |
 | `Alt+Space` | Spotlight bar |
 | `Super+T`, `Super+Enter`, `Ctrl+Alt+T` | Terminal (Ghostty) |
 | `Super+E` | Files (Dux Files) |

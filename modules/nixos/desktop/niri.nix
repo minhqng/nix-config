@@ -7,7 +7,8 @@
 {
   programs.niri = {
     enable = true;
-    # Dux Files is the file chooser; do not pull Nautilus into the closure.
+    # Dux Files is the file chooser and FileManager1. This keeps Nautilus off the portal and
+    # D-Bus services; Papers' Nautilus extension still brings its package into the closure.
     useNautilus = false;
   };
 

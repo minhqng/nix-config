@@ -46,13 +46,14 @@
     workstation.display-mode
     workstation.import-windows-fonts
 
-    # Optional Dux Files helpers, looked up on PATH: PDF thumbnails, content and name search.
+    # Dux Files looks up ripgrep and fd on PATH for content and name search. Its wrapper
+    # already carries poppler-utils (PDF previews); this copy is for the command line.
     poppler-utils
     ripgrep
     fd
   ];
 
-  # Freedesktop thumbnailers shipped by the apps above (fonts, documents, images) for
-  # Dux Files; it runs them sandboxed with bubblewrap.
+  # Freedesktop thumbnailers shipped by the apps above (Papers for documents, Font Viewer
+  # for fonts) for Dux Files; it runs them sandboxed with bubblewrap.
   environment.pathsToLink = [ "/share/thumbnailers" ];
 }
