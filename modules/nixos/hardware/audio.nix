@@ -11,10 +11,11 @@ let
   # quirk to use (sound/hda/common/auto_parser.c), so 0b71's entry applies the fixup here.
   #
   # Self-retiring: the option is written only while the kernel's quirk table lacks 0b3c.
-  # A table entry starts with the little-endian vendor and device IDs and the 0xffff mask.
-  # If the alias target or the module parameter disappears, the build fails instead of
-  # silently losing the speakers (modprobe passes unknown parameters on, and the module
-  # only logs them).
+  # A table entry (struct hda_quirk, 12 bytes) holds the little-endian vendor and device
+  # IDs, the 0xffff mask and, at offset 8, the fixup number. If the alias target, its
+  # fixup (still the one of 0b37 and 0c28) or the module parameter changes, the build
+  # fails instead of silently losing the speakers (modprobe passes unknown parameters on,
+  # and the module only logs them).
   topSpeakers =
     pkgs.runCommand "dell-0b3c-top-speakers.conf"
       {
@@ -40,16 +41,20 @@ let
           *.zst) zstd -dc "$module" ;;
           *) cat "$module" ;;
         esac >module.ko
-        listed() { # SSID device as two bytes, high first: listed 0b 3c
+        fixup() { # SSID device as two bytes, high first: fixup 0b 3c; empty if not listed
           printf "\x28\x10\x$2\x$1\xff\xff" >pattern
-          LC_ALL=C grep -q -a -F -f pattern module.ko
+          offset=$(LC_ALL=C grep -o -b -a -F -f pattern module.ko | head -n1 | cut -d: -f1 || true)
+          [ -z "$offset" ] || od -An -t d4 -j $((offset + 8)) -N 4 module.ko | tr -d ' '
         }
-        if listed 0b 3c; then
+        target=$(fixup 0b 71)
+        if [ -n "$(fixup 0b 3c)" ]; then
           echo "# The kernel's quirk table covers 1028:0b3c: no alias needed." >$out
-        elif listed 0b 71; then
-          echo "options snd_sof_intel_hda_generic hda_model=1028:0b71" >$out
-        else
+        elif [ -z "$target" ]; then
           revisit "the kernel no longer lists 1028:0b71"
+        elif [ "$target" != "$(fixup 0b 37)" ] || [ "$target" != "$(fixup 0c 28)" ]; then
+          revisit "1028:0b71 no longer shares the fixup of 1028:0b37 and 0c28"
+        else
+          echo "options snd_sof_intel_hda_generic hda_model=1028:0b71" >$out
         fi
       '';
 in
