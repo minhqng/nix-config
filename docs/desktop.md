@@ -120,8 +120,8 @@ disturb; in On-screen displays, turn on Power profile.
   it runs). Tick *Remember* to skip the picker next time; *Screen Recording: Choose
   Source* in the launcher asks again.
 - It records like a meeting share: the bar shows the screen-share indicator, Do Not
-  Disturb is on, and notifications, clipboard history and password dialogs are blanked in
-  the video.
+  Disturb is on, and notifications, the clipboard history window and password dialogs
+  are blanked in the video.
 - Sound: the speakers' output and the microphone in one track. The microphone keeps its
   mute state (`XF86AudioMicMute`).
 - H.264 + AAC in MP4, encoded on the GPU. Cancelling the picker or pressing the key again

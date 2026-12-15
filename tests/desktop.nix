@@ -147,6 +147,17 @@ pkgs.testers.runNixOSTest {
         as_user('[ "$(command -v pkexec)" = /run/wrappers/bin/pkexec ] && [ -u /run/wrappers/bin/pkexec ]')
         out = machine.succeed(user_cmd("pkexec --disable-internal-agent true 2>&1 || true"))
         assert "must be setuid root" not in out, out
+        # From the session, Dux's agent asks in a window of its own; niri.kdl blanks it in
+        # every capture by this app ID and title.
+        prompt = "any(.[]; .app_id == \"dev.duxlabs.shell\" and .title == \"Authentication\")"
+        as_user(
+            "systemd-run --user --quiet --collect --unit=pkexec-prompt "
+            "-- /run/wrappers/bin/pkexec $(command -v true)"
+        )
+        wait_as_user(f"niri msg --json windows | jq -e '{prompt}'", timeout=30)
+        machine.screenshot("02-polkit-prompt")
+        machine.send_key("esc")
+        wait_as_user(f"! niri msg --json windows | jq -e '{prompt}'", timeout=30)
 
     with subtest("the wallpaper shows from the start and Dux Shell takes it over"):
         journal = "journalctl --user -u wallpaper-preload -o cat"

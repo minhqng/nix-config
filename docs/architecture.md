@@ -186,11 +186,11 @@ keys stay as the user or the application left them.
   Extend rather than leave the projector parked out of reach. `External` starts its guard
   before it turns the panel off.
 - **What is blanked in captures.** Dux's surfaces with private content are blanked in
-  screencasts only: notification popups and the notification centre, clipboard history,
-  the Wi-Fi password and QR-code dialogs, and the polkit prompt. Do Not Disturb covers
-  popups in the other cases, and blanking these surfaces in screenshots would surprise.
-  Keyring prompts and Seahorse are blanked in every capture (`block-out-from
-  "screen-capture"`), Dux's screenshots included; only niri's own interactive screenshot
+  screencasts only: notification popups and the notification centre, the clipboard history
+  window, and the Wi-Fi password and QR-code dialogs. Do Not Disturb covers popups in the
+  other cases, and blanking these surfaces in screenshots would surprise.
+  Password prompts (the keyring's and Dux's polkit prompt) and Seahorse are blanked in
+  every capture (`block-out-from "screen-capture"`), Dux's screenshots included; only niri's own interactive screenshot
   UI would show them, and no key opens it.
 - **Screen recording is a portal screencast.** `screen-record` runs gpu-screen-recorder
   with `-w portal` in a transient user unit. niri therefore treats a recording like a

@@ -288,7 +288,7 @@ updates.
 **Screen recording**
 - [ ] The first `Super+Alt+V` opens the picker; choose the panel and tick *Remember*. While recording, the bar shows the screen-share indicator and Do Not Disturb; `niri msg casts` lists a `PipeWire` cast
 - [ ] `intel_gpu_top` shows the Video engine busy while recording, and the CPU stays low
-- [ ] A `notify-send -u critical test` during the recording shows on the panel and is a black box in the video; so are clipboard history (`Super+V`) and Seahorse
+- [ ] A `notify-send -u critical test` during the recording shows on the panel and is a black box in the video; so are clipboard history (`Super+V`), Seahorse and an administrator prompt (e.g. Printers → unlock)
 - [ ] `Super+Alt+V` again saves a playable file: `ffprobe` shows h264 and aac and the right duration; the notification centre's *Open* plays it
 - [ ] The next `Super+Alt+V` starts without the picker; *Screen Recording: Choose Source* asks again
 - [ ] Pressing `Super+Alt+V` while the picker is open closes it at once and saves nothing; so does *Cancel*
