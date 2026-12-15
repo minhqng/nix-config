@@ -311,7 +311,7 @@ updates.
 - [ ] Wi-Fi (WPA2/WPA3, enterprise if used), VPN import (.ovpn / OpenConnect), Bluetooth headset (A2DP + microphone)
 - [ ] Network printer found and prints; USB printer (IPP-over-USB) if available
 - [ ] Scanner found in Document Scanner
-- [ ] Speakers: covering the grilles on the underside does not nearly silence the sound, because the top speakers play too. The kernel's top-speaker quirk list lacks this model's ID (1028:0b3c), and pin 0x17 is unconnected. If the top speakers are silent, `options snd_sof_intel_hda_generic hda_model=1028:0b71` in `boot.extraModprobeConfig` borrows a sibling model's quirk; afterwards `/sys/class/sound/hwC0D0/driver_pin_configs` lists `0x17 0x90170150`, and the headset microphone and HDMI audio still work
+- [ ] Speakers: `journalctl -k -b | grep 'picked fixup'` ends in `for alias SSID 1028:0b71` (today: `(pin match)`), `/sys/class/sound/hwC0D0/driver_pin_configs` lists `0x17 0x90170150`, and `amixer -c0 scontrols` lists `Bass Speaker`. Covering the grilles on the underside no longer nearly silences the sound, because the top speakers play too (upstream notes a delay of about 0.5 s before they start). The headset microphone, headphones and HDMI audio still work
 - [ ] USB drive and phone (MTP) mount in Dux Files; Thunderbolt dock authorized
 - [x] `fwupdmgr get-devices` lists the system firmware
 

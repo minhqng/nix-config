@@ -140,6 +140,12 @@ keys stay as the user or the application left them.
 - **Kernel:** `linuxPackages_latest`, for current Alder Lake, i915 and Dell platform
   driver fixes. If a release regresses, boot the previous generation from the boot menu,
   then pin a specific series (`linuxPackages_6_NN`) until it is fixed (docs/updates.md).
+- **Top speakers through a quirk alias.** The kernel's fixup for the 7620's top speakers
+  (pin 0x17, which the BIOS marks unconnected) is listed for the sibling SKUs, not for
+  this one (1028:0b3c). `hda_model=1028:0b71` makes the driver use a sibling's entry,
+  without a kernel patch. `audio.nix` writes the option only while the kernel's quirk
+  table lacks 0b3c, and fails the build if the alias target or the parameter disappears.
+  The one-line upstream patch is the lasting fix.
 - **No Secure Boot (yet).** Lanzaboote can be added later as a separate, deliberate change
   with key enrollment; it is out of scope here.
 - **One keymap grammar.** Dux's niri template mixes niri's convention (Ctrl carries the
