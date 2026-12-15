@@ -87,11 +87,17 @@ layer-rule {
     place-within-backdrop true
 }
 
-// Blank notification popups in PipeWire screencasts (meetings, portal recorders). Dux also
-// turns Do Not Disturb on while a screencast runs, and the presentation mirror, which is a
-// screen capture rather than a screencast, holds it itself (display-mode).
+// Blank Dux Shell's surfaces that show private content in PipeWire screencasts (meetings,
+// screen recordings): notification popups and the notification centre, clipboard history,
+// the Wi-Fi password and QR-code dialogs (the code encodes the password) and the polkit
+// prompt; the namespaces are Dux 2.1.2's. Dux also turns Do Not Disturb on while a
+// screencast runs, and the presentation mirror, which is a screen capture rather than a
+// screencast, holds it itself (display-mode).
 layer-rule {
-    match namespace="^dms:notification-popup$"
+    match namespace="^dms:notification-(popup|center-modal|center-popout)$"
+    match namespace="^dms:clipboard(-popout)?$"
+    match namespace="^dms:wifi-(password|qrcode)$"
+    match namespace="^dms:polkit-auth-surface$"
     block-out-from "screencast"
 }
 
