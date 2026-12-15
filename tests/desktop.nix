@@ -254,6 +254,26 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("04-mirror")
         as_user("systemctl --user stop wl-mirror-test.service")
 
+    with subtest("screen-record: the key starts a recording; a failure is reported"):
+        # gpu-screen-recorder refuses the VM's software OpenGL (llvmpipe) before it opens the
+        # portal, so the source dialog and the encoder are hardware checks (validation.md).
+        # This covers the key, the unit, the failure notification and the clean-up.
+        unit = "screen-record.service"
+        as_user(
+            "systemd-run --user --quiet --collect --unit=notify-watch -- busctl --user monitor "
+            "--match=type=method_call,interface=org.freedesktop.Notifications,member=Notify"
+        )
+        wait_as_user("journalctl --user -u notify-watch.service | grep -q Monitoring", timeout=30)
+        machine.send_key("meta_l-alt-v")
+        wait_as_user(
+            "journalctl --user -u notify-watch.service | grep -q 'Screen recording failed'",
+            timeout=60,
+        )
+        wait_as_user(f"! systemctl --user is-active --quiet {unit}", timeout=15)
+        as_user('test -z "$(find "$(xdg-user-dir VIDEOS)/Screencasts" -type f)"')
+        as_user('test ! -e "$HOME/.local/state/screen-record/current-file"')
+        as_user("systemctl --user stop notify-watch.service")
+
     with subtest("display-mode: modes and the unplug guard"):
         # The VM has no eDP panel, so its single output plays the external display.
         print(as_user("display-mode status"))

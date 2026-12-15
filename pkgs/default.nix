@@ -11,6 +11,7 @@ let
     display-mode = pkgs.callPackage ./display-mode { };
     import-windows-fonts = pkgs.callPackage ./import-windows-fonts { };
     nm-connection-editor = pkgs.callPackage ./nm-connection-editor.nix { };
+    screen-record = pkgs.callPackage ./screen-record { };
   };
 in
 {

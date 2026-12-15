@@ -83,6 +83,7 @@ the volume keys change the playing app's volume instead.
 | `Super+Alt+P` | Next power profile (Power Saver, Balanced, Performance) |
 | `Super+Alt+A` | Next audio output (speakers, HDMI, a headset) |
 | `Super+Alt+W`, `Super+Alt+M`, `Super+Alt+C` | Share the focused window / monitor, clear (see Online meetings) |
+| `Super+Alt+V` | Start or stop a screen recording (see Screen recording) |
 | `Super+Alt+R` | Rename the workspace |
 
 Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
@@ -109,6 +110,22 @@ disturb; in On-screen displays, turn on Power profile.
   portal for apps that use it). Audio devices switch in the control centre, per-app routing
   in Volume Control (pavucontrol).
 - The screen stays on during calls and videos (apps inhibit idle through the shell).
+
+## Screen recording
+
+`Super+Alt+V` starts a recording; pressing it again stops and saves it to
+`~/Videos/Screencasts`, and the notification centre offers *Open* and *Open Folder*.
+- The first time, the system picker asks what to record: a monitor, a window, or *niri
+  Dynamic Cast Target* (then `Super+Alt+W` / `Super+Alt+M` switch what is recorded while
+  it runs). Tick *Remember* to skip the picker next time; *Screen Recording: Choose
+  Source* in the launcher asks again.
+- It records like a meeting share: the bar shows the screen-share indicator, Do Not
+  Disturb is on, and notifications, clipboard history and password dialogs are blanked in
+  the video.
+- Sound: the speakers' output and the microphone in one track. The microphone keeps its
+  mute state (`XF86AudioMicMute`).
+- H.264 + AAC in MP4, encoded on the GPU. Cancelling the picker or pressing the key again
+  before choosing saves nothing; a recording that fails shows a notification.
 
 ## Displays and presentations
 

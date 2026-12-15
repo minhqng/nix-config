@@ -45,6 +45,7 @@
     libnotify
     workstation.display-mode
     workstation.import-windows-fonts
+    workstation.screen-record # Super+Alt+V
 
     # Dux Files looks up ripgrep and fd on PATH for content and name search. Its wrapper
     # already carries poppler-utils (PDF previews); this copy is for the command line.

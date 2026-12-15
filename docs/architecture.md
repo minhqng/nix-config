@@ -72,6 +72,7 @@ both system and user configuration.
 | Calendar | Dux Calendar (`dcal.service`) | |
 | X11 apps | xwayland-satellite (started by niri on demand) | |
 | Display modes | `display-mode` (wl-mirror + niri IPC) | Changes are transient; Dux owns saved layouts |
+| Screen recording | `screen-record` (gpu-screen-recorder through the ScreenCast portal) | A transient user unit while it records; no daemon |
 
 ## Configuration ownership
 
@@ -116,6 +117,7 @@ keys stay as the user or the application left them.
 | Package | Purpose |
 |---|---|
 | `display-mode` | Presentation modes on niri (mirror with wl-mirror, extend, single display), `Super+P` menu |
+| `screen-record` | Hardware-encoded screen recording through the ScreenCast portal, `Super+Alt+V` |
 | `import-windows-fonts` | Copies fonts from the Windows partition (read-only mount) or any directory into `~/.local/share/fonts/windows` |
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
@@ -188,6 +190,14 @@ keys stay as the user or the application left them.
   Keyring prompts and Seahorse are blanked in every capture (`block-out-from
   "screen-capture"`), Dux's screenshots included; only niri's own interactive screenshot
   UI would show them, and no key opens it.
+- **Screen recording is a portal screencast.** `screen-record` runs gpu-screen-recorder
+  with `-w portal` in a transient user unit. niri therefore treats a recording like a
+  meeting's share: Dux holds Do Not Disturb and shows the screen-share indicator, and the
+  screencast rules above blank private surfaces. wlr-screencopy recorders (wl-screenrec,
+  wf-recorder) count as casts but are not blanked, capture one audio source and no single
+  window; Kooha fails on niri 26.04 (niri #4393); OBS adds 891 MiB. The portal needs no
+  `cap_sys_admin` helper, so the `programs.gpu-screen-recorder` module stays off. The
+  dialog's "Remember" choice is kept by the portal and `~/.local/state/screen-record`.
 - **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
   it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices live in
   Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and
