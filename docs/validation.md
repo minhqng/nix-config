@@ -360,7 +360,9 @@ Found on the hardware and fixed:
   configured position (the monitor left of the panel), and once the panel was on again,
   niri placed the monitor after it. From External only through Mirror to Extend, the
   monitor ended at x=5488 instead of 0. A display now keeps its place unless a mirror
-  moved it, and the VM test checks this.
+  moved it, and the VM test checks this. Activated as generation 16 (`switch`), the same
+  sequence returns the monitor to 0,0. After the switch restarted polkit, Dux's polkit
+  prompt still appeared.
 - **The checklist's crash check used `pkill`, which sends SIGTERM.** systemd counts that
   as a clean stop, so the guard falls back at once instead of waiting for a restart. The
   item now sends SIGKILL.
