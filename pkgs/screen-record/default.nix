@@ -5,6 +5,7 @@
   symlinkJoin,
   coreutils,
   gpu-screen-recorder,
+  util-linux,
   xdg-user-dirs,
 }:
 
@@ -18,6 +19,7 @@ let
     runtimeInputs = [
       coreutils
       gpu-screen-recorder
+      util-linux # flock
       xdg-user-dirs
     ];
     text = builtins.readFile ./screen-record.sh;

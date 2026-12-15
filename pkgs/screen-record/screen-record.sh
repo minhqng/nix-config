@@ -12,8 +12,9 @@
 #   finished (the unit's stop hook) report the saved file, or a failure
 set -euo pipefail
 
-# A fixed unit name gives one recording at a time. It has no "app-" prefix: the portal keys
-# the remembered source to the app ID it derives from that name, which must not change.
+# A fixed unit name gives one recording at a time. The portal derives no app ID for it (it
+# does only for "app-*" units with a desktop file), so the remembered source is stored for
+# the empty app ID; gpu-screen-recorder keeps the matching token in $token.
 readonly unit=screen-record
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/screen-record"
 readonly state_dir
@@ -27,9 +28,9 @@ cmd_start() {
   case $(state) in active | activating | deactivating) return 0 ;; esac
   local dir file
   dir="$(xdg-user-dir VIDEOS)/Screencasts"
-  mkdir -p "$dir" "$state_dir"
+  mkdir -p "$dir"
   file="$dir/Screencast from $(date '+%Y-%m-%d %H-%M-%S').mp4"
-  printf '%s\n' "$file" >"$current"
+  printf '%s\n' "$file" >"$current" # before the unit, whose stop hook removes it
   systemctl --user reset-failed "$unit.service" 2>/dev/null || true
   # SIGINT is gpu-screen-recorder's "stop and save"; logging out saves too (PartOf). Exit 60
   # means the portal dialog was cancelled. AAC rather than the default Opus, because chat
@@ -45,7 +46,10 @@ cmd_start() {
     -- gpu-screen-recorder -w portal \
     -restore-portal-session yes -portal-session-token-filepath "$token" \
     -a "default_output|default_input" -ac aac \
-    -fallback-cpu-encoding yes -v no -o "$file"
+    -fallback-cpu-encoding yes -v no -o "$file" || {
+    rm -f "$current"
+    return 1
+  }
 }
 
 cmd_stop() {
@@ -90,6 +94,13 @@ cmd_finished() { # ExecStopPost; systemd sets SERVICE_RESULT and EXIT_STATUS
   dms notify -u critical -a "Screen recording" -i media-record \
     "Screen recording failed" "Nothing was saved. Details: journalctl --user -u $unit" || true
 }
+
+# One command at a time (two quick presses), except the stop hook, which runs inside a stop.
+if [[ ${1:-toggle} != finished ]]; then
+  mkdir -p "$state_dir"
+  exec 9>"$state_dir/lock"
+  flock 9
+fi
 
 case ${1:-toggle} in
 toggle) cmd_toggle ;;
