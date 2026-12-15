@@ -321,6 +321,50 @@ Automated, on the resulting commits:
     encoder) reports itself and leaves nothing behind;
   - mpv appears on MPRIS, and fcitx5's clipboard addon is off.
 
+### On the hardware after activation (2026-12-15, generation 15)
+
+Measured after booting generation 15:
+- **Top speakers.** The driver gets `hda_model=1028:0b71` and picks the fixup for that
+  alias SSID. Autoconfig now lists both speaker pins (`line_outs=2 (0x17/0x14)`); the boot
+  before had only `line_outs=1 (0x14)`, from a pin match. Pin 0x17 is an unmuted output on
+  DAC 0x03. The mixer now has `Speaker` (pin 0x17, the top pair) and `Bass Speaker`
+  (pin 0x14, the bottom pair). A voice test played on all four, on the top pair alone and
+  on the bottom pair alone.
+- **thermald.** PL1 starts at 53 W (PL2 80 W) instead of 20 W. The all-core load ran on AC
+  in Balanced:
+  - For the first ~90 s it drew 55-60 W at 2.5-3.5 GHz and peaked at 93 °C. The CPU's own
+    thermal throttling engaged for 9.6 s of a 45 s burst.
+  - thermald lowered PL1 to 45 W after ~35 s, and the package then settled at 45 W,
+    ~2.5 GHz and ~80 °C. Before, it settled at 1.24-1.35 GHz and 56-58 °C.
+  - With the CPU idle, PL1 returns to 53 W.
+- **Recording.** `screen-record start`, with the source chosen in the portal dialog, kept
+  the GPU's video engine 24 % busy (VA-API). The file holds H.264 at 3440x1440 and 60 fps,
+  with stereo AAC: 9 s in 1.3 MB. Stopping saved it and sent "Screen recording saved";
+  the unit and its state were gone afterwards.
+- **Mirroring.** After SIGKILL to wl-mirror, systemd restarted it within 5 s. The guard
+  stayed, and Do Not Disturb stayed on until Extend turned it off again. wl-mirror copies
+  frames through shared memory: niri 26.04 has no ext-image-copy-capture, and its
+  screencopy DMA-BUFs fail to allocate (`on_linux_buffer_params_failed`). That costs
+  about 5 % of a CPU with a still screen.
+- **Session.**
+  - No unit failed, and the errors logged are the same as in the boot before:
+    Bluetooth LE audio without ISO sockets, cupsd on the read-only `/etc/cups`, the
+    USB-C firmware's PDO query and gkr-pam at the greeter. D-Bus also notes each service
+    file it finds twice.
+  - mpv registers on MPRIS, and fcitx5's clipboard addon is off.
+  - The recorder offers H.264, HEVC and VP9 on the GPU.
+
+Found on the hardware and fixed:
+- **Extend put the external display on the wrong side.** Every mode change that did not
+  come from a mirror set the display's position to niri's `auto`. That drops the
+  configured position (the monitor left of the panel), and once the panel was on again,
+  niri placed the monitor after it. From External only through Mirror to Extend, the
+  monitor ended at x=5488 instead of 0. A display now keeps its place unless a mirror
+  moved it, and the VM test checks this.
+- **The checklist's crash check used `pkill`, which sends SIGTERM.** systemd counts that
+  as a clean stop, so the guard falls back at once instead of waiting for a restart. The
+  item now sends SIGKILL.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -352,7 +396,7 @@ updates.
 - [ ] While mirroring, Passwords and Keys (Seahorse) is a black box on the projector and normal on the panel
 - [ ] While mirroring, `Super+←` / `Super+→` stay on the panel: the projector's mirror window never takes the focus
 - [ ] Signing out while mirroring, then back in: within a minute of signing in, Do Not Disturb is off again (or back at the deadline set before mirroring)
-- [ ] While mirroring, `pkill -x wl-mirror`: the projector shows the mirror again within about 2 s and Do Not Disturb stays on. Three times within 30 s: the third time the guard switches to Extend with a "Mirroring stopped" notification, and Do Not Disturb ends
+- [ ] While mirroring, `pkill -KILL -x wl-mirror` (a crash): the projector shows the mirror again within about 5 s and Do Not Disturb stays on. Three times within 30 s: the third time the guard switches to Extend with a "Mirroring stopped" notification, and Do Not Disturb ends. A plain `pkill` sends SIGTERM, which systemd counts as a clean stop, so the guard switches to Extend at once
 - [ ] External only → Mirror → Extend: the external display is back where `~/.config/niri/dms/outputs.kdl` puts it
 - [ ] HDMI audio selectable in the control centre
 - [ ] Lid closed with HDMI connected keeps running; lid closed without → suspends
