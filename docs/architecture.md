@@ -53,6 +53,7 @@ both system and user configuration.
 | Compositor, outputs, input devices | niri (`niri.service`, systemd session) | Output layout edited in Dux Settings → `dms/outputs.kdl` |
 | Bar, launcher, OSD, control centre | Dux Shell (`dms.service`) | |
 | Notifications (`org.freedesktop.Notifications`) | Dux Shell | Do Not Disturb while sharing (Dux) and while mirroring (`display-mode`); popups blanked in screencasts |
+| Clipboard history | Dux Shell (`Super+V`) | fcitx5's clipboard addon is disabled |
 | Polkit agent | Dux Shell | Fingerprint offered first (`polkit-1`) |
 | Network secrets, Wi-Fi/VPN/802.1X UI | Dux Shell + NetworkManager | `nm-connection-editor` for advanced cases; no `nm-applet` |
 | Lock screen, idle, DPMS, suspend policy | Dux Shell (logind integration) | `/etc/pam.d/dankshell`, fingerprint in parallel |

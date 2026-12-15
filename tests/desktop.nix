@@ -175,6 +175,12 @@ pkgs.testers.runNixOSTest {
             """| grep -qF '"us" 2 "keyboard-de-us" "" "lotus" ""'""",
             timeout=60,
         )
+        # Clipboard history belongs to Dux: fcitx5's own clipboard addon is disabled.
+        # GetAddons: name, label, comment, category, configurable, enabled.
+        as_user(
+            f"{fcitx} GetAddons --json=short | "
+            "jq -e '.data[0][] | select(.[0] == \"clipboard\") | .[5] == false'"
+        )
 
     with subtest("mpv speaks MPRIS, so the media keys and Dux's media panel reach it"):
         as_user(

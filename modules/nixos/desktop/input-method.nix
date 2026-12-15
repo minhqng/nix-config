@@ -32,6 +32,11 @@
       waylandFrontend = true;
       addons = [ pkgs.fcitx5-lotus ];
 
+      # Dux Shell owns clipboard history (Super+V). fcitx5's clipboard addon would keep a
+      # second one and take Ctrl+; from GTK's emoji chooser. `[Behavior/DisabledAddons]`
+      # is fcitx5's list layout (fcitx-config marshallfunction.h); /etc/xdg/fcitx5/config.
+      settings.globalOptions."Behavior/DisabledAddons"."0" = "clipboard";
+
       # System default profile (/etc/xdg/fcitx5/profile). The first item is the "inactive"
       # input method; DefaultIM is the one Ctrl+Space activates.
       settings.inputMethod = {
