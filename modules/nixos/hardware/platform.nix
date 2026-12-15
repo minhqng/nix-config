@@ -31,11 +31,14 @@
     # security level; replaces a manual sysfs write per device.
     hardware.bolt.enable = true;
 
-    # Firmware/EC owns thermals on this Dell (int3400 DPTF + dell_pc platform_profile), and
-    # power-profiles-daemon drives platform_profile and EPP. thermald would not compete with
-    # it: its adaptive mode applies Dell's DPTF tables and reads the active profile over
-    # D-Bus as an input (DEVELOPER.md, "Power_slider"). It stays off until the
-    # thermal-headroom check in docs/validation.md shows that the firmware's sustained
-    # limit (20 W in Balanced) holds the CPU back.
+    # Intel DPTF: the firmware expects a userspace adaptive policy (the int3400 device offers
+    # no passive/active UUIDs, only its data vault). Without one, PL1 stays at the firmware's
+    # 20 W in every power profile; an all-core load then settles at about 1.3 GHz with the
+    # package at 56-58 C (measured 2026-12-15). Dell's table in the data vault allows PL1
+    # from 8 to 53 W (TCPU ppcc), with passive tables per mode (balance, cool, performance,
+    # quiet, dc). thermald's adaptive mode (the NixOS module's default) applies those tables;
+    # it reads power-profiles-daemon's active profile over D-Bus as an input ("Power_slider",
+    # DEVELOPER.md) and leaves platform_profile and EPP to it.
+    thermald.enable = true;
   };
 }

@@ -57,7 +57,8 @@ both system and user configuration.
 | Network secrets, Wi-Fi/VPN/802.1X UI | Dux Shell + NetworkManager | `nm-connection-editor` for advanced cases; no `nm-applet` |
 | Lock screen, idle, DPMS, suspend policy | Dux Shell (logind integration) | `/etc/pam.d/dankshell`, fingerprint in parallel |
 | Screen inhibit (`org.freedesktop.ScreenSaver`) | Dux Shell | Video calls and players keep the screen on |
-| Power profiles | power-profiles-daemon | Dell `platform_profile` + Intel EPP; no thermald, no TLP |
+| Power profiles | power-profiles-daemon | Dell `platform_profile` + Intel EPP; no TLP |
+| CPU power limit (PL1) | thermald, adaptive mode | Applies Dell's DPTF tables; follows the power profile |
 | Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which answer "No such device" on BIOS 1.39.0 |
 | Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | |
 | File chooser portal | Dux Files (`dfiles`), GTK fallback | |
@@ -132,11 +133,13 @@ keys stay as the user or the application left them.
 - **Fonts: explicit fallback.** fontconfig's default ranking lets Unifont and Last Resort
   win for scripts that Noto covers. The generated configuration gives a deterministic
   order. See docs/fonts.md.
-- **No thermald, no TLP.** power-profiles-daemon is the only power policy. It drives
+- **thermald for DPTF, no TLP.** power-profiles-daemon is the power policy. It drives
   Dell's `platform_profile` and Intel EPP, and Dux uses its D-Bus API; TLP would replace it.
-  thermald would complement rather than compete (its adaptive mode reads the active
-  profile as an input). It stays off until the thermal-headroom check in
-  docs/validation.md shows that the firmware's sustained limit holds the CPU back.
+  The firmware expects a userspace DPTF policy for the sustained power limit: without
+  one, PL1 stays at 20 W in every profile, and an all-core load settles at about 1.3 GHz
+  with the package at 58 °C (measured 2026-12-15). thermald's adaptive mode applies
+  Dell's own table (PL1 8-53 W) and reads power-profiles-daemon's profile as an input,
+  so the two complement each other.
 - **Kernel:** `linuxPackages_latest`, for current Alder Lake, i915 and Dell platform
   driver fixes. If a release regresses, boot the previous generation from the boot menu,
   then pin a specific series (`linuxPackages_6_NN`) until it is fixed (docs/updates.md).

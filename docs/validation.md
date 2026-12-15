@@ -301,7 +301,7 @@ updates.
 - [ ] Lid close → lock + suspend. On opening, without touching anything: the lock screen within 3 s, Wi-Fi within 10 s, the Bluetooth keyboard within 5 s, displays restored; `/sys/power/suspend_stats/fail` stays 0
 - [ ] Idle power on battery (panel at 40 %, Wi-Fi and Bluetooth on, no browser), averaged over 3 minutes: at most 7 W (good: 6 W; investigate above 9 W)
 - [ ] A lid-closed suspend of 30 min or more spends at least 90 % of the time in S0ix; overnight on battery the charge drops by at most 1 % of full charge per hour (target 0.5 %/h; about 2 %/h means S0ix was not reached)
-- [ ] Thermal headroom: on AC in Performance, under a 5-minute all-core load, the package sustains more than the 20 W that Balanced allows. If it stays near 20 W below 85 °C, try thermald (`services.thermald.enable`) and keep it only if sustained power rises and idle power does not get worse
+- [ ] Thermal headroom with thermald: `systemctl status thermald` shows the adaptive policy running without errors; on AC in Balanced, under a 2-minute all-core load (command below), the mean core frequency after 60 s stays above the 1.3 GHz measured without thermald, the package stays below 95 °C, and `intel-rapl-mmio:0` PL1 reads more than 20 W. Idle power on battery does not get worse. If any fails, set `services.thermald.enable = false` (platform.nix)
 - [ ] Power profiles change `/sys/firmware/acpi/platform_profile`
 - [ ] Battery charge mode: `echo Standard | sudo tee /sys/class/power_supply/BAT0/charge_types` moves the brackets to Standard, and the mode survives a reboot (set it back afterwards)
 - [ ] Idle on battery: screen off + lock at 5 min, suspend at 15 min
@@ -356,7 +356,8 @@ awk -v t0="$t0" -v c0="$c0" -v t1="$(date +%s)" \
 ```
 
 Sustained power limit per profile (no root needed); under load, `turbostat --show
-PkgWatt,PkgTmp` (root) shows what the package actually draws:
+PkgWatt,PkgTmp` (root) shows what the package actually draws. Without thermald every
+profile read PL1 20 W (MMIO) and 70 W (MSR), so the lower one applied:
 
 ```sh
 for p in power-saver balanced performance; do
@@ -364,4 +365,20 @@ for p in power-saver balanced performance; do
   echo "$p: PL1 $(($(cat /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw) / 1000000)) W"
 done
 powerprofilesctl set balanced
+```
+
+Sustained all-core frequency and temperature (no root needed; the fans spin up). Without
+thermald, both Balanced and Performance settled at 1.24-1.35 GHz and 56-58 °C after the
+first 10 s of boost (2026-12-15):
+
+```sh
+pkg=$(grep -l x86_pkg_temp /sys/class/thermal/thermal_zone*/type); pkg=${pkg%/type}
+for _ in $(seq "$(nproc)"); do (while :; do :; done) & done
+for t in 15 30 45 60 75 90 105 120; do
+  sleep 15
+  awk -v t="$t" '{s += $1; n++} END {printf "%3d s: %.0f MHz, ", t, s / n / 1000}' \
+    /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq
+  echo "$(($(cat "$pkg/temp") / 1000)) C"
+done
+kill $(jobs -p)
 ```
