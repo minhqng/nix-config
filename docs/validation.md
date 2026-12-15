@@ -353,6 +353,7 @@ updates.
 - [ ] While mirroring, `Super+←` / `Super+→` stay on the panel: the projector's mirror window never takes the focus
 - [ ] Signing out while mirroring, then back in: within a minute of signing in, Do Not Disturb is off again (or back at the deadline set before mirroring)
 - [ ] While mirroring, `pkill -x wl-mirror`: the projector shows the mirror again within about 2 s and Do Not Disturb stays on. Three times within 30 s: the third time the guard switches to Extend with a "Mirroring stopped" notification, and Do Not Disturb ends
+- [ ] External only → Mirror → Extend: the external display is back where `~/.config/niri/dms/outputs.kdl` puts it
 - [ ] HDMI audio selectable in the control centre
 - [ ] Lid closed with HDMI connected keeps running; lid closed without → suspends
 

@@ -288,6 +288,14 @@ pkgs.testers.runNixOSTest {
     with subtest("display-mode: modes and the unplug guard"):
         # The VM has no eDP panel, so its single output plays the external display.
         print(as_user("display-mode status"))
+        # A display no mirror moved keeps the place the user gave it.
+        position = f"niri msg --json outputs | jq -r '.\"{output}\".logical | \"\\(.x),\\(.y)\"'"
+        as_user(f"niri msg output {output} position set 120 80")
+        as_user("display-mode external")
+        assert as_user(position).strip() == "120,80", as_user(position)
+        as_user("display-mode extend")
+        assert as_user(position).strip() == "120,80", as_user(position)
+        as_user(f"niri msg output {output} position auto")
         as_user("display-mode external")
         as_user("systemctl --user is-active --quiet display-mode-guard.service")
         assert "mode: external" in as_user("display-mode status")

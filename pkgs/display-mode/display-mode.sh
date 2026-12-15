@@ -126,12 +126,17 @@ save_position() {
   outputs | jq --arg o "$external" '{output: $o, logical: .[$o].logical}' >"$saved"
 }
 
+# Puts back a display that a mirror moved. One that no mirror moved keeps its place: "auto"
+# would drop the position the user configured, and once the panel is on again niri would
+# place the display after it. The saved place lives in the runtime directory, exactly as
+# long as niri's own changes to the layout.
 restore_position() {
-  if [[ -e $saved ]] && jq -e --arg o "$external" '.output == $o and .logical != null' "$saved" >/dev/null; then
+  [[ -e $saved ]] || return 0
+  if jq -e --arg o "$external" '.output == $o and .logical != null' "$saved" >/dev/null; then
     niri msg output "$external" position set \
       "$(jq -r '.logical.x' "$saved")" "$(jq -r '.logical.y' "$saved")"
-  else
-    niri msg output "$external" position auto
+  elif jq -e --arg o "$external" '.output == $o' "$saved" >/dev/null; then
+    niri msg output "$external" position auto # moved, but its place was not known
   fi
   rm -f "$saved"
 }
