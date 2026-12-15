@@ -244,6 +244,83 @@ Automated, on the resulting commits:
 - `dms keybinds show niri --path` on the new `niri.kdl` names every bind.
 - gitleaks finds no leaks.
 
+### Speakers, power, recording, app portfolio (2026-12-15)
+
+Measured on the running system (generation 14, before these changes):
+- **Top speakers: the codec's quirk table does not list this SKU.** The ALC295 reports
+  subsystem 1028:0b3c, which the kernel's table lacks (7.3, 7.4-rc7 and for-next all list
+  only the sibling SKUs 0b37, 0b71 and 0c28). The driver therefore falls back to a pin
+  match (`picked fixup ... (pin match)`), which leaves the top speakers' pin 0x17
+  unconfigured. `audio.nix` now aliases the SKU to 0b71, whose fixup configures it; the
+  upstream patch is the same one-line table entry. Not yet confirmed on the hardware.
+- **The sustained power limit is 20 W in every profile.** PL1 reads 20 W through MMIO
+  and 70 W through the MSR in Power Saver, Balanced and Performance; the lower one
+  applies. Under an all-core load, Balanced and Performance both boosted to about 2.9 GHz
+  for the first seconds, then settled at 1.24-1.35 GHz with the package at 56-58 °C. The
+  int3400 DPTF device offers no passive or active policy, and its data vault allows PL1
+  from 8 to 53 W. thermald's adaptive mode is now on to apply those tables.
+- **Suspend drain could not be measured from history.** All four suspends in the journal
+  (2026-12-10 to 12-14) were started from the session (`systemctl suspend`) on AC with the
+  battery full, and logind recorded no lid event in any of the 20 boots, so UPower's
+  history holds no on-battery suspend. The overnight test below remains.
+- **No i915 or DRM warning in any of the 20 boots.**
+- **Idle cost of the session**, over 30 s with only the 3440x1440 monitor at 100 Hz (panel
+  off): niri used 0.07 % of the render engine and 0.4 % of one CPU; Dux Shell 0.04 % and
+  0.33 %. Ghostty used 12 % of the render engine while focused, with a terminal program
+  redrawing. Its animated cursor shader (`custom-shader-animation`) renders every frame
+  while the window is focused; `custom-shader-animation = false` would stop that, at the
+  cost of the trail's motion. The share of each was not separated.
+- **Meetings:** the ScreenCast portal (version 5) offers monitors, windows and virtual
+  outputs; the camera portal sees the webcam, which PipeWire lists once (V4L2; the
+  libcamera device creates no second node); Zoom's PipeWire sharing is seeded on.
+- **System closure: 17,783.0 → 17,806.2 MiB** with the application changes (built and
+  measured with `nix store diff-closures`). The recorder adds 35.3 MiB, most of it its
+  patched FFmpeg. Removing p7zip (12.6 MiB), dust (3.2 MiB), btop (2.3 MiB) and
+  traceroute saves 18.2 MiB, of which 7-Zip's own build takes back 6.1 MiB; mpv's MPRIS
+  script adds 46 KiB.
+
+Found by reading the sources and fixed:
+- **The media keys could not control mpv.** mpv has no MPRIS of its own, so neither the
+  play/next keys (Dux's `mpris` IPC) nor Dux's media panel saw it. The new build, run on
+  the laptop, registers `org.mpris.MediaPlayer2.mpv.instance-…` next to Brave's player.
+- **fcitx5 kept a second clipboard history** next to Dux's and took `Ctrl+;` from GTK's
+  emoji chooser.
+- **Comments and docs that the sources contradict:** the launcher has no calculator (a Dux
+  plugin, not installed); only Papers and Font Viewer ship thumbnailers; Papers still
+  brings Nautilus' package into the closure; nh no longer uses nvd.
+- **display-mode:** a Dux restart while mirroring dropped the Do Not Disturb hold; a crash
+  or power loss could leave Do Not Disturb on for good; mode changes could interleave; a
+  mirror that failed to start or crashed left the projector parked out of reach (see the
+  display-mode decisions in architecture.md).
+
+Found by an independent review of those commits, and fixed:
+- **The mirror's guard took a wl-mirror restart for a mirror that had stopped.** While
+  systemd ran the stop hook, the unit was "deactivating", which the guard did not count as
+  running. It then moved the projector next to the panel and exited, while systemd
+  restarted wl-mirror unguarded. A failed mirror also handed back its Do Not Disturb lease
+  at each restart, and a mode change could stop the guard in the middle of a renewal.
+- **Dux's polkit prompt was not blanked.** The normal prompt is a window of the shell, not
+  the layer surface the rule matched (that one is only used by the system-update panel).
+- **screen-record:** two quick presses could start twice and later stop a real recording
+  as if its picker were still open; the comment on the portal's app ID was wrong.
+- **Comments:** Dux Files does not call ripgrep, fd or poppler-utils; the restart count is
+  two within 30 s.
+- **The speaker alias** now also checks that 0b71 still shares the fixup of 0b37 and 0c28
+  (number 302 in 7.3.8), so a remapped entry fails the build.
+
+Automated, on the resulting commits:
+- The desktop VM test now also checks:
+  - concurrent display changes wait for each other;
+  - the guard stays through a mirror's restarts (stop hook included) and falls back once
+    systemd gives up;
+  - the mirror's lease survives a shell that does not answer, is taken again if it
+    lapsed, and is settled at the next session start with the user's own deadline;
+  - Dux's polkit prompt opens as a window with the app ID and title the blanking rule
+    matches;
+  - `Super+Alt+V` starts a recording unit, and a failed recording (the VM has no GPU
+    encoder) reports itself and leaves nothing behind;
+  - mpv appears on MPRIS, and fcitx5's clipboard addon is off.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -300,7 +377,7 @@ updates.
 - [ ] ONLYOFFICE: a document in Aptos and one in Calibri show those fonts (not substitutes) in the font box
 - [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing; a two-finger click is a right click anywhere on the pad (clickfinger; on an install that predates the seed, choose it once in Dux Settings → Mouse & Touchpad → Click method)
 - [ ] Media, volume, mic-mute and keyboard-backlight keys; play/pause and next reach mpv as well as Brave
-- [ ] `Ctrl+;` in a GTK text field (Text Editor) opens the emoji chooser, and fcitx5 shows no clipboard popup
+- [ ] `Ctrl+;` in a GTK text field (Text Editor) opens the emoji chooser, and fcitx5 shows no clipboard popup; after saving anything in Fcitx5 Configuration, `~/.config/fcitx5/config` still lists `clipboard` under `[Behavior/DisabledAddons]`
 - [ ] `Super+Alt+D` shows and hides the Do Not Disturb icon on the bar's control-centre button; `Super+Alt+P` and `Super+Alt+A` show the new power profile and audio output on screen; `Super+Alt+T` switches light and dark (on an install older than these defaults, see "Modes and states" in docs/desktop.md)
 - [ ] Two monitors in Extend: `Super+Ctrl+←/→` moves the focus between them and `Super+Shift+Ctrl+←/→` takes the column along; `Super+↓` at the bottom of a column goes on to the workspace below
 
