@@ -47,8 +47,8 @@
     workstation.import-windows-fonts
     workstation.screen-record # Super+Alt+V
 
-    # Dux Files looks up ripgrep and fd on PATH for content and name search. Its wrapper
-    # already carries poppler-utils (PDF previews); this copy is for the command line.
+    # Command-line PDF tools and fast content and name search. Dux Files does not call
+    # them; its wrapper carries its own poppler-utils.
     poppler-utils
     ripgrep
     fd
