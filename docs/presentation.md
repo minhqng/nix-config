@@ -27,9 +27,9 @@ native resolution and refresh rate**:
 3. `wl-mirror` runs as a transient user service (`display-mode-mirror.service`), full screen
    on the external output, showing the panel through the screencopy protocol: scaled to fit
    with the aspect ratio preserved, with the pointer visible. If it exits (it does when an
-   output disappears or the capture fails), systemd restarts it up to three times in 30 s.
-   If it stays down, the guard (`display-mode-guard.service`) switches to Extend and says
-   so, instead of leaving the projector parked out of reach with nothing on it. If the
+   output disappears or the capture fails), systemd restarts it, twice at most within
+   30 s, and Do Not Disturb stays on meanwhile. If it stays down, the guard
+   (`display-mode-guard.service`) switches to Extend and says so, instead of leaving the projector parked out of reach with nothing on it. If the
    mirror cannot start at all, the external display returns to where it was.
 
 Display changes never run alongside each other: a mode chosen while another change (or the
@@ -80,12 +80,17 @@ display is connected; select it there (or in Volume Control).
 
 ## Verified vs. hardware-dependent
 
-The VM test (tests/desktop.nix) proves that wl-mirror captures and shows a niri output in
-the real session, that `external` and `extend` start and stop the guard, that the guard
-restores the layout and exits when its display is gone or the mirror stays down, that
-display changes wait for each other, and that the mirror unit's hooks hold, renew and
-release Do Not Disturb: an indefinite one is left alone, a timed one is restored, a lease
-survives a shell that is not answering, and the next session start settles a lease left
-behind. The VM has a single virtual output and no eDP panel, so the full two-display mirror, physical hot-plug, the projector's
+The VM test (tests/desktop.nix) proves that:
+- wl-mirror captures and shows a niri output in the real session;
+- `external` and `extend` start and stop the guard;
+- the guard exits when its display is gone, stays through a mirror's restarts, and exits
+  once systemd stops restarting it;
+- display changes wait for each other;
+- the mirror unit's hooks hold, renew and release Do Not Disturb. An indefinite one is
+  left alone, a timed one is restored, a lease survives a shell that is not answering, and
+  the next session start settles a lease left behind.
+
+The VM has a single virtual output and no eDP panel, so `display-mode mirror` itself (its
+start and its rollback), the full two-display mirror, physical hot-plug, the projector's
 EDID modes, HDMI audio and i915 at 3072×1920 + 1080p need the hardware checklist in
 [validation.md](validation.md).

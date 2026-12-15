@@ -179,10 +179,12 @@ keys stay as the user or the application left them.
   user unit settles a lease left by a session that ended while mirroring, restoring the
   user's own deadline. A shell that does not answer (restarting) keeps the lease.
 - **Display changes are transactions.** Mode changes and the guard's restore take one lock;
-  the hold's steps take another. A mirror that cannot start puts the external display back;
-  wl-mirror is restarted on failure and, if it stays down, the guard falls back to Extend
-  rather than leave the projector parked out of reach. `External` starts its guard before
-  it turns the panel off.
+  the hold's steps take another, and a mode change stops the guard only between lease
+  renewals. A mirror that cannot start puts the external display back. wl-mirror is
+  restarted on failure, keeping its lease so that Do Not Disturb has no gap; whatever
+  stops the mirror for good settles the lease. If it stays down, the guard falls back to
+  Extend rather than leave the projector parked out of reach. `External` starts its guard
+  before it turns the panel off.
 - **What is blanked in captures.** Dux's surfaces with private content are blanked in
   screencasts only: notification popups and the notification centre, clipboard history,
   the Wi-Fi password and QR-code dialogs, and the polkit prompt. Do Not Disturb covers

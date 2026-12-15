@@ -290,6 +290,25 @@ pkgs.testers.runNixOSTest {
         # Guard path for a mirror whose wl-mirror is gone for good: falls back to Extend and
         # exits on its own instead of leaving the display parked with nothing on it.
         as_user(f"timeout 20 display-mode --output {output} watch mirror")
+        # A mirror that systemd restarts is not gone: the guard stays through the stop hook
+        # (unit "deactivating") and the restart delay, and falls back only once systemd
+        # gives up. The stand-in fails after 3 s and its stop hook takes 3 s, like a release
+        # that waits for the Do Not Disturb lock.
+        as_user(
+            "systemd-run --user --quiet --collect --unit=display-mode-mirror "
+            "--property=Restart=on-failure --property=RestartSec=1 "
+            "--property=StartLimitIntervalSec=60 --property=StartLimitBurst=3 "
+            "--property=ExecStopPost=$(command -v sleep)\\ 3 "
+            "-- $(command -v sh) -c 'sleep 3; exit 1'"
+        )
+        as_user(
+            "systemd-run --user --quiet --collect --unit=guard-test "
+            f"-- $(command -v display-mode) --output {output} watch mirror"
+        )
+        machine.sleep(12)  # past the first stop hook (3-6 s) and restart (7 s)
+        as_user("systemctl --user is-active --quiet guard-test.service")
+        wait_as_user("! systemctl --user is-active --quiet guard-test.service", timeout=40)
+        as_user("! systemctl --user is-active --quiet display-mode-mirror.service")
 
     with subtest("display-mode: display changes never interleave"):
         lock = "$XDG_RUNTIME_DIR/display-mode/mode.lock"

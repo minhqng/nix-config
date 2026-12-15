@@ -274,7 +274,8 @@ updates.
 - [ ] While mirroring, `notify-send test` shows no popup on either screen (the bar shows Do Not Disturb); after **Extend** Do Not Disturb is off again, and stays on if it was on before mirroring
 - [ ] While mirroring, Passwords and Keys (Seahorse) is a black box on the projector and normal on the panel
 - [ ] While mirroring, `Super+←` / `Super+→` stay on the panel: the projector's mirror window never takes the focus
-- [ ] Signing out while mirroring, then back in: Do Not Disturb is off again within 5 minutes
+- [ ] Signing out while mirroring, then back in: within a minute of signing in, Do Not Disturb is off again (or back at the deadline set before mirroring)
+- [ ] While mirroring, `pkill -x wl-mirror`: the projector shows the mirror again within about 2 s and Do Not Disturb stays on. Three times within 30 s: the third time the guard switches to Extend with a "Mirroring stopped" notification, and Do Not Disturb ends
 - [ ] HDMI audio selectable in the control centre
 - [ ] Lid closed with HDMI connected keeps running; lid closed without → suspends
 

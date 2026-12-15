@@ -104,6 +104,22 @@ stop_unit() { # whatever its state, including between restarts
   systemctl --user reset-failed "$1.service" 2>/dev/null || true
 }
 
+# Stopping the mirror for good settles its Do Not Disturb lease. Its stop hook does not
+# when wl-mirror failed (a restart takes the lease over), and no hook runs at all when the
+# mirror is stopped between restarts.
+stop_mirror() {
+  stop_unit "$unit"
+  with_dnd_lock settle_lease
+}
+
+# Ends the current mode: the guard first, never in the middle of a lease renewal (an
+# interrupted one would leave Do Not Disturb on until its deadline), then the mirror.
+stop_modes() {
+  with_dnd_lock stop_unit "$guard_unit"
+  stop_unit "$guard_unit" # in case the lock was not free in time
+  stop_mirror
+}
+
 save_position() {
   mkdir -p "$state_dir"
   [[ -e $saved ]] && return 0
@@ -229,6 +245,14 @@ renew_dnd() {
   fi
 }
 
+# The mirror unit's stop hook. A wl-mirror that failed keeps the lease: systemd may
+# restart it, and the restart's hold takes the lease over without a gap. Whatever stops the
+# mirror for good settles it (stop_mirror).
+cmd_release() {
+  [[ ${SERVICE_RESULT:-success} == success ]] || return 0
+  with_dnd_lock settle_lease
+}
+
 # Run once at session start (display-mode-settle.service, only if a lease was left).
 cmd_settle() {
   local i
@@ -236,8 +260,13 @@ cmd_settle() {
     dnd_until >/dev/null && break
     sleep 2
   done
-  # A mirror started meanwhile owns the lease now.
-  unit_active "$unit" || with_dnd_lock settle_lease
+  with_dnd_lock settle_unless_mirroring
+}
+
+# Checked under the lock: a mirror started meanwhile (its hold waits for the lock) owns
+# the lease now.
+settle_unless_mirroring() {
+  mirror_running || settle_lease
 }
 
 # Serialises display changes: the mode commands with each other and with the guard's
@@ -255,8 +284,7 @@ cmd_mirror() {
   [[ -n $internal ]] || die "The laptop panel is not available (lid closed?)."
   resolve_external
 
-  stop_unit "$guard_unit"
-  stop_unit "$unit"
+  stop_modes
   niri msg output "$internal" on
   niri msg output "$external" on
   save_position
@@ -266,7 +294,8 @@ cmd_mirror() {
     '.[$i].logical | "\(.x + .width + $gap) \(.y)"')
   # From here a failure would leave the external display parked out of reach with nothing
   # on it, so it is undone. wl-mirror exits 1 when an output disappears or the capture
-  # fails; it is restarted a few times, then the guard falls back to Extend.
+  # fails; systemd restarts it twice at most within 30 s, then the guard falls back to
+  # Extend.
   # No "mirroring" notification: Do Not Disturb would hold it back, and both screens show
   # the result anyway.
   if ! niri msg output "$external" position set "$x" "$y" ||
@@ -278,8 +307,7 @@ cmd_mirror() {
       --property="ExecStopPost=-$self release-dnd" \
       -- "$(command -v wl-mirror)" --fullscreen-output "$external" "$internal" ||
     ! start_guard mirror; then
-    stop_unit "$guard_unit"
-    stop_unit "$unit"
+    stop_modes
     restore_position
     die "Mirroring did not start; $external is a separate desktop area."
   fi
@@ -290,8 +318,7 @@ cmd_extend() {
   local internal
   internal=$(internal_output)
   resolve_external
-  stop_unit "$guard_unit"
-  stop_unit "$unit"
+  stop_modes
   [[ -n $internal ]] && niri msg output "$internal" on
   niri msg output "$external" on
   restore_position
@@ -303,8 +330,7 @@ cmd_external() {
   local internal
   internal=$(internal_output)
   resolve_external
-  stop_unit "$guard_unit"
-  stop_unit "$unit"
+  stop_modes
   niri msg output "$external" on
   restore_position
   # The guard first: once the panel is off, it is what brings it back.
@@ -318,8 +344,7 @@ cmd_internal() {
   local internal
   internal=$(internal_output)
   [[ -n $internal ]] || die "The laptop panel is not available (lid closed?)."
-  stop_unit "$guard_unit"
-  stop_unit "$unit"
+  stop_modes
   niri msg output "$internal" on
   external=$(external_outputs | head -n1)
   if [[ -n $external ]]; then
@@ -332,8 +357,8 @@ cmd_internal() {
   notify "Laptop panel only" "External displays are off."
 }
 
-mirror_running() { # also while systemd restarts it
-  [[ $(systemctl --user show -P ActiveState "$unit.service") =~ ^(active|activating|reloading)$ ]]
+mirror_running() { # also while systemd restarts it: stop hook, then the restart delay
+  [[ $(systemctl --user show -P ActiveState "$unit.service") =~ ^(active|activating|deactivating|reloading)$ ]]
 }
 
 # Run by display-mode-guard.service while mirroring or using the external display only.
@@ -347,7 +372,7 @@ cmd_watch() { # mode: mirror or external
     outputs >/dev/null 2>&1 || exit 0
     if ! connected "$external"; then
       lock_modes
-      stop_unit "$unit"
+      stop_mirror
       [[ -n $internal ]] && niri msg output "$internal" on
       # Applied by niri when the display is connected again (it keeps transient settings).
       niri msg output "$external" position auto >/dev/null
@@ -359,6 +384,7 @@ cmd_watch() { # mode: mirror or external
     with_dnd_lock renew_dnd
     mirror_running && continue
     lock_modes
+    stop_mirror
     restore_position
     notify "Mirroring stopped" \
       "wl-mirror exited; $external is a separate desktop area. Choose Mirror to try again." \
@@ -441,7 +467,7 @@ main() {
     watch) cmd_watch "${args[1]:-}" ;;
     hold-dnd) with_dnd_lock hold_dnd ;;
     renew-dnd) with_dnd_lock renew_dnd ;;
-    release-dnd) with_dnd_lock settle_lease ;;
+    release-dnd) cmd_release ;;
     settle) cmd_settle ;;
     *) die "Unknown mode '$cmd' (mirror, extend, external, internal, status, menu)." ;;
   esac
