@@ -48,6 +48,9 @@ columns; drag with `Super` held (or in the overview) to move a window.
 | `Super+W` | Tabbed column |
 | `Super+[` / `Super+]` | Pull the window into the column on the left / right, or push it out |
 | `Super+Shift+T` | Float or tile the window (`Super+Shift+V` switches between floating and tiled) |
+| `Super+S` | Show or hide the scratchpad, a hidden workspace for parked windows |
+| `Super+Alt+S` | Park the window in the scratchpad (Dux uses `Super+Shift+S`, the screenshot key here) |
+| `Super+Ctrl+S` | Bring the scratchpad's window back to the current workspace |
 
 ## Shell, apps and session
 

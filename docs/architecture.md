@@ -168,11 +168,13 @@ keys stay as the user or the application left them.
   another monitor: niri picks "the monitor to the right" by direction, not adjacency, so
   while mirroring it would be the parked projector. Modes and states are on `Super+Alt`.
   The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the earlier keymaps used
-  them. `tests/keymap-check.py` (lint) rejects a key bound twice and a key written in the
-  first column of a docs key table that `niri.kdl` does not bind. It checks that keys are
-  bound, not what they do, and reads only the two ends of a range such as `Super+3…8` and
-  none of the variants the prose describes. The VM test checks that every bound Dux IPC
-  call exists in the running shell.
+  them. Dux 2.2's scratchpad keys are Dux's own except "move the window there", which Dux
+  puts on `Super+Shift+S`: that stays the region screenshot (as on Windows), and the move
+  is on `Super+Alt+S`. `tests/keymap-check.py` (lint) rejects a key bound twice and a key
+  written in the first column of a docs key table that `niri.kdl` does not bind. It checks
+  that keys are bound, not what they do, and reads only the two ends of a range such as
+  `Super+3…8` and none of the variants the prose describes. The VM test checks that every
+  bound Dux IPC call exists in the running shell.
 - **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
   not screencasts, and does not report wl-mirror as a cast. So neither the popups'
   `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.

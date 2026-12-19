@@ -537,6 +537,13 @@ binds {
     Alt+Print hotkey-overlay-title="Screenshot: Window" { spawn "dms" "screenshot" "window"; }
     Mod+Shift+S hotkey-overlay-title="Screenshot: Region" { spawn "dms" "screenshot"; }
 
+    // === Scratchpad (Dux Shell 2.2: a hidden workspace that parks windows) ===
+    // Dux's own keys, except that moving a window there is on Alt: Shift+S is the region
+    // screenshot above, as on Windows (Snipping Tool).
+    Mod+S hotkey-overlay-title="Scratchpad" { spawn "dms" "ipc" "call" "scratchpad" "toggle" ""; }
+    Mod+Alt+S hotkey-overlay-title="Scratchpad: Move Window" { spawn "dms" "ipc" "call" "scratchpad" "move" ""; }
+    Mod+Ctrl+S hotkey-overlay-title="Scratchpad: Restore Window" { spawn "dms" "ipc" "call" "scratchpad" "restore"; }
+
     // === System ===
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 }
