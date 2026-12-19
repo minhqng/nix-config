@@ -119,6 +119,14 @@ pkgs.testers.runNixOSTest {
             "busctl --user status org.freedesktop.Notifications | grep -E '^CommandLine=.*/libexec/dms qs '"
         )
         as_user("notify-send 'VM test' 'Notification delivered'")
+        # Dux Icons (a managed key): the shell builds the pack from the theme, with Adwaita
+        # and hicolor behind it for the icons it does not draw, and sets it for GTK (dconf;
+        # `gsettings` finds no schemas in this shell) and Qt.
+        wait_as_user(
+            "grep -qx 'Inherits=Adwaita,hicolor' ~/.local/share/icons/dux-icons-dms-*/index.theme"
+        )
+        wait_as_user("dconf read /org/gnome/desktop/interface/icon-theme | grep -q dux-icons-dms-")
+        as_user("grep -q '^icon_theme=dux-icons-dms-' ~/.config/qt6ct/qt6ct.conf")
         # Dux GOP's command reads the same metrics as the bar's widgets.
         as_user("dgop memory --json | jq -e '.total > 0'")
         machine.sleep(5)

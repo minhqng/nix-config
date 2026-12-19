@@ -179,11 +179,11 @@ for meaning. Dark is the default; light mode (porcelain) follows the Dux light/d
 - **Apps:** Dux renders the palette into GTK 3/4 (`dank-colors.css`), Qt (qt5ct/qt6ct),
   Fcitx5's candidate window and niri's colours. Ghostty and VS Code carry hand-made
   Mineral Jade themes, dark and light.
-- **What is enforced:** the theme keys in Dux's `settings.json` (theme, transparency,
-  blur, corners, gaps, motion, fonts) are restored on every rebuild; change them in the
-  repository. Everything else in Dux Settings stays yours; the choices made there so far
-  (bar, clock, lock screen, launcher, notepad, weather, cursor, touchpad) are recorded in
-  `modules/home/desktop/dux-preferences.json` and seeded on a fresh install.
+- **What is enforced:** the theme keys in Dux's `settings.json` (theme, icons,
+  transparency, blur, corners, gaps, motion, fonts) are restored on every rebuild; change
+  them in the repository. Everything else in Dux Settings stays yours; the choices made
+  there so far (bar, clock, lock screen, launcher, notepad, weather, cursor, touchpad) are
+  recorded in `modules/home/desktop/dux-preferences.json` and seeded on a fresh install.
 - **Contrast:** `nix build .#checks.x86_64-linux.theme` checks every text colour against
   WCAG (AA for text, AAA for body text).
 

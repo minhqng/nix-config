@@ -159,6 +159,13 @@ let
     # These two apps carry the designed palette themselves.
     matugenTemplateGhostty = false;
     matugenTemplateVscode = false;
+
+    # Icons: Dux Icons, which Dux 2.2 builds from the theme's colours in-process (jade
+    # tiles) under ~/.local/share/icons and then sets for GTK and Qt. The pack inherits
+    # Adwaita, then hicolor, for icons it does not draw (menu and toolbar actions, other
+    # apps). One pack for both modes: Dux reads iconThemeDark unless iconThemePerMode is set.
+    iconThemeDark = "dux-icons";
+    iconThemeLight = "dux-icons";
   };
 in
 {

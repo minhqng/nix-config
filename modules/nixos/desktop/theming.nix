@@ -28,6 +28,8 @@
         "org/gnome/desktop/interface" = {
           color-scheme = "prefer-dark";
           gtk-theme = "adw-gtk3-dark";
+          # Until Dux applies the Dux Icons pack it generates per user (dux.nix in
+          # modules/home), which inherits this theme for the icons it does not draw.
           icon-theme = "Adwaita";
           # Closest libadwaita accent to jade, for apps that ignore the generated colours.
           accent-color = "teal";

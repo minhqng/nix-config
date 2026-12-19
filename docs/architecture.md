@@ -81,7 +81,8 @@ both system and user configuration.
 |---|---|---|
 | `~/.config/niri/config.kdl` | Nix (read-only link) | Validated with `niri validate` at build time |
 | `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl` (every file Dux writes); `binds.kdl` last, so shell keybinding edits override defaults. `animations.kdl` appears once a style is chosen in Settings and then overrides `config.kdl`'s animations. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
-| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); the look (theme, translucency, geometry, motion) managed |
+| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); the look (theme, icons, translucency, geometry, motion) managed |
+| `~/.local/share/icons/dux-icons-dms-*` | Dux Shell | The Dux Icons pack, generated from the theme and set for GTK and Qt by Dux |
 | `~/.config/dms/themes/mineral-jade.json` | Nix (read-only link) | Dux custom theme generated from the palette |
 | `~/.config/gtk-{3,4}.0/gtk.css` | Nix (read-only link) | Imports Dux's `dank-colors.css` |
 | `~/.config/qt{5,6}ct/qt{5,6}ct.conf` | User | Seeded once (Dux colour scheme, fonts); Dux edits them |

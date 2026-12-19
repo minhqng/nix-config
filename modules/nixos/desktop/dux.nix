@@ -89,5 +89,9 @@ in
     # Coloured like the shell: Dux renders the theme into ~/.config/dgop/colors.json
     # (Settings > Theme > Apps, "dgop").
     pkgs.dux-gop
+    # Dux Icons' command (new in 2.2). The shell builds the desktop's icon pack itself
+    # (modules/home/desktop/dux.nix); the command builds packs by hand, with other colours,
+    # shapes or inherited themes.
+    pkgs.dux-icons
   ];
 }
