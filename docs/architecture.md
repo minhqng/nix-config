@@ -65,7 +65,7 @@ both system and user configuration.
 | File chooser portal | Dux Files (`dfiles`), GTK fallback | Dialogs have their own app id (`dev.duxlabs.files.chooser`) and float |
 | Screencast, screenshot, remote-desktop portals | xdg-desktop-portal-gnome (niri module default) | Uses niri's Mutter-compatible D-Bus API |
 | Secrets | GNOME Keyring (unlocked by the login password) | Seahorse to manage |
-| Input method | Fcitx5 + Lotus (XDG autostart) | input-method-v2 / text-input-v3; XIM for X11 |
+| Input method | Fcitx5 + Lotus (XDG autostart) | input-method-v2 / text-input-v3; XIM for X11. Options in Dux Settings (no `fcitx5-configtool`); the few it does not show are declared |
 | Firewall | NixOS (`networking.firewall`) | Dux Settings' firewall page drives firewalld or ufw, neither installed, so it stays hidden |
 | Audio and video | PipeWire + WirePlumber | |
 | Printing, scanning | CUPS + cups-browsed, ipp-usb, SANE airscan | Dux printer panel via cups-pk-helper |

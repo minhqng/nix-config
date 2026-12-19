@@ -157,9 +157,11 @@ The system language is English throughout (messages, menus; dates, units and pap
 - **Vietnamese (Lotus)**: Telex/VNI. Right Alt is an ordinary Alt key here.
 - `Ctrl+Space` toggles between them. The Dux bar shows the active input method; the OSD
   confirms changes. The list is declared in `modules/nixos/desktop/input-method.nix` and
-  re-applied on every rebuild (changes made in `fcitx5-configtool` do not persist).
-- Lotus settings (Telex/VNI, spelling check, macros): `fcitx5-lotus-settings`, or the Fcitx
-  configuration tool `fcitx5-configtool` for global options and hotkeys.
+  re-applied on every rebuild (changes to the list made in Dux Settings do not persist).
+- Lotus settings (Telex/VNI, spelling check, macros): `fcitx5-lotus-settings`. Global
+  options, hotkeys and addons: Dux Settings → Input method. The separate Fcitx5
+  configuration tool is not installed, so the tray menu's *Configure* does nothing; the
+  few options Dux names as not shown are set in `modules/nixos/desktop/input-method.nix`.
 - Works in GTK and Qt apps, Brave, Firefox, VS Code (Electron), Ghostty, X11 apps,
   Zoom, and ONLYOFFICE (started through its IBus compatibility path).
 

@@ -68,11 +68,12 @@ pkgs.runCommand "policy"
     grep -qx 'text/plain=dev.duxlabs.edit.desktop' $etc/xdg/mimeapps.list || fail "Dux Edit is not the default text editor"
     ok "Dux Edit is the default text editor"
 
-    # Replaced, so absent: Dux 2.2 runs every app on dux-qt-runtime instead of Quickshell, and Dux
-    # Edit replaces GNOME Text Editor.
-    old=$(grep -E -- '-(quickshell|gnome-text-editor)-[0-9]' ${closure}/store-paths || true)
+    # Replaced, so absent: Dux 2.2 runs every app on dux-qt-runtime instead of Quickshell, Dux
+    # Edit replaces GNOME Text Editor, and Dux Settings configures fcitx5 instead of its
+    # separate tool (input-method.nix).
+    old=$(grep -E -- '-(quickshell|fcitx5-configtool|gnome-text-editor)-[0-9]' ${closure}/store-paths || true)
     [ -z "$old" ] || fail "replaced packages in the system: $old"
-    ok "no Quickshell or GNOME Text Editor"
+    ok "no Quickshell, fcitx5-configtool or GNOME Text Editor"
 
     # Exactly one session: niri. No second desktop environment.
     sessions=$(cd ${config.services.displayManager.sessionData.desktops}/share && ls wayland-sessions xsessions 2>/dev/null | grep '\.desktop$' || true)

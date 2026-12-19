@@ -1,5 +1,13 @@
 { pkgs, ... }:
 
+# Settings: Dux Settings > Input method (Dux 2.2) changes fcitx5's options and addons over
+# fcitx5's D-Bus controller, as the separate configuration tool does, so the tool
+# (fcitx5-configtool) is left out of fcitx5's package below. Dux shows most options; the
+# few it cannot draw it names on the addon's page, and those are set here
+# (settings.globalOptions, settings.addons). The fcitx5 tray menu's "Configure" entry,
+# which starts the tool, does nothing. Lotus keeps its own settings window. The
+# input-method list itself is declared here (see below).
+
 # Input methods: German (US) and Vietnamese (Fcitx5 Lotus), speaking the Wayland
 # input-method-v2 protocol directly to niri. Ctrl+Space toggles between them.
 #
@@ -57,6 +65,18 @@
       };
     };
   };
+
+  # The nixpkgs fcitx5 module builds its package from qt6Packages.fcitx5-with-addons and
+  # also refers to it in QT_PLUGIN_PATH, so the tool is removed from that package itself.
+  nixpkgs.overlays = [
+    (_: prev: {
+      qt6Packages = prev.qt6Packages.overrideScope (
+        _: qprev: {
+          fcitx5-with-addons = qprev.fcitx5-with-addons.override { withConfigtool = false; };
+        }
+      );
+    })
+  ];
 
   environment.sessionVariables = {
     # Qt >= 6.8.2 tries these in order: native text-input-v3 first, then the fcitx and
