@@ -212,7 +212,7 @@ others print one reading, `--json` for scripts. Dux renders its colours from the
 | Images | Image Viewer (Loupe) |
 | PDF, DjVu, comics | Papers |
 | Office documents, CSV | ONLYOFFICE |
-| Text, Markdown, JSON | Text Editor |
+| Text, Markdown, JSON, scripts | Dux Edit (spelling: British English, German) |
 | Video / audio | mpv / Decibels |
 
 Change a default from an app ("Set as default") or Dux Files → Open With; the choice goes to

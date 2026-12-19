@@ -65,11 +65,14 @@ pkgs.runCommand "policy"
     ok "all default applications installed"
     grep -qx 'x-scheme-handler/https=brave-origin.desktop' $etc/xdg/mimeapps.list || fail "Brave Origin is not the default browser"
     ok "Brave Origin is the default browser"
+    grep -qx 'text/plain=dev.duxlabs.edit.desktop' $etc/xdg/mimeapps.list || fail "Dux Edit is not the default text editor"
+    ok "Dux Edit is the default text editor"
 
-    # Replaced, so absent: Dux 2.2 runs every app on dux-qt-runtime instead of Quickshell.
-    old=$(grep -E -- '-quickshell-[0-9]' ${closure}/store-paths || true)
+    # Replaced, so absent: Dux 2.2 runs every app on dux-qt-runtime instead of Quickshell, and Dux
+    # Edit replaces GNOME Text Editor.
+    old=$(grep -E -- '-(quickshell|gnome-text-editor)-[0-9]' ${closure}/store-paths || true)
     [ -z "$old" ] || fail "replaced packages in the system: $old"
-    ok "no Quickshell"
+    ok "no Quickshell or GNOME Text Editor"
 
     # Exactly one session: niri. No second desktop environment.
     sessions=$(cd ${config.services.displayManager.sessionData.desktops}/share && ls wayland-sessions xsessions 2>/dev/null | grep '\.desktop$' || true)

@@ -51,6 +51,10 @@ in
       enable = true;
       systemd.enable = true;
     };
+
+    # Text and Markdown editor (new in 2.2); the default for plain text (default-apps.nix).
+    # Opens and saves root-owned files through pkexec, like Dux Files.
+    dux-edit.enable = true;
   };
 
   environment.etc."dms/cli-policy.json".text = builtins.toJSON cliPolicy;

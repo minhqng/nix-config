@@ -5,7 +5,7 @@ Declarative NixOS workstation for a Dell Inspiron 16 Plus 7620 (Core i7-12700H, 
 
 The desktop is **[Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) on
 [niri](https://github.com/YaLTeR/niri)** with the official Dux applications of release 2.2
-(Greeter, Files, Search, Calendar), and nothing else: no second desktop
+(Greeter, Files, Search, Calendar, Edit), and nothing else: no second desktop
 environment, and exactly one owner for each session service. It tracks **nixos-unstable**
 with the **newest stable kernel**, and every change is a reviewable commit with a bootable
 rollback.
@@ -15,7 +15,7 @@ rollback.
 | Session | Dux Greeter → niri → Dux Shell: bar, launcher, notifications, control centre, lock screen, idle and power policy, polkit and network agents, clipboard, night light |
 | Look | Mineral Jade (dark graphite, jade, sage, champagne; porcelain light mode) across the shell, GTK, Qt, Fcitx5, niri, Ghostty, VS Code and the console; translucent shell and terminal (76–84% opaque) over niri blur; contrast-checked palette |
 | Files | Dux Files (also the portal file chooser and archive handler), Dux Search index |
-| Apps | Brave Origin (default browser), Firefox, VS Code, Ghostty, Zoom, ONLYOFFICE, Podman Desktop, GNOME-class viewers and utilities |
+| Apps | Brave Origin (default browser), Firefox, VS Code, Ghostty, Dux Edit (text), Zoom, ONLYOFFICE, Podman Desktop, GNOME-class viewers and utilities |
 | Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, ä ö ü ß € on Right Alt) and Lotus 7.1 (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |
 | Terminal | Ghostty (translucent, bar cursor with a jade trail shader), Starship powerline prompt, fastfetch beside the NixOS logomark carved in jade |
 | Presentation | `Super+P`: mirror, extend, external-only, laptop-only; mirroring keeps both displays at native resolution |

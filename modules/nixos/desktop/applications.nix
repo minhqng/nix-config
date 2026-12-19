@@ -29,7 +29,6 @@
     # GNOME-class everyday utilities that Dux does not replace.
     loupe # image viewer
     papers # document viewer (PDF, DjVu, comics)
-    gnome-text-editor
     gnome-calculator
     baobab # disk usage analyzer
     gnome-disk-utility # partitions, SMART, disk images
@@ -52,6 +51,12 @@
     poppler-utils
     ripgrep
     fd
+
+    # Spelling dictionaries for Dux Edit (the text editor, dux.nix), which looks for them in
+    # /run/current-system/sw/share/hunspell; other enchant/hunspell users read them too.
+    # British English and German as typed here; nixpkgs has no Vietnamese dictionary.
+    hunspellDicts.en_GB-ise
+    hunspellDicts.de_DE
   ];
 
   # Freedesktop thumbnailers shipped by the apps above (Papers for documents, Font Viewer

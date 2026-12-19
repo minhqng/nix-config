@@ -8,7 +8,7 @@ let
   files = "dev.duxlabs.files.desktop";
   images = "org.gnome.Loupe.desktop";
   documents = "org.gnome.Papers.desktop";
-  text = "org.gnome.TextEditor.desktop";
+  text = "dev.duxlabs.edit.desktop"; # Dux Edit
   video = "mpv.desktop";
   audio = "org.gnome.Decibels.desktop";
   office = "onlyoffice-desktopeditors.desktop";
