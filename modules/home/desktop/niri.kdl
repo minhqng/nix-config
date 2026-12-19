@@ -88,14 +88,19 @@ layer-rule {
 }
 
 // Blank Dux Shell's surfaces that show private content in PipeWire screencasts (meetings,
-// screen recordings): notification popups and the notification centre, the clipboard
-// history window and the Wi-Fi password and QR-code dialogs (the code encodes the
-// password); the namespaces are Dux 2.1.2's. Dux also turns Do Not Disturb on while a
+// screen recordings): notification popups, the notification centre and clipboard history
+// windows, and the Wi-Fi password and QR-code dialogs (the code encodes the password).
+// Since 2.2 every pop-out opened from the bar is drawn on one surface per screen
+// (`dms:popout`, sized to the open pop-out), so the clipboard history and notification
+// centre opened there can only be blanked together with the rest: the control centre,
+// calendar, media and the others are blanked while sharing too. Namespaces as of Dux
+// 2.2.1; the desktop VM test checks the bar's. Dux also turns Do Not Disturb on while a
 // screencast runs, and the presentation mirror, which is a screen capture rather than a
 // screencast, holds it itself (display-mode).
 layer-rule {
-    match namespace="^dms:notification-(popup|center-modal|center-popout)$"
-    match namespace="^dms:clipboard(-popout)?$"
+    match namespace="^dms:popout$"
+    match namespace="^dms:notification-(popup|center-modal)$"
+    match namespace="^dms:clipboard$"
     match namespace="^dms:wifi-(password|qrcode)$"
     block-out-from "screencast"
 }
@@ -133,7 +138,8 @@ prefer-no-csd
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 // Motion (Mineral Jade): short, exact, no overshoot. Springs are critically damped
-// (damping-ratio 1.0); fixed-duration transitions ease out in 160-200 ms.
+// (damping-ratio 1.0); fixed-duration transitions ease out in 160-200 ms. The default:
+// a style chosen in Dux's Settings (dms/animations.kdl, included below) overrides it.
 animations {
     workspace-switch {
         spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
@@ -195,6 +201,8 @@ window-rule {
     match app-id=r#"^org\.pulseaudio\.pavucontrol$"#
     match app-id=r#"^nm-connection-editor$"#
     match app-id=r#"^xdg-desktop-portal"#
+    // Dux Files' open/save dialogs (the portal file chooser), an app id of their own since 2.2.
+    match app-id=r#"^dev\.duxlabs\.files\.chooser$"#
     match app-id=r#"^org\.gnome\.Loupe$"# title=r#"^Image Properties"#
     open-floating true
 }
@@ -533,11 +541,16 @@ binds {
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 }
 
-// Dux Shell managed fragments. `optional=true`: a missing file is not an error, and
-// Dux creates all of them on its first start.
+// Dux Shell managed fragments, in Dux's order except binds.kdl, which is last so that
+// shortcuts changed in Settings override the keys above. `optional=true`: a missing file
+// is not an error. Dux creates them empty on every start if missing; animations.kdl gets
+// content once a style is chosen in Settings > Compositor animations, and until then the
+// block above applies. Dux's settings check these includes and would try to add a missing
+// one to this read-only file, failing silently, so every fragment Dux writes is listed.
 include optional=true "dms/colors.kdl"
 include optional=true "dms/layout.kdl"
 include optional=true "dms/alttab.kdl"
+include optional=true "dms/animations.kdl"
 include optional=true "dms/outputs.kdl"
 include optional=true "dms/cursor.kdl"
 include optional=true "dms/input.kdl"

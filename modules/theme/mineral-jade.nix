@@ -120,14 +120,6 @@
     terminal = 0.8; # Ghostty
   };
 
-  # Motion: short and exact, no overshoot.
-  motion = {
-    popoutMs = 180;
-    modalMs = 220;
-    notificationMs = 200;
-    baseMs = 240; # large surface changes; Dux derives shorter steps from it
-  };
-
   fonts = {
     sans = "Inter";
     mono = "JetBrainsMono Nerd Font Mono";

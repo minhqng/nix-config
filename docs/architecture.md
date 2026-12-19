@@ -55,17 +55,18 @@ both system and user configuration.
 | Notifications (`org.freedesktop.Notifications`) | Dux Shell | Do Not Disturb while sharing (Dux) and while mirroring (`display-mode`); popups and the notification centre blanked in screencasts |
 | Clipboard history | Dux Shell (`Super+V`) | fcitx5's clipboard addon is disabled |
 | Polkit agent | Dux Shell | Fingerprint offered first (`polkit-1`) |
-| Network secrets, Wi-Fi/VPN/802.1X UI | Dux Shell + NetworkManager | `nm-connection-editor` for advanced cases; no `nm-applet` |
+| Network secrets, Wi-Fi/VPN/802.1X UI | Dux Shell + NetworkManager | Dux Settings edits Ethernet, Wi-Fi (802.1X too), WireGuard and imported VPNs, addresses, DNS and routes; `nm-connection-editor` for VPN plugin options, proxies and bond/bridge/VLAN; no `nm-applet` |
 | Lock screen, idle, DPMS, suspend policy | Dux Shell (logind integration) | `/etc/pam.d/dankshell`, fingerprint in parallel |
 | Screen inhibit (`org.freedesktop.ScreenSaver`) | Dux Shell | Video calls and players keep the screen on |
 | Power profiles | power-profiles-daemon | Dell `platform_profile` + Intel EPP; no TLP |
 | CPU power limit (PL1) | thermald, adaptive mode | Applies Dell's DPTF tables; follows the power profile |
 | Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which answer "No such device" on BIOS 1.39.0 |
 | Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | |
-| File chooser portal | Dux Files (`dfiles`), GTK fallback | |
+| File chooser portal | Dux Files (`dfiles`), GTK fallback | Dialogs have their own app id (`dev.duxlabs.files.chooser`) and float |
 | Screencast, screenshot, remote-desktop portals | xdg-desktop-portal-gnome (niri module default) | Uses niri's Mutter-compatible D-Bus API |
 | Secrets | GNOME Keyring (unlocked by the login password) | Seahorse to manage |
 | Input method | Fcitx5 + Lotus (XDG autostart) | input-method-v2 / text-input-v3; XIM for X11 |
+| Firewall | NixOS (`networking.firewall`) | Dux Settings' firewall page drives firewalld or ufw, neither installed, so it stays hidden |
 | Audio and video | PipeWire + WirePlumber | |
 | Printing, scanning | CUPS + cups-browsed, ipp-usb, SANE airscan | Dux printer panel via cups-pk-helper |
 | Search index | Dux Search (`dsearch.service`) | |
@@ -79,8 +80,8 @@ both system and user configuration.
 | File | Owner | How |
 |---|---|---|
 | `~/.config/niri/config.kdl` | Nix (read-only link) | Validated with `niri validate` at build time |
-| `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl`; `binds.kdl` last, so shell keybinding edits override defaults. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
-| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); theme keys managed |
+| `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl` (every file Dux writes); `binds.kdl` last, so shell keybinding edits override defaults. `animations.kdl` appears once a style is chosen in Settings and then overrides `config.kdl`'s animations. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
+| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); the look (theme, translucency, geometry, motion) managed |
 | `~/.config/dms/themes/mineral-jade.json` | Nix (read-only link) | Dux custom theme generated from the palette |
 | `~/.config/gtk-{3,4}.0/gtk.css` | Nix (read-only link) | Imports Dux's `dank-colors.css` |
 | `~/.config/qt{5,6}ct/qt{5,6}ct.conf` | User | Seeded once (Dux colour scheme, fonts); Dux edits them |
@@ -122,11 +123,16 @@ keys stay as the user or the application left them.
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
 | `fcitx5-lotus` | Lotus 7.1.0 (nixpkgs has 6.1.1); retires itself when nixpkgs catches up |
+| `dux/` | The Dux 2.2 suite (2.2.1; Dux Icons 2.2.0) with dux-qt-runtime, Dux Edit and Dux Icons, from nixpkgs pull requests not yet in nixos-unstable; with the matching NixOS modules (`modules/nixos/desktop/dux-backport.nix`), each retires itself when nixpkgs catches up |
 
 ## Notable decisions
 
 - **niri from nixpkgs, Dux from nixpkgs.** Both are tagged releases built by Hydra (binary
-  cache, security updates) rather than git flakes.
+  cache, security updates) rather than git flakes. When a Dux release is ahead of
+  nixos-unstable, the nixpkgs pull requests' own files are copied into `pkgs/dux` and built
+  against the pinned nixpkgs (2.2.1, December 2026). Taking the packages from a newer
+  nixpkgs instead would bring a second Qt: dux-qt-runtime uses private Qt APIs, so it must
+  match the Qt of every plugin it loads (qt6ct, Fcitx5, image formats).
 - **Systemd session.** niri runs as `niri.service`; Dux and the companion services are
   user units bound to `graphical-session.target`, and XDG autostart works through
   `xdg-desktop-autostart.target`.
@@ -187,8 +193,12 @@ keys stay as the user or the application left them.
   before it turns the panel off.
 - **What is blanked in captures.** Dux's surfaces with private content are blanked in
   screencasts only: notification popups and the notification centre, the clipboard history
-  window, and the Wi-Fi password and QR-code dialogs. Do Not Disturb covers popups in the
-  other cases, and blanking these surfaces in screenshots would surprise.
+  window, and the Wi-Fi password and QR-code dialogs. Dux 2.2 draws all pop-outs opened
+  from the bar on one surface, so all of them are blanked to cover the clipboard history
+  and notification centre among them. The Wi-Fi QR code shown inside the Settings window
+  is not blanked: it is part of that window, and blanking Settings whole would hide it
+  from every share. Do Not Disturb covers popups in the other cases, and blanking these
+  surfaces in screenshots would surprise.
   Password prompts (the keyring's and Dux's polkit prompt) and Seahorse are blanked in
   every capture (`block-out-from "screen-capture"`), Dux's screenshots included; only niri's own interactive screenshot
   UI would show them, and no key opens it.

@@ -88,7 +88,8 @@ pkgs.testers.runNixOSTest {
     with subtest("boot to the Dux Greeter"):
         machine.wait_for_unit("greetd.service")
         machine.wait_until_succeeds("pgrep -u dms-greeter niri", timeout=120)
-        machine.wait_until_succeeds("pgrep -u dms-greeter -f quickshell", timeout=120)
+        # The greeter's interface: dms-greeter itself with the Qt runtime loaded (`qs -p`).
+        machine.wait_until_succeeds("pgrep -u dms-greeter -f 'libexec/dms-greeter qs '", timeout=120)
         machine.sleep(15)
         machine.screenshot("01-greeter")
 
@@ -112,9 +113,10 @@ pkgs.testers.runNixOSTest {
         for unit in ["dms.service", "dfiles.service", "dcal.service"]:
             wait_user_unit(unit)
         print(as_user("niri msg version"))
-        # Notifications are served by the shell (Quickshell), not a standalone daemon.
+        # Notifications are served by the shell's interface process (`dms qs`, dux-qt-runtime
+        # in-process), not a standalone daemon.
         wait_as_user(
-            "busctl --user status org.freedesktop.Notifications | grep -E '^Comm=.*(qs|quickshell)'"
+            "busctl --user status org.freedesktop.Notifications | grep -E '^CommandLine=.*/libexec/dms qs '"
         )
         as_user("notify-send 'VM test' 'Notification delivered'")
         # Dux GOP's command reads the same metrics as the bar's widgets.
@@ -141,6 +143,25 @@ pkgs.testers.runNixOSTest {
         # niri validates actions in binds, not the ones spawned through `niri msg action`.
         for action in sorted(set(re.findall(r'spawn "niri" "msg" "action" "([^"]+)"', config))):
             as_user(f"niri msg action {shlex.quote(action)} --help >/dev/null")
+
+    with subtest("bar pop-outs are blanked in screencasts"):
+        # The bar's clipboard history and notification centre are pop-outs, drawn on one
+        # surface per screen; a screencast rule must match the namespace niri reports for
+        # it, or they would show in meetings and recordings.
+        as_user("dms ipc call control-center toggle")
+        wait_as_user("niri msg --json layers | jq -e 'any(.[]; .namespace == \"dms:popout\")'")
+        namespaces = {layer["namespace"] for layer in json.loads(as_user("niri msg --json layers"))}
+        config = as_user("cat ~/.config/niri/config.kdl")
+        blanked = [
+            pattern
+            for rule in re.findall(r"^layer-rule \{\n(.*?)^\}", config, re.M | re.S)
+            if 'block-out-from "screencast"' in rule
+            for pattern in re.findall(r'match namespace="([^"]+)"', rule)
+        ]
+        assert any(re.search(p, "dms:popout") for p in blanked), f"no screencast rule for dms:popout: {blanked}"
+        print("layer namespaces with a pop-out open:", sorted(namespaces))
+        as_user("dms ipc call control-center toggle")
+        wait_as_user("[ \"$(dms ipc call control-center status)\" = hidden ]")
 
     with subtest("pkexec reaches polkit for Dux's administrator actions"):
         # Reboot targets, battery charge mode, the task manager's root actions.

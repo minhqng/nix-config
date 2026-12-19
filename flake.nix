@@ -34,9 +34,8 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       localPackages = import ./pkgs { inherit pkgs; };
-      packages = localPackages.workstation // {
-        inherit (localPackages) fcitx5-lotus;
-      };
+      # The helper tools plus the drop-in updates of nixpkgs packages (fcitx5-lotus, Dux).
+      packages = localPackages.workstation // removeAttrs localPackages [ "workstation" ];
     in
     {
       nixosConfigurations.inspiron-7620 = lib.nixosSystem {

@@ -13,6 +13,13 @@
 # lock screen, launcher, notepad, weather, cursor, touchpad) are kept as Dux wrote them in
 # dux-preferences.json, so a fresh install starts where this one is.
 #
+# Because the seed carries no version, Dux runs none of its settings migrations on it: when
+# a release changes the format (SettingsStore.migrateToVersion), the seed and the managed
+# keys must be brought to the new format here. 2.2 (format 52) replaced the bar's CPU,
+# memory and network widgets with system-monitor widgets, turned the animation durations
+# into one speed step, and shows a dock unless one is configured. The owner's existing
+# settings file is migrated by Dux itself on first start.
+#
 # The look (Mineral Jade) is the exception: its keys are `managed`, merged back on every
 # activation, so the theme stays declarative while everything else remains the user's.
 # Dux passes the theme's exact colours to its templates, which then theme GTK (dank-colors
@@ -142,13 +149,12 @@ let
     m3ElevationIntensity = 10;
     m3ElevationOpacity = 26;
 
-    # Motion: crisp springs (no overshoot), 180-240 ms.
+    # Motion: short and exact, no overshoot. Dux 2.2 scales its own timings by one step
+    # instead of taking durations; "Shorter" (0, half the stock timings) gives 75/150/250 ms
+    # for short/medium/long changes, the 72/144/240 ms that 2.1's 240 ms base gave this look.
+    # Spring 0 is "Smooth", a critically damped spring.
+    motionDuration = 0;
     springBounce = 0;
-    syncComponentAnimationSpeeds = false;
-    animationDuration = palette.motion.baseMs;
-    popoutAnimationDuration = palette.motion.popoutMs;
-    modalAnimationDuration = palette.motion.modalMs;
-    notificationAnimationDuration = palette.motion.notificationMs;
 
     # These two apps carry the designed palette themselves.
     matugenTemplateGhostty = false;

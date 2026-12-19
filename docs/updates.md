@@ -85,7 +85,10 @@ the update workflow, on `update/flake-lock`:
 - **Binary cache:** cache.nixos.org, the official cache (CI and laptop alike), serves about
   1700 of the system's ~2000 paths. CI builds the other ~300 itself in about three minutes:
   Lotus with its tests, the unfree vendor packages (VS Code, Zoom, Claude Code), glibc
-  locales and the generated configuration. A private cache for them was tested and left out
+  locales and the generated configuration. Until nixos-unstable ships Dux 2.2, the Dux suite
+  copied into `pkgs/dux` (the Qt runtime and eight applications) is built the same way, on
+  CI and on the laptop; its share of the run time has not been measured on CI yet.
+  A private cache for them was tested and left out
   (2026-12-13). magic-nix-cache was throttled by GitHub's cache API within seconds by the
   closure's lookups. A whole-store snapshot (cache-nix-action) is larger than the 10 GB
   cache quota. A `file://` cache of just those paths is refused by Nix, which requires

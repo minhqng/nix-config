@@ -4,10 +4,11 @@ Declarative NixOS workstation for a Dell Inspiron 16 Plus 7620 (Core i7-12700H, 
 3072×1920 panel, 40 GiB RAM), dual-booting with Windows 11.
 
 The desktop is **[Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) on
-[niri](https://github.com/YaLTeR/niri)** with the official Dux applications (Greeter,
-Files, Search, Calendar), and nothing else: no second desktop environment, and exactly one
-owner for each session service. It tracks **nixos-unstable** with the **newest stable
-kernel**, and every change is a reviewable commit with a bootable rollback.
+[niri](https://github.com/YaLTeR/niri)** with the official Dux applications of release 2.2
+(Greeter, Files, Search, Calendar), and nothing else: no second desktop
+environment, and exactly one owner for each session service. It tracks **nixos-unstable**
+with the **newest stable kernel**, and every change is a reviewable commit with a bootable
+rollback.
 
 | Area | What you get |
 |---|---|

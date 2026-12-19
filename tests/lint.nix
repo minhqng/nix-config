@@ -19,7 +19,8 @@ pkgs.runCommand "lint"
     echo "== statix"
     statix check .
     echo "== deadnix"
-    deadnix --fail --exclude hosts/inspiron-7620/hardware-configuration.nix -- .
+    deadnix --fail --exclude hosts/inspiron-7620/hardware-configuration.nix \
+      pkgs/dux/dux-*.nix modules/nixos/desktop/dux-backport/*.nix -- .
     echo "== shellcheck"
     find . -name '*.sh' -print0 | xargs -0 shellcheck --shell=bash --external-sources
     echo "== actionlint"

@@ -1,7 +1,10 @@
 { pkgs, ... }:
 
 # Dux Modular Shell and its official companion applications, from nixpkgs (tagged
-# upstream releases built by Hydra) rather than the upstream git flakes.
+# upstream releases built by Hydra) rather than the upstream git flakes. Until the pinned
+# nixpkgs reaches Dux 2.2, its packages and modules come from pkgs/dux and
+# dux-backport.nix, which retire on their own. Since 2.2 every Dux application runs on
+# the shared dux-qt-runtime library; Quickshell is no longer used.
 #
 # Service ownership inside the session (one owner each, no competing daemons):
 #   dms.service      bar, launcher, notifications (org.freedesktop.Notifications),
@@ -27,6 +30,8 @@ let
   };
 in
 {
+  imports = [ ./dux-backport.nix ];
+
   programs = {
     dux-shell = {
       enable = true;

@@ -10,7 +10,7 @@
       "barLengthMode": "full",
       "barLengthPadding": 0,
       "barLengthPercent": 80,
-      "batteryColorMode": "theme",
+      "batteryColorMode": "lowcharging",
       "borderColor": "surfaceText",
       "borderEnabled": false,
       "borderOpacity": 1,
@@ -19,9 +19,17 @@
       "centerWidgets": [
         {
           "enabled": true,
-          "id": "memUsage",
-          "showInGb": true,
-          "showSwap": false
+          "id": "sysmon",
+          "metrics": [
+            {
+              "device": "memory",
+              "percent": false,
+              "vals": [
+                "used"
+              ]
+            }
+          ],
+          "popout": "processes"
         },
         {
           "clockCompactMode": false,
@@ -75,7 +83,7 @@
         },
         {
           "enabled": true,
-          "focusedWindowCompactMode": false,
+          "focusedWindowShowAppName": true,
           "focusedWindowShowIcon": false,
           "focusedWindowSize": 3,
           "id": "focusedWindow"
@@ -114,8 +122,17 @@
         "clipboard",
         {
           "enabled": true,
-          "hideWhenIdle": false,
-          "id": "network_speed_monitor"
+          "id": "sysmon",
+          "metrics": [
+            {
+              "device": "net",
+              "vals": [
+                "down",
+                "up"
+              ]
+            }
+          ],
+          "popout": "processes"
         },
         "battery",
         {
@@ -163,7 +180,7 @@
       "barLengthMode": "full",
       "barLengthPadding": 0,
       "barLengthPercent": 80,
-      "batteryColorMode": "theme",
+      "batteryColorMode": "lowcharging",
       "borderColor": "surfaceText",
       "borderEnabled": false,
       "borderOpacity": 1,
@@ -209,8 +226,32 @@
       "rightWidgets": [
         "systemTray",
         "clipboard",
-        "cpuUsage",
-        "memUsage",
+        {
+          "enabled": true,
+          "id": "sysmon",
+          "metrics": [
+            {
+              "device": "cpu",
+              "vals": [
+                "usage"
+              ]
+            }
+          ],
+          "popout": "processes"
+        },
+        {
+          "enabled": true,
+          "id": "sysmon",
+          "metrics": [
+            {
+              "device": "memory",
+              "vals": [
+                "used"
+              ]
+            }
+          ],
+          "popout": "processes"
+        },
         "notificationButton",
         "battery",
         "controlCenterButton"
@@ -271,6 +312,13 @@
   },
   "dankLauncherV2Size": "micro",
   "displayShowDisconnected": true,
+  "dockConfigs": [
+    {
+      "enabled": false,
+      "id": "dock",
+      "name": "Dock"
+    }
+  ],
   "firstDayOfWeek": 1,
   "greeterEnableFprint": true,
   "greeterWidgetInstances": [
