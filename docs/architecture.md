@@ -124,6 +124,7 @@ keys stay as the user or the application left them.
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
 | `fcitx5-lotus` | Lotus 7.1.0 (nixpkgs has 6.1.1); retires itself when nixpkgs catches up |
+| `claude-code/` | The nixpkgs package with a newer official release manifest (2.1.355; nixos-unstable has 2.1.347); refresh command in its `default.nix`, retires itself when nixpkgs catches up |
 | `dux/` | The Dux 2.2 suite (2.2.1; Dux Icons 2.2.0) with dux-qt-runtime, Dux Edit and Dux Icons, from nixpkgs pull requests not yet in nixos-unstable; with the matching NixOS modules (`modules/nixos/desktop/dux-backport.nix`), each retires itself when nixpkgs catches up |
 
 ## Notable decisions

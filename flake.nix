@@ -35,7 +35,14 @@
       pkgs = nixpkgs.legacyPackages.${system};
       localPackages = import ./pkgs { inherit pkgs; };
       # The helper tools plus the drop-in updates of nixpkgs packages (fcitx5-lotus, Dux).
-      packages = localPackages.workstation // removeAttrs localPackages [ "workstation" ];
+      # claude-code is unfree: plain legacyPackages refuses to evaluate it, so it is built only
+      # through the host's nixpkgs, which allows it by name (modules/nixos/core/nixpkgs.nix).
+      packages =
+        localPackages.workstation
+        // removeAttrs localPackages [
+          "workstation"
+          "claude-code"
+        ];
     in
     {
       nixosConfigurations.inspiron-7620 = lib.nixosSystem {
