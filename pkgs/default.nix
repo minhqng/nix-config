@@ -12,8 +12,10 @@ let
 
   local = {
     display-mode = pkgs.callPackage ./display-mode { };
+    emoji-picker = pkgs.callPackage ./emoji-picker { inherit tileIcon; };
     import-windows-fonts = pkgs.callPackage ./import-windows-fonts { };
     nm-connection-editor = pkgs.callPackage ./nm-connection-editor.nix { };
+    removable-drives = pkgs.callPackage ./removable-drives { };
     screen-capture = pkgs.callPackage ./screen-capture { inherit tileIcon; };
     screen-record = pkgs.callPackage ./screen-record { inherit tileIcon; };
     touchpad-gestures = pkgs.callPackage ./touchpad-gestures { inherit pythonProgram; };

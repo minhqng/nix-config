@@ -64,6 +64,7 @@ both system and user configuration.
 | CPU power limit (PL1) | thermald, adaptive mode | Applies Dell's DPTF tables; follows the power profile |
 | Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which answer "No such device" on BIOS 1.39.0 |
 | Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | Patched: selection checkboxes |
+| Removable drives | Dux Files mounts them (udisks2) | `removable-drives.service` only announces them; nothing is mounted before the user opens one |
 | File chooser portal | Dux Files (`dfiles`), GTK fallback | Dialogs have their own app id (`dev.duxlabs.files.chooser`) and float |
 | Screencast, screenshot, remote-desktop portals | xdg-desktop-portal-gnome (niri module default) | Uses niri's Mutter-compatible D-Bus API |
 | Secrets | GNOME Keyring (unlocked by the login password) | Seahorse to manage |
@@ -123,6 +124,8 @@ keys stay as the user or the application left them.
 | Package | Purpose |
 |---|---|
 | `display-mode` | Presentation modes on niri (mirror with wl-mirror, extend, single display), `Super+P` menu |
+| `emoji-picker` | Emoji and symbols by name, in English or Vietnamese (Unicode, CLDR), in Dux's menu, `Super+.` |
+| `removable-drives` | Notification with an *Open* button for a drive that is plugged in |
 | `screen-capture` | The capture key (`Super+Shift+S`, `Print`): toolbar plugin for Dux Shell, text recognition (Tesseract, ZBar) |
 | `screen-record` | Hardware-encoded recording of a window, a monitor or an area, `Super+Alt+V` |
 | `touchpad-gestures` | Commands for four fingers to the side and the four-finger tap |
@@ -274,6 +277,9 @@ keys stay as the user or the application left them.
   `pkgs/dux/patches` adds them to the shared file browser; upstream's own interface tests pass
   with it. It retires itself when the sources have the setting, and fails the build when a
   release no longer fits.
+- **Drives are announced, not mounted.** Mounting a drive when it is plugged in would run the
+  kernel's file system drivers on it even while the screen is locked. `removable-drives` shows a
+  notification, and its button mounts and opens the drive.
 - **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
   it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices live in
   Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and

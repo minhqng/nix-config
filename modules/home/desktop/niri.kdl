@@ -335,6 +335,7 @@ binds {
     Alt+Space hotkey-overlay-title="Spotlight Bar" {
         spawn "dms" "ipc" "call" "spotlight-bar" "toggle";
     }
+    Mod+Period hotkey-overlay-title="Emoji and Symbols" { spawn "emoji-picker"; }
     Mod+V hotkey-overlay-title="Clipboard Manager" {
         spawn "dms" "ipc" "call" "clipboard" "toggle";
     }
@@ -556,7 +557,6 @@ binds {
     // === Column management & sizing ===
     Mod+BracketLeft  { consume-or-expel-window-left; }
     Mod+BracketRight { consume-or-expel-window-right; }
-    Mod+Period hotkey-overlay-title="Expel Window from Column" { expel-window-from-column; }
     Mod+R { switch-preset-column-width; }
     Mod+Shift+R { switch-preset-window-height; }
     Mod+Ctrl+R { reset-window-height; }

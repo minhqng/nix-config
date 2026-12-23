@@ -118,6 +118,7 @@ that rests on it does not count as one of them.
 | `Super+A` | Control centre: Wi-Fi, Bluetooth, audio, brightness, power profile, VPN |
 | `Super+,` | Settings |
 | `Super+V` | Clipboard history |
+| `Super+.` | Emoji and symbols: type a name in English or Vietnamese (*heart*, *trai tim*, *arrow*), and it goes into the window in use |
 | `Super+Ctrl+N` | Notification centre |
 | `Super+N` | Notepad |
 | `Super+X` | Power menu |
@@ -151,7 +152,7 @@ control-centre button. The power profile, audio output and keep-awake changes ap
 screen. An install set up before these defaults needs them switched on once in Dux
 Settings: in Bar widgets, open the control-centre button's options and turn on Do not
 disturb, and set the running apps' Workspaces to All, so that a hidden window keeps its icon;
-in On-screen displays, turn on Power profile.
+in On-screen displays, turn on Power profile; in Battery, turn on Low notification.
 
 ## Online meetings
 
@@ -295,6 +296,8 @@ others print one reading, `--json` for scripts. Dux renders its colours from the
 | Office documents, CSV | ONLYOFFICE |
 | Text, Markdown, JSON, scripts | Dux Edit (spelling: British English, German) |
 | Video / audio | mpv / Decibels |
+| Fonts | Font Viewer |
+| Disk images (ISO, IMG) | GNOME Disks, which opens them as a drive |
 
 **Selecting files:** tick the boxes at the left of the list, or the one in its header for all;
 in the grid they appear on the item under the pointer. `Ctrl` and `Shift` with a click, and
@@ -312,7 +315,9 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
   PPD: *Print Settings* (system-config-printer). CUPS web UI: <http://localhost:631>.
 - **Scanners:** *Document Scanner*. Network and USB eSCL/WSD scanners are found
   automatically (sane-airscan).
-- **External drives and phones:** mounted from Dux Files' sidebar (udisks2, gvfs MTP).
+- **External drives and phones:** a USB stick, disk or memory card shows a notification with
+  an *Open* button; all of them, and phones, are in Dux Files' sidebar (udisks2, gvfs MTP).
+  Nothing is mounted before you open it. Eject it in the sidebar before unplugging.
 - **Thunderbolt docks:** authorize once when prompted; `boltctl list` shows devices.
 - **External monitor brightness:** the brightness slider drives monitors over DDC/CI.
 - **Firmware:** `fwupdmgr get-updates` (UEFI certificate and dbx updates, dock and
@@ -333,6 +338,7 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
   after 15 min and suspends after 20 min; on battery it turns off and locks after 5 min and suspends
   after 15 min. Closing the lid suspends (locks first) unless an external display is
   connected.
+- Low battery: a notification at 20% and a critical one at 10%.
 - Fingerprint: `sudo`, administrator prompts (polkit) and the lock screen accept a finger
   or the password. The greeter asks for the password, because it also unlocks the keyring.
 - Passwords and keys: *Passwords and Keys* (Seahorse).

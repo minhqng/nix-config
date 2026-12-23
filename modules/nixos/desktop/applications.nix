@@ -30,6 +30,8 @@
     loupe # image viewer
     papers # document viewer (PDF, DjVu, comics)
     gnome-calculator
+    gnome-clocks # alarms, timers, stopwatch, world clocks
+    gnome-sound-recorder
     baobab # disk usage analyzer
     gnome-disk-utility # partitions, SMART, disk images
     gnome-font-viewer
@@ -44,6 +46,7 @@
     libnotify
     workstation.display-mode
     workstation.import-windows-fonts
+    workstation.emoji-picker # Super+.
     workstation.screen-capture # Super+Shift+S, Print
     workstation.screen-record # Super+Alt+V
 

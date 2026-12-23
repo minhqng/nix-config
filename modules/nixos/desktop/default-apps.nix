@@ -12,6 +12,8 @@ let
   video = "mpv.desktop";
   audio = "org.gnome.Decibels.desktop";
   office = "onlyoffice-desktopeditors.desktop";
+  fonts = "org.gnome.font-viewer.desktop";
+  diskImages = "gnome-disk-image-mounter.desktop"; # GNOME Disks: opens the image as a drive
 
   forAll =
     app: types:
@@ -70,7 +72,9 @@ in
         "text/plain"
         "text/markdown"
         "application/json"
+        "application/sql"
         "application/x-shellscript"
+        "application/x-subrip"
       ]
       // forAll video [
         "video/mp4"
@@ -102,6 +106,22 @@ in
         "application/vnd.oasis.opendocument.presentation"
         "application/rtf"
         "text/csv"
+        "application/vnd.ms-word.document.macroenabled.12"
+        "application/vnd.ms-excel.sheet.macroenabled.12"
+        "application/vnd.ms-powerpoint.presentation.macroenabled.12"
+      ]
+      // forAll fonts [
+        "font/ttf"
+        "font/otf"
+        "font/collection"
+        "font/woff"
+        "font/woff2"
+      ]
+      // forAll diskImages [
+        "application/vnd.efi.iso"
+        "application/x-cd-image"
+        "application/x-iso9660-image"
+        "application/x-raw-disk-image"
       ];
   };
 }

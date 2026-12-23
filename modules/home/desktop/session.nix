@@ -76,6 +76,12 @@ in
       ];
     };
 
+    # A notification for a drive that is plugged in, with a button that opens it.
+    removable-drives = sessionService {
+      description = "Notifications for removable drives";
+      command = lib.getExe pkgs.workstation.removable-drives;
+    };
+
     # `display-mode mirror` holds Do Not Disturb as a short lease. Dux saves Do Not Disturb with
     # the session, so if the session ends while mirroring, the next start settles the lease,
     # which restores the user's own deadline. Skipped unless a lease was left.

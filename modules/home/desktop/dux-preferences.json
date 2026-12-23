@@ -288,6 +288,7 @@
       "widgetTransparency": 1
     }
   ],
+  "batteryNotifyLow": true,
   "bluetoothMprisEnabled": true,
   "blurWallpaperOnOverview": true,
   "clockDateFormat": "dddd, MMMM d",
