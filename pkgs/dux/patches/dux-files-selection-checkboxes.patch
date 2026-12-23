@@ -1,0 +1,272 @@
+Selection checkboxes in Dux Files: a box on every row and tile, and one for all in the list's
+header, for selecting several items without holding Ctrl. A click on a box is the Ctrl+click
+that the file manager already knows. The setting (Settings > Files) is on by default here.
+Not in Dux Files 2.2.1, and not reported upstream as of December 2026.
+
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileBrowserMetrics.qml b/dux-qml-common/DCommon/FileBrowser/FileBrowserMetrics.qml
+index 815beff..abe6d4d 100644
+--- a/dux-qml-common/DCommon/FileBrowser/FileBrowserMetrics.qml
++++ b/dux-qml-common/DCommon/FileBrowser/FileBrowserMetrics.qml
+@@ -65,6 +65,7 @@ Singleton {
+     readonly property real listCompactGap: Style.spacingS + densityStepS
+     readonly property real listCompactRowHeight: Style.minimumTouchTargetSize * 0.75
+     readonly property real nameColumnMinWidth: Style.spacingXL * 6
++    readonly property real checkboxSize: Style.iconSizeMedium
+ 
+     function iconSizesFor(viewMode) {
+         return viewMode === "grid" ? gridIconSizes : listIconSizes;
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileBrowserSettings.qml b/dux-qml-common/DCommon/FileBrowser/FileBrowserSettings.qml
+index f9e75a2..6ddbbee 100644
+--- a/dux-qml-common/DCommon/FileBrowser/FileBrowserSettings.qml
++++ b/dux-qml-common/DCommon/FileBrowser/FileBrowserSettings.qml
+@@ -8,6 +8,7 @@ import qs.DCommon.Common
+ Singleton {
+     readonly property var legacyKeys: ["sortBy", "sortAscending", "iconSizeIndex"]
+     readonly property bool showExtensions: Style.settings?.showExtensions ?? true
++    readonly property bool selectionCheckboxes: Style.settings?.selectionCheckboxes ?? false
+     readonly property string dateFormat: Style.settings?.dateFormat ?? "locale"
+     readonly property real fileNamePixelSize: Style.settings?.fileNameSize ? Math.round(Style.settings.fileNameSize * Style.fontScale) : Style.fontSizeMedium
+ 
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileColumnHeader.qml b/dux-qml-common/DCommon/FileBrowser/FileColumnHeader.qml
+index 2a2fc08..fac7664 100644
+--- a/dux-qml-common/DCommon/FileBrowser/FileColumnHeader.qml
++++ b/dux-qml-common/DCommon/FileBrowser/FileColumnHeader.qml
+@@ -14,11 +14,15 @@ Item {
+     property bool sortDescending: false
+     property var columnSortKeys: ({})
+     property real nameIndent: 0
++    property bool checkbox: false
++    property int selectedCount: 0
++    property int entryCount: 0
+     property color backgroundColor: "transparent"
+ 
+     signal sortRequested(string key)
+     signal columnResized(string id, real width)
+     signal columnsMenuRequested(real pointX, real pointY)
++    signal selectAllToggled
+ 
+     function columnWidth(id) {
+         return FileColumns.widthFor(id, widths);
+@@ -98,6 +102,27 @@ Item {
+         }
+     }
+ 
++    DIcon {
++        anchors.left: parent.left
++        anchors.leftMargin: FileBrowserMetrics.listRowPadding
++        anchors.verticalCenter: parent.verticalCenter
++        visible: header.checkbox && header.entryCount > 0
++        name: header.selectedCount === 0 ? "check_box_outline_blank" : header.selectedCount < header.entryCount ? "indeterminate_check_box" : "check_box"
++        filled: header.selectedCount > 0
++        size: FileBrowserMetrics.checkboxSize
++        color: Style.surfaceVariantText
++        Accessible.role: Accessible.CheckBox
++        Accessible.name: I18n.tr("Select all", "column header checkbox")
++
++        MouseArea {
++            anchors.fill: parent
++            anchors.margins: -Style.spacingXS
++            cursorShape: Qt.PointingHandCursor
++            onClicked: header.selectAllToggled()
++            onDoubleClicked: header.selectAllToggled()
++        }
++    }
++
+     HeaderCell {
+         anchors.left: parent.left
+         anchors.leftMargin: header.nameIndent
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileItemCheck.qml b/dux-qml-common/DCommon/FileBrowser/FileItemCheck.qml
+new file mode 100644
+index 0000000..14212bc
+--- /dev/null
++++ b/dux-qml-common/DCommon/FileBrowser/FileItemCheck.qml
+@@ -0,0 +1,47 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import qs.DCommon.Common
++import qs.DCommon.Widgets
++
++// The selection checkbox of a row or a tile. A click on it is a Ctrl+click on the item: it
++// adds the item to the selection or takes it out.
++DIcon {
++    id: check
++
++    required property FileItemSurface item
++    // Not in the column view, which marks one folder per column.
++    readonly property bool available: FileBrowserSettings.selectionCheckboxes && (item.view?.multiSelect ?? false) && !(item.view?.chevrons ?? false)
++
++    // Behind the box, for reading it over a picture.
++    property color plate: "transparent"
++
++    function toggle() {
++        item.view.itemClicked(item.index, Qt.ControlModifier);
++    }
++
++    visible: available
++    width: available ? implicitWidth : 0
++    size: FileBrowserMetrics.checkboxSize
++    name: item.selected ? "check_box" : "check_box_outline_blank"
++    filled: item.selected
++    color: item.supportingColor
++    Accessible.role: Accessible.CheckBox
++    Accessible.checked: item.selected
++
++    Rectangle {
++        anchors.fill: parent
++        z: -1
++        radius: Style.cornerRadiusXS
++        color: check.plate
++    }
++
++    MouseArea {
++        anchors.fill: parent
++        anchors.margins: -Style.spacingXS
++        enabled: check.available && !check.item.renaming
++        cursorShape: Qt.PointingHandCursor
++        onClicked: check.toggle()
++        onDoubleClicked: check.toggle()
++    }
++}
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileRow.qml b/dux-qml-common/DCommon/FileBrowser/FileRow.qml
+index df2690e..3c65c4c 100644
+--- a/dux-qml-common/DCommon/FileBrowser/FileRow.qml
++++ b/dux-qml-common/DCommon/FileBrowser/FileRow.qml
+@@ -45,7 +45,7 @@ FileItemSurface {
+             "snippet": model.snippet ?? ""
+         })
+ 
+-    hitTargets: [visual, nameLabel, chevron]
++    hitTargets: [visual, nameLabel, chevron, check]
+ 
+     width: view?.rowWidth ?? view?.width ?? 0
+     height: view?.rowHeight ?? FileBrowserMetrics.listRowHeight
+@@ -54,12 +54,21 @@ FileItemSurface {
+     cut: view?.cutSet?.[path] === true
+     renaming: (view?.renamingPath ?? "") === path
+ 
+-    FileItemVisual {
+-        id: visual
++    FileItemCheck {
++        id: check
+ 
+         anchors.left: parent.left
+         anchors.leftMargin: FileBrowserMetrics.listRowPadding
+         anchors.verticalCenter: parent.verticalCenter
++        item: row
++    }
++
++    FileItemVisual {
++        id: visual
++
++        anchors.left: check.right
++        anchors.leftMargin: check.available ? FileBrowserMetrics.listRowGap : 0
++        anchors.verticalCenter: parent.verticalCenter
+         iconSize: row.view?.iconSize ?? Style.iconSize
+         iconName: row.iconName
+         thumbnail: row.thumbnail
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileTile.qml b/dux-qml-common/DCommon/FileBrowser/FileTile.qml
+index f12773d..d0cc3bc 100644
+--- a/dux-qml-common/DCommon/FileBrowser/FileTile.qml
++++ b/dux-qml-common/DCommon/FileBrowser/FileTile.qml
+@@ -21,7 +21,7 @@ FileItemSurface {
+ 
+     readonly property string highlight: view?.nameHighlight ?? ""
+ 
+-    hitTargets: [visual, nameLabel, sizeLabel]
++    hitTargets: [visual, nameLabel, sizeLabel, check]
+ 
+     width: Math.max(0, (view?.cellWidth ?? 0) - FileBrowserMetrics.gridGap)
+     height: Math.max(0, (view?.cellHeight ?? 0) - FileBrowserMetrics.gridGap)
+@@ -31,6 +31,20 @@ FileItemSurface {
+     cut: view?.cutSet?.[path] === true
+     renaming: (view?.renamingPath ?? "") === path
+ 
++    // Only while it is of use, so that a folder of pictures stays a folder of pictures.
++    FileItemCheck {
++        id: check
++
++        anchors.top: parent.top
++        anchors.topMargin: Style.spacingS
++        anchors.left: parent.left
++        anchors.leftMargin: Style.spacingS
++        z: 1
++        visible: available && !tile.renaming && (tile.hovered || tile.selected || !(tile.view?.selection?.empty ?? true))
++        item: tile
++        plate: tile.color.a > 0 ? tile.color : Style.surfaceContainer
++    }
++
+     Column {
+         id: stack
+ 
+diff --git a/dux-qml-common/DCommon/FileBrowser/FileViewBody.qml b/dux-qml-common/DCommon/FileBrowser/FileViewBody.qml
+index 8afd7d2..96b4971 100644
+--- a/dux-qml-common/DCommon/FileBrowser/FileViewBody.qml
++++ b/dux-qml-common/DCommon/FileBrowser/FileViewBody.qml
+@@ -64,7 +64,9 @@ FocusScope {
+     readonly property real iconSize: iconSizes[Math.max(0, Math.min(iconSizes.length - 1, zoom))]
+     readonly property real devicePixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+     readonly property string thumbnailSize: FilePreview.thumbnailSizeFor(Style.iconRasterSize(iconSize * devicePixelRatio))
+-    readonly property real listNameReserve: iconSize + FileBrowserMetrics.listRowPadding * 2 + FileBrowserMetrics.listRowGap + FileBrowserMetrics.nameColumnMinWidth
++    readonly property bool checkboxes: FileBrowserSettings.selectionCheckboxes && multiSelect
++    readonly property real checkboxIndent: checkboxes ? FileBrowserMetrics.checkboxSize + FileBrowserMetrics.listRowGap : 0
++    readonly property real listNameReserve: checkboxIndent + iconSize + FileBrowserMetrics.listRowPadding * 2 + FileBrowserMetrics.listRowGap + FileBrowserMetrics.nameColumnMinWidth
+     readonly property var listWidths: {
+         const widths = {};
+         const room = width - listNameReserve - FileBrowserMetrics.columnGap;
+@@ -870,7 +872,16 @@ FocusScope {
+         sortKey: body.sortKey
+         sortDescending: body.sortDescending
+         columnSortKeys: body.columnSortKeys
+-        nameIndent: body.iconSize + FileBrowserMetrics.listRowPadding + FileBrowserMetrics.listRowGap
++        nameIndent: body.checkboxIndent + body.iconSize + FileBrowserMetrics.listRowPadding + FileBrowserMetrics.listRowGap
++        checkbox: body.checkboxes
++        selectedCount: body.selection.count
++        entryCount: body.directory.count
++        onSelectAllToggled: {
++            if (body.selection.count >= body.directory.count)
++                body.selection.clear();
++            else
++                body.selection.selectAll(body.directory.entries);
++        }
+         backgroundColor: body.surfaceColor
+         onSortRequested: key => body.sortRequested(key)
+         onColumnsMenuRequested: (pointX, pointY) => {
+diff --git a/quickshell/Common/SettingsData.qml b/quickshell/Common/SettingsData.qml
+index 0f314a6..3161a0c 100644
+--- a/quickshell/Common/SettingsData.qml
++++ b/quickshell/Common/SettingsData.qml
+@@ -65,6 +65,7 @@ Singleton {
+     property alias defaultSortDescending: adapter.defaultSortDescending
+     property alias showHidden: adapter.showHidden
+     property alias showExtensions: adapter.showExtensions
++    property alias selectionCheckboxes: adapter.selectionCheckboxes
+     property alias dateFormat: adapter.dateFormat
+     property alias fileNameSize: adapter.fileNameSize
+     property alias foldersFirst: adapter.foldersFirst
+@@ -203,6 +204,7 @@ Singleton {
+             property bool defaultSortDescending: false
+             property bool showHidden: false
+             property bool showExtensions: true
++            property bool selectionCheckboxes: true
+             property string dateFormat: "locale"
+             property int fileNameSize: 14
+             property bool foldersFirst: true
+diff --git a/quickshell/Modules/Settings/SettingsContent.qml b/quickshell/Modules/Settings/SettingsContent.qml
+index 3aa1d59..d6f7f7d 100644
+--- a/quickshell/Modules/Settings/SettingsContent.qml
++++ b/quickshell/Modules/Settings/SettingsContent.qml
+@@ -1035,6 +1035,13 @@ Item {
+                     onPicked: value => SettingsData.clickToOpen = value
+                 }
+ 
++                SettingsToggleRow {
++                    text: I18n.tr("Selection checkboxes", "setting label for a checkbox on every item")
++                    keywords: I18n.tr("select multiple check box tick", "settings search keywords, space separated, add synonyms in your language")
++                    description: I18n.tr("Select several items without holding Ctrl.", "setting description for a checkbox on every item")
++                    settingKey: "selectionCheckboxes"
++                }
++
+                 SettingsToggleRow {
+                     text: I18n.tr("Confirm before moving to the trash", "setting label")
+                     keywords: I18n.tr("delete confirmation prompt", "settings search keywords, space separated, add synonyms in your language")

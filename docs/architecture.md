@@ -63,7 +63,7 @@ both system and user configuration.
 | Power profiles | power-profiles-daemon | Dell `platform_profile` + Intel EPP; no TLP |
 | CPU power limit (PL1) | thermald, adaptive mode | Applies Dell's DPTF tables; follows the power profile |
 | Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which answer "No such device" on BIOS 1.39.0 |
-| Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | |
+| Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | Patched: selection checkboxes |
 | File chooser portal | Dux Files (`dfiles`), GTK fallback | Dialogs have their own app id (`dev.duxlabs.files.chooser`) and float |
 | Screencast, screenshot, remote-desktop portals | xdg-desktop-portal-gnome (niri module default) | Uses niri's Mutter-compatible D-Bus API |
 | Secrets | GNOME Keyring (unlocked by the login password) | Seahorse to manage |
@@ -270,6 +270,10 @@ keys stay as the user or the application left them.
   hybrid fragmented MP4 as gpu-screen-recorder does: playable at any moment, an ordinary file at
   the end. Kooha fails on niri 26.04 (niri #4393); OBS adds 891 MiB.
   The dialog's "Remember" choice is kept by the portal and `~/.local/state/screen-record`.
+- **Selection checkboxes are a patch.** Dux Files 2.2.1 has none, and no issue asks for them.
+  `pkgs/dux/patches` adds them to the shared file browser; upstream's own interface tests pass
+  with it. It retires itself when the sources have the setting, and fails the build when a
+  release no longer fits.
 - **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
   it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices live in
   Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and

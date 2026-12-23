@@ -296,6 +296,11 @@ others print one reading, `--json` for scripts. Dux renders its colours from the
 | Text, Markdown, JSON, scripts | Dux Edit (spelling: British English, German) |
 | Video / audio | mpv / Decibels |
 
+**Selecting files:** tick the boxes at the left of the list, or the one in its header for all;
+in the grid they appear on the item under the pointer. `Ctrl` and `Shift` with a click, and
+dragging a frame, work too. The boxes can be switched off in Dux Files' Settings → Files →
+Selection checkboxes.
+
 Change a default from an app ("Set as default") or Dux Files → Open With; the choice goes to
 `~/.config/mimeapps.list` and overrides the system default.
 

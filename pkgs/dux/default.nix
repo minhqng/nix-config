@@ -45,4 +45,18 @@ lib.genAttrs names pick
     lib.warnIf (lib.all retired names)
       "nixpkgs now ships every Dux package in pkgs/dux at its version or newer: delete pkgs/dux and its import in pkgs/default.nix."
       (pick "dux-shell");
+
+  # Selection checkboxes, which Dux Files has no setting for (2.2.1). Applied before the
+  # interface is embedded into the program. Retires itself when the sources have the setting;
+  # a release that the patch no longer fits fails the build here, instead of losing them.
+  dux-files = (pick "dux-files").overrideAttrs (old: {
+    postPatch = ''
+      if grep -rq selectionCheckboxes dux-qml-common quickshell; then
+        echo "Dux Files has selection checkboxes of its own: delete the patch in pkgs/dux."
+      else
+        patch -p1 <${./patches/dux-files-selection-checkboxes.patch}
+      fi
+    ''
+    + old.postPatch or "";
+  });
 }
