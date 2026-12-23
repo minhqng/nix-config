@@ -44,6 +44,7 @@
     libnotify
     workstation.display-mode
     workstation.import-windows-fonts
+    workstation.screen-capture # Super+Shift+S, Print
     workstation.screen-record # Super+Alt+V
 
     # Command-line PDF tools and fast content and name search. Dux Files does not call

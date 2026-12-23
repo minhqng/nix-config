@@ -8,12 +8,14 @@
 # (plus the drop-in `fcitx5-lotus`, `claude-code` and Dux overrides) and as flake `packages`.
 let
   pythonProgram = pkgs.callPackage ./python-program.nix { };
+  tileIcon = pkgs.callPackage ./tile-icon.nix { };
 
   local = {
     display-mode = pkgs.callPackage ./display-mode { };
     import-windows-fonts = pkgs.callPackage ./import-windows-fonts { };
     nm-connection-editor = pkgs.callPackage ./nm-connection-editor.nix { };
-    screen-record = pkgs.callPackage ./screen-record { };
+    screen-capture = pkgs.callPackage ./screen-capture { inherit tileIcon; };
+    screen-record = pkgs.callPackage ./screen-record { inherit tileIcon; };
     touchpad-gestures = pkgs.callPackage ./touchpad-gestures { inherit pythonProgram; };
     window-snap = pkgs.callPackage ./window-snap { inherit pythonProgram; };
   };

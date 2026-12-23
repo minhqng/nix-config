@@ -57,7 +57,7 @@ Less often needed:
 | `Super+Ctrl+F` | Widen the column into the free space |
 | `Super+Shift+T` | Float or tile the window (`Super+Shift+V` switches between floating and tiled) |
 | `Super+S` | Show or hide the scratchpad, a hidden workspace for parked windows |
-| `Super+Alt+S` | Park the window in the scratchpad (Dux uses `Super+Shift+S`, the screenshot key here) |
+| `Super+Alt+S` | Park the window in the scratchpad (Dux uses `Super+Shift+S`, the capture key here) |
 | `Super+Ctrl+S` | Bring the scratchpad's window back to the current workspace |
 
 ## Moving around
@@ -123,8 +123,9 @@ that rests on it does not count as one of them.
 | `Super+X` | Power menu |
 | `Super+L`, `Super+Alt+L` | Lock |
 | `Ctrl+Shift+Esc`, `Ctrl+Alt+Del` | Task manager |
-| `Print`, `Ctrl+Print`, `Alt+Print`, `Super+Shift+S` | Screenshot region / screen / window / region (copied and saved to `~/Pictures/Screenshots`) |
-| `Super+Shift+C` | Colour picker |
+| `Super+Shift+S`, `Print` | Capture: screenshot, text, colour, recording (see Capture) |
+| `Ctrl+Print`, `Alt+Print` | Screenshot of the screen / the window at once |
+| `Super+Shift+C` | Colour picker and palettes |
 | `Super+Escape` | Take the shortcuts back from an app that captured them (remote desktop, VM) |
 
 Volume, microphone, media and brightness keys also work on the lock screen; with `Ctrl`,
@@ -142,7 +143,7 @@ niri 26.04 cannot bind it (its next release can).
 | `Super+Alt+P` | Next power profile (Power Saver, Balanced, Performance) |
 | `Super+Alt+A` | Next audio output (speakers, HDMI, a headset) |
 | `Super+Alt+W`, `Super+Alt+M`, `Super+Alt+C` | Share the focused window / monitor, clear (see Online meetings) |
-| `Super+Alt+V` | Start or stop a screen recording (see Screen recording) |
+| `Super+Alt+V` | Start or stop a screen recording (see Capture) |
 | `Super+Alt+R` | Rename the workspace |
 
 Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
@@ -171,21 +172,39 @@ in On-screen displays, turn on Power profile.
   in Volume Control (pavucontrol).
 - The screen stays on during calls and videos (apps inhibit idle through the shell).
 
-## Screen recording
+## Capture: screenshots, text, recording
 
-`Super+Alt+V` starts a recording; pressing it again stops and saves it to
-`~/Videos/Screencasts`, and the notification centre offers *Open* and *Open Folder*.
-- The first time, the system picker asks what to record: a monitor, a window, or *niri
-  Dynamic Cast Target* (then `Super+Alt+W` / `Super+Alt+M` switch what is recorded while
-  it runs). Tick *Remember* to skip the picker next time; *Screen Recording: Choose
-  Source* in the launcher asks again.
-- It records like a meeting share: the bar shows the screen-share indicator, Do Not
-  Disturb is on, and notifications, clipboard history, every pop-out opened from the bar
-  and password dialogs are blanked in the video.
+`Super+Shift+S` (or `Print`) freezes the screen, as on Windows: drag an area, or click a
+window, and the picture is copied and saved to `~/Pictures/Screenshots`. The toolbar above
+offers the rest; `Esc` closes it.
+
+| Button | What it does |
+|---|---|
+| Screen | The whole monitor |
+| Draw | Select an area and draw on it: arrows, boxes, text, blur; `Enter` saves and copies |
+| Scroll | One long picture of a page: select it, scroll, press `Enter` |
+| Text | Copy the text in an area (English, Vietnamese, German), or what a QR code says |
+| Colour | Copy the colour of a pixel |
+| Record: Area, Screen | Record an area or the monitor, without a dialog |
+| Record: Window | Record one window, also when it moves or something covers it: pick it in the system dialog |
+
+- **Stop** a recording with the same key (the toolbar then has a *Stop* button) or with
+  `Super+Alt+V`. It is saved to `~/Videos/Screencasts`; the notification has *Open* and *Open
+  Folder*.
+- `Super+Alt+V` alone starts a recording through the system dialog and stops it. Tick
+  *Remember* there to skip the dialog next time; *Window* in the toolbar asks again. With
+  *niri Dynamic Cast Target* as the source, `Super+Alt+W` / `Super+Alt+M` switch what is
+  recorded while it runs.
+- Every recording counts as a screen share: the bar shows the indicator and Do Not Disturb is
+  on. Through the system dialog (*Window*, `Super+Alt+V`), the clipboard history,
+  notifications and every pop-out opened from the bar are blanked as well; an *Area* or
+  *Screen* recording shows them if you open them. Password prompts and the windows of password
+  managers (Bitwarden) are black in both, and in screenshots.
 - Sound: the speakers' output and the microphone in one track. The microphone keeps its
   mute state (`XF86AudioMicMute`).
-- H.264 + AAC in MP4, encoded on the GPU. Cancelling the picker or pressing the key again
-  before choosing saves nothing; a recording that fails shows a notification.
+- H.264 + AAC in MP4, encoded on the GPU, up to 60 frames a second. Cancelling saves nothing;
+  a recording that fails shows a notification. One that is cut off by signing out, a crash or an
+  empty battery still plays, but for its last seconds (after an empty battery, half a minute).
 
 ## Displays and presentations
 

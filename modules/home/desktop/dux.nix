@@ -190,6 +190,12 @@ in
       managed = look;
     };
 
+    # Installed plugins are off until this file names them. Seeded, so that switching one off
+    # in Settings > Plugins lasts; the capture key works without its toolbar, too.
+    ".config/dms/plugin_settings.json".source = pkgs.writeText "dms-plugin-settings.json" (
+      builtins.toJSON { captureToolbar.enabled = true; }
+    );
+
     # Qt apps (QT_QPA_PLATFORMTHEME=qt5ct): Dux's colour scheme and the system fonts. Seeded,
     # because Dux and the qt5ct/qt6ct tools edit these files in place.
     ".config/qt5ct/qt5ct.conf".source = pkgs.writeText "qt5ct.conf" ''

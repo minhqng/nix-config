@@ -75,7 +75,8 @@ both system and user configuration.
 | Calendar | Dux Calendar (`dcal.service`) | |
 | X11 apps | xwayland-satellite (started by niri on demand) | |
 | Display modes | `display-mode` (wl-mirror + niri IPC) | Changes are transient; Dux owns saved layouts |
-| Screen recording | `screen-record` (gpu-screen-recorder through the ScreenCast portal) | A transient user unit while it records; no daemon |
+| Screenshots, annotation, colour picker | Dux Shell (`dms screenshot`, `dms color`) | `screen-capture` adds the toolbar (a Dux plugin) and text recognition |
+| Screen recording | `screen-record` (gpu-screen-recorder through the ScreenCast portal; wl-screenrec for areas and monitors) | A transient user unit while it records; no daemon |
 
 ## Configuration ownership
 
@@ -84,6 +85,7 @@ both system and user configuration.
 | `~/.config/niri/config.kdl` | Nix (read-only link) | Validated with `niri validate` at build time |
 | `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl` (every file Dux writes); `binds.kdl` last, so shell keybinding edits override defaults. `animations.kdl` appears once a style is chosen in Settings and then overrides `config.kdl`'s animations. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
 | `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); the look (theme, icons, translucency, geometry, motion) managed |
+| `~/.config/dms/plugin_settings.json` | User | Seeded once: switches the capture toolbar's plugin on |
 | `~/.local/share/icons/dux-icons-dms-*` | Dux Shell | The Dux Icons pack, generated from the theme and set for GTK and Qt by Dux |
 | `~/.config/dms/themes/mineral-jade.json` | Nix (read-only link) | Dux custom theme generated from the palette |
 | `~/.config/gtk-{3,4}.0/gtk.css` | Nix (read-only link) | Imports Dux's `dank-colors.css` |
@@ -121,7 +123,8 @@ keys stay as the user or the application left them.
 | Package | Purpose |
 |---|---|
 | `display-mode` | Presentation modes on niri (mirror with wl-mirror, extend, single display), `Super+P` menu |
-| `screen-record` | Hardware-encoded screen recording through the ScreenCast portal, `Super+Alt+V` |
+| `screen-capture` | The capture key (`Super+Shift+S`, `Print`): toolbar plugin for Dux Shell, text recognition (Tesseract, ZBar) |
+| `screen-record` | Hardware-encoded recording of a window, a monitor or an area, `Super+Alt+V` |
 | `touchpad-gestures` | Commands for four fingers to the side and the four-finger tap |
 | `window-snap` | Window keys as on Windows and GNOME: halves, fill, hide, arrange |
 | `import-windows-fonts` | Copies fonts from the Windows partition (read-only mount) or any directory into `~/.local/share/fonts/windows` |
@@ -247,14 +250,26 @@ keys stay as the user or the application left them.
   of password managers are blanked in every capture (`block-out-from "screen-capture"`), the
   presentation mirror and Dux's screenshots included; only niri's own interactive screenshot
   UI would show them, and no key opens it.
-- **Screen recording is a portal screencast.** `screen-record` runs gpu-screen-recorder
-  with `-w portal` in a transient user unit. niri therefore treats a recording like a
-  meeting's share: Dux holds Do Not Disturb and shows the screen-share indicator, and the
-  screencast rules above blank private surfaces. wlr-screencopy recorders (wl-screenrec,
-  wf-recorder) count as casts but are not blanked, capture one audio source and no single
-  window; Kooha fails on niri 26.04 (niri #4393); OBS adds 891 MiB. The portal needs no
-  `cap_sys_admin` helper, so the `programs.gpu-screen-recorder` module stays off. The
-  dialog's "Remember" choice is kept by the portal and `~/.local/state/screen-record`.
+- **One capture key.** `Super+Shift+S` starts Dux's region selector at once, as on Windows,
+  and a toolbar above it offers the rest. The toolbar is a small Dux plugin that only starts
+  commands: Dux takes the screenshots and `screen-record` records. Without it, the key still
+  takes an area; what is lost is the first picture of an area recording on a still screen,
+  which the plugin prompts for. The community plugins do more in the shell's own
+  process (Quick Capture: 30,000 lines, translations included) or need Satty, grim and slurp
+  besides.
+- **Screen recording: the portal for windows, screencopy for areas.** `screen-record` runs
+  gpu-screen-recorder with `-w portal` in a transient user unit. niri therefore treats a
+  recording like a meeting's share: Dux holds Do Not Disturb and shows the screen-share
+  indicator, and the screencast rules above blank private surfaces. The portal has no areas,
+  and gpu-screen-recorder records them only with a `cap_sys_admin` helper, so the
+  `programs.gpu-screen-recorder` module stays off and wl-screenrec records areas and whole
+  monitors, without a dialog. niri counts it as a cast too (indicator, Do Not Disturb), but
+  blanks only what is blanked in every capture. It takes one audio device, so the microphone's
+  ports are linked to its stream in PipeWire. Its own MP4 would be lost if it ended halfway, for
+  example when niri quits at sign-out, so it sends the encoded stream to ffmpeg, which writes a
+  hybrid fragmented MP4 as gpu-screen-recorder does: playable at any moment, an ordinary file at
+  the end. Kooha fails on niri 26.04 (niri #4393); OBS adds 891 MiB.
+  The dialog's "Remember" choice is kept by the portal and `~/.local/state/screen-record`.
 - **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
   it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices live in
   Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and

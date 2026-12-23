@@ -37,6 +37,8 @@ in
       enable = true;
       # dms.service is wanted by graphical-session.target, which niri.service activates.
       systemd.enable = true;
+      # The toolbar of the capture key; switched on in modules/home/desktop/dux.nix.
+      plugins.captureToolbar.src = pkgs.workstation.screen-capture.toolbar;
     };
 
     dux-files = {

@@ -15,6 +15,7 @@ rollback.
 | Session | Dux Greeter → niri → Dux Shell: bar, launcher, notifications, control centre, lock screen, idle and power policy, polkit and network agents, clipboard, night light |
 | Look | Mineral Jade (dark graphite, jade, sage, champagne; porcelain light mode) across the shell, GTK, Qt, Fcitx5, niri, Ghostty, VS Code and the console; translucent shell and terminal (76–84% opaque) over niri blur; contrast-checked palette |
 | Windows | Apps fill the screen; halves, fill, smaller and hide on the arrow keys as on Windows and GNOME, on niri's scrolling workspaces; three- and four-finger touchpad gestures |
+| Capture | `Super+Shift+S`: screenshot, drawing, long pages, text recognition, colour picker and recording of an area, a monitor or a window |
 | Files | Dux Files (also the portal file chooser and archive handler), Dux Search index |
 | Apps | Brave Origin (default browser), Firefox, VS Code, Ghostty, Dux Edit (text), Zoom, ONLYOFFICE, Podman Desktop, GNOME-class viewers and utilities |
 | Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, ä ö ü ß € on Right Alt) and Lotus 7.1 (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |

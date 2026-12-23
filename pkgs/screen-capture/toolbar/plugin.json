@@ -1,0 +1,14 @@
+{
+  "id": "captureToolbar",
+  "name": "Capture Toolbar",
+  "description": "Screenshots, text recognition, colour picker and screen recording from one key",
+  "version": "1.0.0",
+  "author": "nix-config",
+  "icon": "screenshot_region",
+  "type": "daemon",
+  "capabilities": ["daemon"],
+  "component": "./CaptureToolbar.qml",
+  "requires_dms": ">=2.2.0",
+  "requires": ["screen-capture", "screen-record"],
+  "permissions": []
+}
