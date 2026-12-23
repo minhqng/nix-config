@@ -368,6 +368,73 @@ Found on the hardware and fixed:
   as a clean stop, so the guard falls back at once instead of waiting for a restart. The
   item now sends SIGKILL.
 
+### Windows, touchpad, capture, everyday gaps (2026-12-23)
+
+Causes found, on this version of niri (26.04) in a nested, isolated session at both
+displays' sizes, and in the VM:
+- **`Super+F` for nearly every app:** the default column width was half the screen, and no
+  rule opened windows maximized.
+- **Windows locked in the middle:** `always-center-single-column`. The commands that move a
+  column did nothing to a window alone on its workspace, as reported.
+- **Bitwarden's unlock window beside the browser:** no rule matched it. Brave Origin 1.101.63
+  opens an extension's window as `brave-<extension id>-Default`; its title was `_crx_<id>` in
+  one run and already the page's in the next, so a rule by title works only sometimes. With the
+  rule by app id it opened in the middle at the 380x630 it asked for.
+- **`Super+F` on a floating window:** niri's `maximize-column` ignores floating windows.
+
+Measured:
+- A window key takes 30-34 ms from start to finish without a split (Python, compiled ahead; 55 ms
+  before). A split waits for both apps to draw their new size, 130-200 ms with a terminal.
+- `window-snap watch` holds 8 MB; it and `touchpad-gestures` sleep between events.
+- The touchpad (libinput, as root): 114x78 mm, five fingers; its click method is by area. The
+  seed's clickfinger had never reached the live session.
+- Two fingers to the side in Brave did nothing by default; with
+  `TouchpadOverscrollHistoryNavigation` they go back and forward (simulated scrolling).
+- Text recognition on interface text (Inter, 13-15 px, light and dark): 1.2% of the characters
+  wrong in Vietnamese, none in English, 5% in German (ß), against 3.9%, 0% and 6% without
+  the preparation.
+- wl-screenrec on this GPU took 120 frames in 4 s where wf-recorder took 24. Its colours were
+  off without tags (pure red 220,30,30 played as 235,47,27) and match with them. System sound
+  and microphone, linked to one stream, came out equally loud (440 Hz and 1 kHz test tones in
+  a separate PipeWire). On a still screen it recorded nothing until the toolbar's plugin gave
+  it a first and a last frame.
+- Dux Files with the checkbox patch passes upstream's 19 interface tests and its logic tests.
+- A running Dux Shell finds the capture toolbar after a switch with
+  `dms ipc call plugin-scan scan` and `dms ipc call plugins enable captureToolbar`, without a
+  restart (rehearsed in the VM). Until then the capture key takes a plain area.
+- System closure +153 MB. `dry-activate`: Home Manager, udevd, polkit and D-Bus are restarted or
+  reloaded; niri, Dux Shell and the session keep running.
+
+An independent review then found defects that these tests had not shown. Each was reproduced
+and fixed, and all but the last are part of a test now:
+- A four-finger swipe to the side that climbed (17° and more in the VM) opened the overview as
+  well: niri follows the same fingers.
+- Dragging one half with the mouse ended the split and filled the other half meanwhile: niri
+  reports a window in the mouse's hand as on no workspace.
+- *Open* failed for drives with a space or Vietnamese letters in their name, which `lsblk --raw`
+  escapes. A drive that cannot be mounted now says why.
+- A second `Super+Alt+V` while a recording was being saved started the next one.
+- An area recording was lost if its recorder, or niri at sign-out, ended first. Streamed through
+  ffmpeg, 4.8 of 5 s play after either (this GPU, two test tones, a separate PipeWire). With
+  ffmpeg itself killed after 10 s of a still picture, 8 s play.
+- Of 23 awkward touches (a resting thumb, a finger that bounces, five fingers one after the
+  other), 10 were misread; none now.
+- After a switch, the gestures had no access to the touchpad before the next boot.
+- `Super+Z` could need two presses.
+- The keyboard's focus went to the other half and back after a floating window (measured in the
+  nested session: three changes of the focus for three steps now).
+
+Activated on the laptop the same day as generation 20, without a reboot, with the external
+monitor alone: no failed units; niri took the new configuration and kept the display mode; the
+gestures had access to the built-in pad within the first seconds; Dux Shell, still the same
+process, loaded the capture toolbar and the one-time settings; Files ran the build with the
+checkboxes. The calculator opened in the middle and moved to the left edge in 33 ms, and the
+capture toolbar was on the screen about 0.2 s after its command.
+
+Not verified in a VM or by these: recording in the real session, the microphone, the gestures on
+this pad, and how the movements look at 100 Hz (checklist below). Of Zoom, only the sign-in
+window was seen (`Zoom Workplace`, fixed size); the rule for the meeting goes by its title.
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -397,7 +464,7 @@ updates.
 - [ ] Unplug while mirroring or in External only → the panel comes back within ~2 s
 - [ ] While mirroring, `notify-send test` shows no popup on either screen (the bar shows Do Not Disturb); after **Extend** Do Not Disturb is off again, and stays on if it was on before mirroring
 - [ ] While mirroring, Passwords and Keys (Seahorse) is a black box on the projector and normal on the panel
-- [ ] While mirroring, `Super+←` / `Super+→` stay on the panel: the projector's mirror window never takes the focus
+- [ ] While mirroring, `Super+Ctrl+←` / `Super+Ctrl+→` stay on the panel: the projector's mirror window never takes the focus
 - [ ] Signing out while mirroring, then back in: within a minute of signing in, Do Not Disturb is off again (or back at the deadline set before mirroring)
 - [ ] While mirroring, `pkill -KILL -x wl-mirror` (a crash): the projector shows the mirror again within about 5 s and Do Not Disturb stays on. Three times within 30 s: the third time the guard switches to Extend with a "Mirroring stopped" notification, and Do Not Disturb ends. A plain `pkill` sends SIGTERM, which systemd counts as a clean stop, so the guard switches to Extend at once
 - [ ] External only → Mirror → Extend: the external display is back where `~/.config/niri/dms/outputs.kdl` puts it
@@ -409,6 +476,13 @@ updates.
 - [ ] Zoom: PipeWire screen sharing (after the one-time setting), camera, microphone, speaker
 - [ ] Dynamic cast target: `Super+Alt+W` / `Super+Alt+M` switch what is shared, `Super+Alt+C` clears it
 - [ ] Screen does not blank during a call or video
+
+**Windows and capture**
+- [ ] Unlocking Bitwarden in Brave opens a small window in the middle of the screen, not beside the browser
+- [ ] Brave, VS Code, ONLYOFFICE, Dux Files, Ghostty and a Zoom meeting open filling the screen (Zoom's main window floats); `Super+←`, `Super+→`, `Super+↑`, `Super+↓` place them without visible jumps, on the panel and on the external monitor
+- [ ] `Super+Shift+S`: the toolbar is on the monitor in use; *Draw*, *Scroll*, *Text* (a paragraph in English, Vietnamese and German) and *Colour* work
+- [ ] *Record: Area* around a playing video with sound, speaking meanwhile: `intel_gpu_top` shows the Video engine busy, both sounds are in the file and in step with the picture, and the colours match the screen. The same with a slide that stands still: its picture is there from the start
+- [ ] `Super+.`, *trai tim*, `Enter` puts a heart into Brave, VS Code, Ghostty and Zoom's chat
 
 **Screen recording**
 - [ ] The first `Super+Alt+V` opens the picker; choose the panel and tick *Remember*. While recording, the bar shows the screen-share indicator and Do Not Disturb; `niri msg casts` lists a `PipeWire` cast
@@ -423,11 +497,14 @@ updates.
 - [ ] Vietnamese (Telex) with `Ctrl+Space` in Brave, Firefox, VS Code, Ghostty, Dux Edit, ONLYOFFICE, Zoom chat
 - [ ] German (US): `RAlt+a/o/u/s/e` → ä ö ü ß €, `RAlt+Shift+a` → Ä, in the same apps; under Lotus `RAlt` is plain Alt; Left Alt shortcuts unchanged
 - [ ] ONLYOFFICE: a document in Aptos and one in Calibri show those fonts (not substitutes) in the font box
-- [ ] Touchpad: tap, natural scrolling, two-finger scroll, three-finger swipes; disable-while-typing; a two-finger click is a right click anywhere on the pad (clickfinger; on an install that predates the seed, choose it once in Dux Settings → Mouse & Touchpad → Click method)
+- [ ] Touchpad: tap, natural scrolling, two-finger scroll and pinch, three-finger swipes; disable-while-typing; pressing the lower right corner is a right click, as is a two-finger tap
+- [ ] Touchpad, two fingers to the side in Brave go back and forward
+- [ ] Touchpad, four fingers: left and right snap the window, also when the hand climbs, and leave the overview closed; up and down open and close the overview; a tap opens the notification centre; three fingers with the thumb resting, or the hand while typing, trigger none of them
+- [ ] `powertop` shows no wake-ups from `touchpad-gestures` while nothing is on the pad, and none while one finger moves
 - [ ] Media, volume, mic-mute and keyboard-backlight keys; play/pause and next reach mpv as well as Brave
 - [ ] `Ctrl+;` in a GTK 4 text field (Papers' search) opens the emoji chooser, and fcitx5 shows no clipboard popup; after changing an option in Dux Settings → Input method, `~/.config/fcitx5/config` still lists `clipboard` under `[Behavior/DisabledAddons]`
 - [ ] `Super+Alt+D` shows and hides the Do Not Disturb icon on the bar's control-centre button; `Super+Alt+P` and `Super+Alt+A` show the new power profile and audio output on screen; `Super+Alt+T` switches light and dark (on an install older than these defaults, see "Modes and states" in docs/desktop.md)
-- [ ] Two monitors in Extend: `Super+Ctrl+←/→` moves the focus between them and `Super+Shift+Ctrl+←/→` takes the column along; `Super+↓` at the bottom of a column goes on to the workspace below
+- [ ] Two monitors in Extend: `Super+Shift+←/→` sends the window to the other one and `Super+Alt+←/→` moves the focus there; `Alt+Tab` lists the windows of both
 
 **Authentication**
 - [ ] `fprintd-enroll`; then `sudo true`, an admin prompt (e.g. Printers) and the lock screen accept the finger
@@ -448,7 +525,7 @@ updates.
 - [ ] Network printer found and prints; USB printer (IPP-over-USB) if available
 - [ ] Scanner found in Document Scanner
 - [ ] Speakers: `journalctl -k -b | grep 'picked fixup'` ends in `for alias SSID 1028:0b71` (today: `(pin match)`), `/sys/class/sound/hwC0D0/driver_pin_configs` lists `0x17 0x90170150`, and `amixer -c0 scontrols` lists `Bass Speaker`. Covering the grilles on the underside no longer nearly silences the sound, because the top speakers play too (upstream notes a delay of about 0.5 s before they start). The headset microphone, headphones and HDMI audio still work
-- [ ] USB drive and phone (MTP) mount in Dux Files; Thunderbolt dock authorized
+- [ ] A USB drive shows a notification whose *Open* opens it in Dux Files; plugged in on the lock screen, it is not mounted (`findmnt`). A phone (MTP) mounts from the sidebar; Thunderbolt dock authorized
 - [x] `fwupdmgr get-devices` lists the system firmware
 
 **Apps and data**
