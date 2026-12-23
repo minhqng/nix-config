@@ -52,6 +52,7 @@ both system and user configuration.
 | Login | greetd + Dux Greeter (niri, locked down) | Greeter mirrors the user's theme (`configHome`) |
 | Compositor, outputs, input devices | niri (`niri.service`, systemd session) | Output layout edited in Dux Settings → `dms/outputs.kdl` |
 | Window placement | `window-snap` (niri IPC) | One run per key; `window-snap.service` keeps the halves of a split together |
+| Touchpad gestures | niri; `touchpad-gestures.service` for four fingers to the side and the four-finger tap | Reads the touchpad only (udev `uaccess`), no `input` group |
 | Bar, launcher, OSD, control centre | Dux Shell (`dms.service`) | |
 | Notifications (`org.freedesktop.Notifications`) | Dux Shell | Do Not Disturb while sharing (Dux) and while mirroring (`display-mode`); popups and the notification centre blanked in screencasts |
 | Clipboard history | Dux Shell (`Super+V`) | fcitx5's clipboard addon is disabled |
@@ -121,6 +122,7 @@ keys stay as the user or the application left them.
 |---|---|
 | `display-mode` | Presentation modes on niri (mirror with wl-mirror, extend, single display), `Super+P` menu |
 | `screen-record` | Hardware-encoded screen recording through the ScreenCast portal, `Super+Alt+V` |
+| `touchpad-gestures` | Commands for four fingers to the side and the four-finger tap |
 | `window-snap` | Window keys as on Windows and GNOME: halves, fill, hide, arrange |
 | `import-windows-fonts` | Copies fonts from the Windows partition (read-only mount) or any directory into `~/.local/share/fonts/windows` |
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
@@ -201,6 +203,19 @@ keys stay as the user or the application left them.
   are told apart by their desktop file (`window-snap watch`). Firefox names an extension window
   after it has opened, too late for a rule; the same service floats it. A page's own pop-up
   ("Sign in with Google") cannot be told from a browser window at all.
+- **Four-finger gestures without the `input` group.** niri 26.04's gestures are fixed and leave
+  four fingers to the side and the four-finger tap unused. `touchpad-gestures` reads the
+  touchpad next to libinput; a udev rule opens touchpads, and nothing else, to the user at the
+  seat, because membership in `input` would let every program log keystrokes. The kernel
+  filters the events, so with fewer than four fingers down the process wakes only when a hand
+  comes onto the pad or leaves it. One touch, from the first finger down to the last one up,
+  makes one gesture at most, and a swipe needs all four fingers to move: fingers that bounce
+  or rest are common. niri follows every four-finger swipe for its overview by the part that
+  goes up or down, so the program ends that (`CloseOverview`) once a swipe goes to the side.
+- **The touchpad's click method stays libinput's default, by area.** Pressing the lower right
+  corner is a right click, as on Windows, which is also how the live session has always
+  worked: the clickfinger that the seed carried before never reached it. Clickfinger would
+  make the corner a left click; two fingers tap for a right click with either method.
 - **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
   not screencasts, and does not report wl-mirror as a cast. So neither the popups'
   `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.
@@ -243,8 +258,8 @@ keys stay as the user or the application left them.
 - **Pointer devices belong to Dux.** niri replaces a touchpad section instead of merging
   it, and Dux rewrites `dms/input.kdl` on every start. So the touchpad choices live in
   Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and
-  `dux-preferences.json` seeds clickfinger and the pointer speed. The block in `niri.kdl`
-  is only the fallback until Dux starts.
+  `dux-preferences.json` seeds the pointer speed. The block in `niri.kdl` is only the
+  fallback until Dux starts.
 - **Boot menu timeout.** `boot.loader.timeout = 0` writes `loader.conf`, but systemd-boot
   prefers the `LoaderConfigTimeout` EFI variable when it exists. It is written by
   `bootctl set-timeout` and the menu's timeout keys. The configuration does not write

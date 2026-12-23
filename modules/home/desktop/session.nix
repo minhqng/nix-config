@@ -64,6 +64,18 @@ in
       command = "${lib.getExe pkgs.workstation.window-snap} watch";
     };
 
+    # Four fingers to the side place the window like Super+Left and Super+Right; a tap opens
+    # the notification centre, as on Windows. Three fingers, and four up and down, are niri's.
+    touchpad-gestures = sessionService {
+      description = "Four-finger touchpad gestures";
+      command = lib.escapeShellArgs [
+        (lib.getExe pkgs.workstation.touchpad-gestures)
+        "left=window-snap left"
+        "right=window-snap right"
+        "tap=dms ipc call notifications toggle"
+      ];
+    };
+
     # `display-mode mirror` holds Do Not Disturb as a short lease. Dux saves Do Not Disturb with
     # the session, so if the session ends while mirroring, the next start settles the lease,
     # which restores the user's own deadline. Skipped unless a lease was left.

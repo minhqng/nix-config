@@ -83,6 +83,29 @@ next workspace below.
 
 With the mouse: `Super`+wheel scrolls through workspaces, `Super+Shift`+wheel through windows.
 
+## Touchpad
+
+| Fingers | Gesture | Action |
+|---|---|---|
+| 1 | tap or press | Click |
+| 2 | tap; or press the lower right corner with one | Right click |
+| 3 | tap | Middle click: paste the selection, open a link in a new tab |
+| 1 | tap, then touch and drag | Drag: move a window by its title bar, select text |
+| 2 | scroll; pinch | Scroll; zoom (web pages, pictures, documents) |
+| 2 | swipe left / right in Brave and Firefox | Forward / back |
+| 2 | scroll with `Super` held | Workspaces (up, down), windows (left, right) |
+| 3 | swipe left / right | Next window; the view follows the fingers |
+| 3 | swipe up / down | Next workspace |
+| 4 | swipe up / down | Open / close the overview |
+| 4 | swipe left / right | Snap the window to that half, like `Super+←` and `Super+→` |
+| 4 | tap | Notification centre |
+
+Speed, scrolling direction and tapping: Dux Settings → Mouse & Touchpad. With its click
+method on *Default*, the lower right corner is the right button, as on Windows; with
+*Clickfinger* it is a left click there too, and two fingers pressing make the right click.
+While the built-in keyboard is typed on, the pad ignores everything but four fingers. A thumb
+that rests on it does not count as one of them.
+
 ## Shell, apps and session
 
 | Keys | Action |

@@ -1,7 +1,8 @@
 { pkgs, self }:
 
 # Behaviour of the repository's command-line tools that needs no session: the font importer
-# (copying, idempotence, listing, removal). display-mode runs in the desktop VM test.
+# (copying, idempotence, listing, removal) and what the touchpad gestures make of awkward
+# hands. The others run in the VM tests.
 let
   inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) import-windows-fonts;
 in
@@ -10,6 +11,7 @@ pkgs.runCommand "tools"
     nativeBuildInputs = [
       import-windows-fonts
       pkgs.fontconfig.bin
+      pkgs.python3
     ];
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ ]; };
   }
@@ -39,5 +41,7 @@ pkgs.runCommand "tools"
     import-windows-fonts --remove
     [ ! -e $dest ]
     [ -z "$(import-windows-fonts --list)" ]
+
+    python3 ${./touchpad-frames.py} ${../pkgs/touchpad-gestures/touchpad-gestures.py}
     touch $out
   ''

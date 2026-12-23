@@ -22,12 +22,13 @@ input {
     // Mouse & Touchpad on every start, and pointing-device sections replace each other
     // instead of merging (niri wiki, Configuration: Include), so this block never combines
     // with Dux's. Dux's defaults already tap to click, ignore the touchpad while typing and
-    // scroll naturally; dux-preferences.json seeds the click method and the pointer speed.
+    // scroll naturally; dux-preferences.json seeds the pointer speed. The click method stays
+    // libinput's default, by area: pressing the lower right corner is a right click, as on
+    // Windows, and two fingers tap for one anywhere.
     touchpad {
         tap
         dwt
         natural-scroll
-        click-method "clickfinger"
     }
 }
 
@@ -527,6 +528,11 @@ binds {
     Mod+WheelScrollLeft       { focus-column-left; }
     Mod+Shift+WheelScrollDown { focus-column-right; }
     Mod+Shift+WheelScrollUp   { focus-column-left; }
+    // The same with two fingers on the touchpad.
+    Mod+TouchpadScrollDown  cooldown-ms=200 { focus-workspace-down; }
+    Mod+TouchpadScrollUp    cooldown-ms=200 { focus-workspace-up; }
+    Mod+TouchpadScrollRight cooldown-ms=200 { focus-column-right; }
+    Mod+TouchpadScrollLeft  cooldown-ms=200 { focus-column-left; }
 
     Mod+1 { focus-workspace 1; }
     Mod+2 { focus-workspace 2; }
