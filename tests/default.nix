@@ -29,7 +29,10 @@ in
   policy = import ./policy.nix { inherit pkgs lib host; };
 
   # Boots the greeter and a full niri + Dux session in QEMU.
-  desktop = import ./desktop.nix { inherit inputs pkgs lib; };
+  desktop = import ./desktop.nix { inherit inputs pkgs; };
+
+  # Window keys, touchpad gestures, capture and small tools in the same session (QEMU).
+  interaction = import ./interaction.nix { inherit inputs pkgs; };
 
   # The boot splash, centred on the panel and after a second display appears (QEMU).
   splash = import ./splash.nix { inherit inputs pkgs; };

@@ -16,7 +16,7 @@ activation leaves the previous generation bootable.
    is refreshed, never duplicated; if nothing changed upstream, an open update pull request
    is closed.
 3. CI (`.github/workflows/ci.yml`) runs on that branch: evaluation, lint and secret scan, the
-   complete system build and every flake check, the QEMU VM tests (`desktop`, `splash`)
+   complete system build and every flake check, the QEMU VM tests (`desktop`, `interaction`, `splash`)
    included, then the package diff (nvd) against `main`. The result and the diff are added to
    the pull request.
 4. If everything passed, CI fast-forwards `main` to the tested commit. A fast-forward keeps

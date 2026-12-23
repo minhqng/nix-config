@@ -35,7 +35,7 @@ reviewed and activated by its owner.
   ```sh
   nix fmt
   nix build .#checks.x86_64-linux.{lint,fonts,policy,tools,theme,toplevel}
-  nix build .#checks.x86_64-linux.desktop -L     # desktop VM test (KVM)
+  nix build .#checks.x86_64-linux.{desktop,interaction} -L     # VM tests (KVM)
   nix develop -c gitleaks git --redact .
   ```
 

@@ -40,7 +40,8 @@ pkgs/                        local packages: window-snap, screen-capture, screen
                              touchpad-gestures, emoji-picker, removable-drives, display-mode,
                              import-windows-fonts, fontconfig-fallback, nm-connection-editor,
                              fcitx5-lotus 7.1, claude-code (newer release manifest), dux/
-tests/                       flake checks: lint, fonts, policy, tools, theme, desktop and splash VM tests
+tests/                       flake checks: lint, fonts, policy, tools, theme; desktop, interaction
+                             and splash VM tests
 docs/                        architecture, installation, operations
 ```
 

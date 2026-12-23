@@ -201,8 +201,8 @@ keys stay as the user or the application left them.
   `Super+Alt+S`. `tests/keymap-check.py` (lint) rejects a key bound twice and a key
   written in the first column of a docs key table that `niri.kdl` does not bind. It checks
   that keys are bound, not what they do, and reads only the two ends of a range such as
-  `Super+3…8` and none of the variants the prose describes. The VM test checks that every
-  bound Dux IPC call exists in the running shell.
+  `Super+3…8` and none of the variants the prose describes. The VM tests check that every
+  bound Dux IPC call exists in the running shell, and press the window and capture keys.
 - **Windows of browser extensions float, by app id.** Chromium names them
   `<browser>-<extension id>-<profile>`; their title is `_crx_<id>` or already the page's,
   whichever comes first, so a title rule fails now and then. Web apps have the same form and
