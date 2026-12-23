@@ -8,49 +8,80 @@ working too. The lint check fails if a key in the first column of these tables i
 bound in `niri.kdl`, or if a key is bound twice. It does not check what a key does, and of
 a range such as `Super+3…8` it reads only the ends.
 
-## Moving around
-
-niri lays windows out in columns on an endless horizontal strip, one strip per workspace;
-each monitor stacks its workspaces vertically. Every direction key (the arrows, or
-H/J/K/L) follows the same grammar: `Super` goes, `Shift` takes the window along, and
-`Ctrl` works with whole monitors. The workspace keys follow it too, except that `Ctrl`
-moves the workspace itself.
-
-| Keys | Action |
-|---|---|
-| `Super+←` / `Super+→` | Column to the left / right |
-| `Super+↑` / `Super+↓` | Window above / below; past the end of the column, the workspace above / below |
-| `Super+Shift+←` … `Super+Shift+↓` | Take the column (←/→) or the window (↑/↓) along the same way |
-| `Super+Ctrl+←` … `Super+Ctrl+↓` | Monitor in that direction |
-| `Super+Ctrl+Shift+←` … `Super+Ctrl+Shift+↓` | Send the column to that monitor |
-| `Super+Home` / `Super+End` | First / last column; with `Shift`, move the column there |
-| `Super+PgUp` / `Super+PgDn`, `Super+I` / `Super+U` | Workspace above / below; with `Shift`, take the column along |
-| `Super+Ctrl+PgUp` / `Super+Ctrl+PgDn`, `Super+Ctrl+I` / `Super+Ctrl+U` | Move the workspace itself up / down |
-| `Super+1` … `Super+9` | Workspace 1-9; with `Shift`, take the column along |
-| `Super+Backspace` | Back to the previous workspace |
-| `Super+O`, `Super+Tab` | Overview: every workspace, zoomed out |
-| `Alt+Tab`, `` Alt+` `` | Recent windows; recent windows of the same app |
-
-With the mouse: `Super`+wheel scrolls through workspaces, `Super+Shift`+wheel through
-columns; drag with `Super` held (or in the overview) to move a window.
-
 ## Windows
 
+Apps open filling the screen. Dialogs, small tools (calculator, volume, clocks, audio
+player) and the windows of browser extensions (a password manager's unlock window) float in
+the middle at their own size. The arrow keys place windows as on Windows and GNOME:
+
 | Keys | Action |
 |---|---|
+| `Super+←` / `Super+→` | Left / right half, with the app used last in the other half. Again: ⅔, then ⅓ of the width. The other side: swap |
+| `Super+↑` | Fill the screen |
+| `Super+↓` | A smaller, floating window in the middle; again: hide it |
+| `Super+F` | Fill the screen, or back to what it was: its half, or the smaller window |
+| `Super+H` | Hide: the app used before it comes back |
+| `Super+Z` | All windows of the workspace side by side; again: each fills the screen |
 | `Super+Q`, `Alt+F4` | Close |
-| `Super+F` / `Super+Shift+F` | Maximize the column / full screen |
-| `Super+Ctrl+F` | Widen the column into the free space |
+| `Super+Shift+F` | Full screen |
 | `Super+Ctrl+Shift+F` | Windowed full screen (for sharing one window) |
+
+- **Two halves belong together.** Going back to either brings both back, and when one closes,
+  floats or is dragged away, the other fills the screen. Dragged to the other side, the two
+  have swapped. An app that is alone takes its half, and the next app opened there gets the
+  other half.
+- **A dialog or small tool** (whatever opens floating) keeps its size: the four arrow keys move
+  it left, right, up and down over nine places on the screen. `Super+F` still fills the screen
+  with it. Zoom's main window opens like this too, because its sign-in page has a fixed size;
+  a meeting fills the screen.
+- **A hidden window** keeps its icon on the bar: click it, or use `Alt+Tab`. If nothing else
+  is on the workspace, hiding shows an empty one. A dialog or small tool goes to the
+  scratchpad (below).
+- **With the mouse:** drag with `Super` held to move any window, also one without a title bar;
+  drag with the right button to resize it. A right click while dragging switches it between
+  floating and tiled.
+- A smaller window stays above the ones that fill the screen, also when they have the focus:
+  niri always draws floating windows on top. Fill or hide it when it is in the way.
+- Sign-in windows that a web page opens ("Sign in with Google") fill the screen: to niri they
+  look like any other browser window. They close by themselves afterwards.
+
+Less often needed:
+
+| Keys | Action |
+|---|---|
 | `Super+R` / `Super+Shift+R` | Next preset width / height (⅓, ½, ⅔, full) |
 | `Super+-` / `Super+=` | 10% narrower / wider; with `Shift`, lower / taller |
+| `Super+[` / `Super+]` | Stack the window onto the column on the left / right, or take it out |
+| `Super+W` | Show a stack as tabs |
 | `Super+C` | Centre the column |
-| `Super+W` | Tabbed column |
-| `Super+[` / `Super+]` | Pull the window into the column on the left / right, or push it out |
+| `Super+Ctrl+F` | Widen the column into the free space |
 | `Super+Shift+T` | Float or tile the window (`Super+Shift+V` switches between floating and tiled) |
 | `Super+S` | Show or hide the scratchpad, a hidden workspace for parked windows |
 | `Super+Alt+S` | Park the window in the scratchpad (Dux uses `Super+Shift+S`, the screenshot key here) |
 | `Super+Ctrl+S` | Bring the scratchpad's window back to the current workspace |
+
+## Moving around
+
+niri lays windows out side by side on an endless horizontal strip, one strip per workspace;
+each monitor stacks its workspaces vertically. So the next window is to the right, and the
+next workspace below.
+
+| Keys | Action |
+|---|---|
+| `Alt+Tab`, `` Alt+` `` | Recent windows, on every monitor; recent windows of the same app |
+| `Super+O`, `Super+Tab` | Overview: every workspace, zoomed out |
+| `Super+Ctrl+←` / `Super+Ctrl+→` | Next window to the left / right |
+| `Super+Ctrl+↑` / `Super+Ctrl+↓` | Workspace above / below (in a stack, first the window above / below) |
+| `Super+Ctrl+Shift+←` … `Super+Ctrl+Shift+↓` | The same, taking the window along |
+| `Super+Shift+←` … `Super+Shift+↓` | Send the window to the monitor in that direction |
+| `Super+Alt+←` … `Super+Alt+↓` | Go to the monitor in that direction |
+| `Super+Home` / `Super+End` | First / last window; with `Shift`, move the window there |
+| `Super+PgUp` / `Super+PgDn`, `Super+I` / `Super+U` | Workspace above / below; with `Shift`, take the window along |
+| `Super+Ctrl+PgUp` / `Super+Ctrl+PgDn`, `Super+Ctrl+I` / `Super+Ctrl+U` | Move the workspace itself up / down |
+| `Super+1` … `Super+9` | Workspace 1-9; with `Shift`, take the window along |
+| `Super+Backspace` | Back to the previous workspace |
+
+With the mouse: `Super`+wheel scrolls through workspaces, `Super+Shift`+wheel through windows.
 
 ## Shell, apps and session
 
@@ -58,6 +89,7 @@ columns; drag with `Super` held (or in the overview) to move a window.
 |---|---|
 | `Super+Space` | Application launcher (also files, settings, clipboard, commands) |
 | `Alt+Space` | Spotlight bar |
+| `Super+B` | Web browser: the default one (Brave Origin) |
 | `Super+T`, `Super+Enter`, `Ctrl+Alt+T` | Terminal (Ghostty) |
 | `Super+E` | Files (Dux Files) |
 | `Super+A` | Control centre: Wi-Fi, Bluetooth, audio, brightness, power profile, VPN |
@@ -66,14 +98,15 @@ columns; drag with `Super` held (or in the overview) to move a window.
 | `Super+Ctrl+N` | Notification centre |
 | `Super+N` | Notepad |
 | `Super+X` | Power menu |
-| `Super+Alt+L` | Lock |
+| `Super+L`, `Super+Alt+L` | Lock |
 | `Ctrl+Shift+Esc`, `Ctrl+Alt+Del` | Task manager |
 | `Print`, `Ctrl+Print`, `Alt+Print`, `Super+Shift+S` | Screenshot region / screen / window / region (copied and saved to `~/Pictures/Screenshots`) |
 | `Super+Shift+C` | Colour picker |
 | `Super+Escape` | Take the shortcuts back from an app that captured them (remote desktop, VM) |
 
 Volume, microphone, media and brightness keys also work on the lock screen; with `Ctrl`,
-the volume keys change the playing app's volume instead.
+the volume keys change the playing app's volume instead. Tapping `Super` alone does nothing:
+niri 26.04 cannot bind it (its next release can).
 
 ## Modes and states: `Super+Alt`
 
@@ -93,7 +126,8 @@ Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
 control-centre button. The power profile, audio output and keep-awake changes appear on
 screen. An install set up before these defaults needs them switched on once in Dux
 Settings: in Bar widgets, open the control-centre button's options and turn on Do not
-disturb; in On-screen displays, turn on Power profile.
+disturb, and set the running apps' Workspaces to All, so that a hidden window keeps its icon;
+in On-screen displays, turn on Power profile.
 
 ## Online meetings
 

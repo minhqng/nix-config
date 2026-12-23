@@ -35,7 +35,7 @@ flake.nix ── nixosConfigurations.inspiron-7620
   modules/theme/mineral-jade.nix  the palette (plain data): every themed component reads it
   modules/home/                per-user configuration (Home Manager, same generation)
     desktop/    validated niri config, Dux settings and theme, input-method profile sync,
-                XDG dirs and session variables
+                XDG dirs, session variables and helper services
     apps/       browser, terminal (Ghostty + cursor shader), VS Code (+ theme), office
     shell/      bash, Starship, fastfetch, git, development tools
   pkgs/                        local packages (overlay → pkgs.workstation.*)
@@ -51,6 +51,7 @@ both system and user configuration.
 |---|---|---|
 | Login | greetd + Dux Greeter (niri, locked down) | Greeter mirrors the user's theme (`configHome`) |
 | Compositor, outputs, input devices | niri (`niri.service`, systemd session) | Output layout edited in Dux Settings → `dms/outputs.kdl` |
+| Window placement | `window-snap` (niri IPC) | One run per key; `window-snap.service` keeps the halves of a split together |
 | Bar, launcher, OSD, control centre | Dux Shell (`dms.service`) | |
 | Notifications (`org.freedesktop.Notifications`) | Dux Shell | Do Not Disturb while sharing (Dux) and while mirroring (`display-mode`); popups and the notification centre blanked in screencasts |
 | Clipboard history | Dux Shell (`Super+V`) | fcitx5's clipboard addon is disabled |
@@ -120,6 +121,7 @@ keys stay as the user or the application left them.
 |---|---|
 | `display-mode` | Presentation modes on niri (mirror with wl-mirror, extend, single display), `Super+P` menu |
 | `screen-record` | Hardware-encoded screen recording through the ScreenCast portal, `Super+Alt+V` |
+| `window-snap` | Window keys as on Windows and GNOME: halves, fill, hide, arrange |
 | `import-windows-fonts` | Copies fonts from the Windows partition (read-only mount) or any directory into `~/.local/share/fonts/windows` |
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
@@ -162,20 +164,43 @@ keys stay as the user or the application left them.
   The one-line upstream patch is the lasting fix.
 - **No Secure Boot (yet).** Lanzaboote can be added later as a separate, deliberate change
   with key enrollment; it is out of scope here.
-- **One keymap grammar.** Dux's niri template mixes niri's convention (Ctrl carries the
-  column) with its own (Shift carries). The keymap uses one rule for every direction key:
-  `Super` goes, `Shift` takes the window along, `Ctrl` works with monitors. `↑`/`↓`
-  continue onto the next workspace at the end of a column. `←`/`→` do not cross onto
-  another monitor: niri picks "the monitor to the right" by direction, not adjacency, so
-  while mirroring it would be the parked projector. Modes and states are on `Super+Alt`.
-  The vim keys and Dux's lock key (`Super+Alt+L`) stay, because the earlier keymaps used
-  them. Dux 2.2's scratchpad keys are Dux's own except "move the window there", which Dux
-  puts on `Super+Shift+S`: that stays the region screenshot (as on Windows), and the move
-  is on `Super+Alt+S`. `tests/keymap-check.py` (lint) rejects a key bound twice and a key
+- **Apps fill the screen; placing windows works as on Windows and GNOME.** The owner comes from
+  both and pressed `Super+F` for nearly every app. So apps open maximized
+  (`open-maximized`), only small tools and dialogs float, and a window alone on its workspace
+  is no longer centred: niri's `always-center-single-column` held it in the middle, where no
+  key could move it. `window-snap` gives the arrow keys their meaning on those desktops on top
+  of niri's strip: halves next to each other, fill, a smaller floating window, hide. Floating
+  every window instead was rejected: niri draws floating windows above all others, sends one
+  that is maximized beneath them, and keeps their size in pixels when the display changes,
+  while columns adapt. What opens tiled is an app and is placed; what opens floating is a tool
+  and only moves, on every display. (By size, Dux Settings was an app on the panel and a tool
+  on the external monitor.) `window-snap watch` notices when an app is made floating by hand.
+  Hiding moves the window to the end of the strip rather than to a hidden workspace, because
+  niri 26.04 cannot minimize: a parked window that `Alt+Tab` or a link brings back would take
+  the user to the hidden workspace. The next niri release has a native minimize; revisit then.
+- **Keymap: follow a key where Windows and GNOME agree, else keep Dux's or niri's.** The arrow
+  keys place the window; with `Shift` they send it to another monitor, with `Ctrl` they go to
+  the next window or workspace, with `Ctrl+Shift` they take the window along, with `Alt` they go
+  to another monitor. `Super+L` locks: on both desktops it does, and before, it silently moved
+  the focus and left the screen unlocked. That ended the vim keys (`H/J/K/L`), which only
+  duplicated the arrows; `Super+H` hides, as in GNOME. Modes and states are on
+  `Super+Alt`+letter. `Super+Ctrl+←`/`→` do not cross onto another monitor: niri picks "the
+  monitor to the right" by direction, not adjacency, so while mirroring it would be the parked
+  projector. Keys that do cross (`Super+Alt+←`/`→`, `Alt+Tab`) can land on the mirror there;
+  `window-snap watch` gives the focus back, so the slides keep the keyboard. Dux 2.2's
+  scratchpad keys are Dux's own except "move the window there", which Dux
+  puts on `Super+Shift+S`: that is the capture key (as on Windows), and the move is on
+  `Super+Alt+S`. `tests/keymap-check.py` (lint) rejects a key bound twice and a key
   written in the first column of a docs key table that `niri.kdl` does not bind. It checks
   that keys are bound, not what they do, and reads only the two ends of a range such as
   `Super+3…8` and none of the variants the prose describes. The VM test checks that every
   bound Dux IPC call exists in the running shell.
+- **Windows of browser extensions float, by app id.** Chromium names them
+  `<browser>-<extension id>-<profile>`; their title is `_crx_<id>` or already the page's,
+  whichever comes first, so a title rule fails now and then. Web apps have the same form and
+  are told apart by their desktop file (`window-snap watch`). Firefox names an extension window
+  after it has opened, too late for a rule; the same service floats it. A page's own pop-up
+  ("Sign in with Google") cannot be told from a browser window at all.
 - **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
   not screencasts, and does not report wl-mirror as a cast. So neither the popups'
   `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.
@@ -203,8 +228,9 @@ keys stay as the user or the application left them.
   is not blanked: it is part of that window, and blanking Settings whole would hide it
   from every share. Do Not Disturb covers popups in the other cases, and blanking these
   surfaces in screenshots would surprise.
-  Password prompts (the keyring's and Dux's polkit prompt) and Seahorse are blanked in
-  every capture (`block-out-from "screen-capture"`), Dux's screenshots included; only niri's own interactive screenshot
+  Password prompts (the keyring's and Dux's polkit prompt), Seahorse and the browser windows
+  of password managers are blanked in every capture (`block-out-from "screen-capture"`), the
+  presentation mirror and Dux's screenshots included; only niri's own interactive screenshot
   UI would show them, and no key opens it.
 - **Screen recording is a portal screencast.** `screen-record` runs gpu-screen-recorder
   with `-w portal` in a transient user unit. niri therefore treats a recording like a

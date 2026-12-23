@@ -7,11 +7,14 @@
 # Repository-local packages. Exposed as `pkgs.workstation.*` through overlays.default
 # (plus the drop-in `fcitx5-lotus`, `claude-code` and Dux overrides) and as flake `packages`.
 let
+  pythonProgram = pkgs.callPackage ./python-program.nix { };
+
   local = {
     display-mode = pkgs.callPackage ./display-mode { };
     import-windows-fonts = pkgs.callPackage ./import-windows-fonts { };
     nm-connection-editor = pkgs.callPackage ./nm-connection-editor.nix { };
     screen-record = pkgs.callPackage ./screen-record { };
+    window-snap = pkgs.callPackage ./window-snap { inherit pythonProgram; };
   };
 in
 {

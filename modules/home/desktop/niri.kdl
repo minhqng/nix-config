@@ -39,8 +39,9 @@ gestures {
 
 layout {
     background-color "transparent"
+    // A window alone on its workspace is not centred (always-center-single-column): that
+    // would hold it in the middle, where no key can move it.
     center-focused-column "never"
-    always-center-single-column
 
     preset-column-widths {
         proportion 0.33333
@@ -48,6 +49,7 @@ layout {
         proportion 0.66667
         proportion 1.0
     }
+    // Windows open maximized (window rules below); this is the width they return to.
     default-column-width { proportion 0.5; }
 
     preset-window-heights {
@@ -195,16 +197,45 @@ window-rule {
     }
 }
 
-// Small utility windows and dialogs float.
+// Apps open filling the screen, with the gaps and rounded corners of the layout, as an app
+// does on Windows and GNOME when it was last used maximized; Super+Down makes one smaller.
+// Dialogs are not affected: niri floats windows that have a parent or a fixed size, and the
+// floating ones below keep their own size. An app that asks to start maximized (browsers
+// remember it) would otherwise cover the gaps; its maximize button still does.
 window-rule {
-    match app-id=r#"^org\.gnome\.Calculator$"#
+    open-maximized true
+    open-maximized-to-edges false
+}
+
+// Small tools and dialogs that niri cannot recognise as such float in the middle.
+window-rule {
+    match app-id=r#"^org\.gnome\.(Calculator|clocks|Decibels|font-viewer|SoundRecorder)$"#
+    match app-id=r#"^org\.gnome\.seahorse\.Application$"#
     match app-id=r#"^org\.pulseaudio\.pavucontrol$"#
-    match app-id=r#"^nm-connection-editor$"#
+    match app-id=r#"^org\.fcitx\.Fcitx5\.Addon\.Lotus\.Settings$"#
+    match app-id=r#"^(nm-connection-editor|system-config-printer|qt5ct|qt6ct)$"#
     match app-id=r#"^xdg-desktop-portal"#
     // Dux Files' open/save dialogs (the portal file chooser), an app id of their own since 2.2.
     match app-id=r#"^dev\.duxlabs\.files\.chooser$"#
     match app-id=r#"^org\.gnome\.Loupe$"# title=r#"^Image Properties"#
     open-floating true
+}
+
+// Windows that browser extensions open: a password manager's unlock window (Bitwarden), a
+// wallet's confirmation. Chromium browsers name them <browser>-<extension id>-<profile>. Only
+// this is certain when the window opens: the title is `_crx_<id>` or already the page's,
+// whichever comes first. Web apps installed from the browser have the same form; window-snap
+// tells them apart by their desktop file and lets them fill the screen.
+window-rule {
+    match app-id=r#"^[a-z]+-[a-p]{32}-"#
+    open-floating true
+}
+// The password managers among them, and Firefox's extension windows, are blanked in every
+// capture, like the password prompts below: they show passwords and one-time codes.
+window-rule {
+    match app-id=r#"-(nngceckbapebfimnlniiiahkandclblb|aeblfdkhhhdcdjpifhhbdiojplfjncoa|oboonakemofpalcgghocfoadofidjkkk|ghmbeldphafepmbegfdlkpapadhbakde)-"# // Bitwarden, 1Password, KeePassXC, Proton Pass
+    match app-id=r#"^firefox$"# title=r#"^Extension: \("#
+    block-out-from "screen-capture"
 }
 
 // Picture-in-picture video opens as a small floating window in the corner. It stays above
@@ -217,13 +248,17 @@ window-rule {
     default-floating-position x=32 y=32 relative-to="bottom-right"
 }
 
-// Zoom (XWayland) opens many transient windows; let them float.
+// Zoom (XWayland) opens many transient windows; let them float, and its main window too: the
+// sign-in page in it has a fixed size, which would sit in the corner of a column. The meeting
+// itself is an app like any other.
 window-rule {
     match app-id=r#"^zoom$"#
+    exclude title=r#"^(Zoom )?(Meeting|Webinar)$"#
     open-floating true
 }
 
-// Presentation mirror (display-mode mirror): never takes keyboard focus from the laptop.
+// Presentation mirror (display-mode mirror): never takes keyboard focus from the laptop when
+// it opens; window-snap hands the focus back if a key lands on it.
 window-rule {
     match app-id=r#"^at\.yrlf\.wl_mirror$"#
     open-focused false
@@ -249,8 +284,10 @@ debug {
 
 recent-windows {
     binds {
-        Alt+Tab         { next-window scope="output"; }
-        Alt+Shift+Tab   { previous-window scope="output"; }
+        // Every monitor's windows, last used first, as on Windows and GNOME. That includes
+        // the presentation mirror, which gives the keyboard back at once (window-snap).
+        Alt+Tab         { next-window; }
+        Alt+Shift+Tab   { previous-window; }
         Alt+grave       { next-window filter="app-id"; }
         Alt+Shift+grave { previous-window filter="app-id"; }
     }
@@ -263,12 +300,13 @@ recent-windows {
 // action to another key leaves this one working too. Dux's cheat sheet names a bind by
 // its hotkey-overlay-title, or by its action when Dux knows that action.
 //
-// Directional keys (arrows and H/J/K/L) share one grammar (docs/desktop.md):
-//   Super+key              go: columns ←/→; windows ↑/↓, continuing onto the workspace
-//                          above or below at the end of the column
-//   Super+Shift+key        take the focused column or window along the same way
-//   Super+Ctrl+key         jump to the monitor in that direction
-//   Super+Ctrl+Shift+key   send the column to that monitor
+// The arrow keys follow Windows and GNOME (docs/desktop.md):
+//   Super+key              place the window (window-snap): left or right half, fill the
+//                          screen, smaller; a small floating window moves that way
+//   Super+Shift+key        send the window to the monitor in that direction
+//   Super+Ctrl+key         go to the next window ←/→ or workspace ↑/↓
+//   Super+Ctrl+Shift+key   go there and take the window along
+//   Super+Alt+key          go to the monitor in that direction
 // Workspace keys: Super+PgUp/PgDn, U/I and 1-9 go there; with Shift the column comes along;
 // Super+Ctrl+PgUp/PgDn (U/I) moves the workspace itself. Super+Alt+letter switches a mode
 // or a state: night light, keep awake, Do Not Disturb, theme, power profile, audio output,
@@ -288,6 +326,8 @@ binds {
     Mod+Return hotkey-overlay-title="Open Terminal" { spawn "ghostty"; }
     Ctrl+Alt+T hotkey-overlay-title="Open Terminal" { spawn "ghostty"; }
     Mod+E hotkey-overlay-title="Files" { spawn "dfiles" "open" "--new-window"; }
+    // The default browser of Settings > Default apps (mimeapps.list), whichever it is.
+    Mod+B hotkey-overlay-title="Web Browser" { spawn "dms" "ipc" "call" "defaultApp" "browser"; }
     Mod+Space hotkey-overlay-title="Application Launcher" {
         spawn "dms" "ipc" "call" "spotlight" "toggle";
     }
@@ -326,9 +366,9 @@ binds {
     Mod+Ctrl+N hotkey-overlay-title="Notification Center" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
 
     // === Security & Session ===
-    Mod+Alt+L hotkey-overlay-title="Lock Screen" {
-        spawn "dms" "ipc" "call" "lock" "lock";
-    }
+    // Super+L as on Windows and GNOME; Super+Alt+L is Dux's own key.
+    Mod+L hotkey-overlay-title="Lock Screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
+    Mod+Alt+L hotkey-overlay-title="Lock Screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
     Mod+Shift+E { quit; }
     Ctrl+Alt+Delete hotkey-overlay-title="Task Manager" {
         spawn "dms" "ipc" "call" "processlist" "focusOrToggle";
@@ -388,10 +428,17 @@ binds {
         spawn "dms" "ipc" "call" "niri" "showTouchpadOsd" "false";
     }
 
-    // === Windows ===
+    // === Windows: placed with the arrow keys (window-snap) ===
+    Mod+Left  repeat=false hotkey-overlay-title="Snap to the Left Half" { spawn "window-snap" "left"; }
+    Mod+Right repeat=false hotkey-overlay-title="Snap to the Right Half" { spawn "window-snap" "right"; }
+    Mod+Up    repeat=false hotkey-overlay-title="Fill the Screen" { spawn "window-snap" "up"; }
+    Mod+Down  repeat=false hotkey-overlay-title="Smaller Window, then Hide" { spawn "window-snap" "down"; }
+    // Not niri's maximize-column, which does nothing for a floating window.
+    Mod+F repeat=false hotkey-overlay-title="Fill the Screen / Restore" { spawn "window-snap" "fill"; }
+    Mod+H repeat=false hotkey-overlay-title="Hide Window" { spawn "window-snap" "hide"; }
+    Mod+Z repeat=false hotkey-overlay-title="Arrange All Windows" { spawn "window-snap" "arrange"; }
     Mod+Q repeat=false { close-window; }
     Alt+F4 repeat=false { close-window; }
-    Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
     // Fullscreen inside its tile: lets meeting apps and browsers "go fullscreen" while
     // staying a normal window (useful when sharing a single window).
@@ -401,53 +448,37 @@ binds {
     Mod+W { toggle-column-tabbed-display; }
     Mod+Shift+W hotkey-overlay-title="Create window rule" { spawn "dms" "ipc" "call" "window-rules" "toggle"; }
 
-    // === Focus: ↑/↓ continue onto the next workspace at the end of a column ===
-    // ←/→ stay on the monitor (Ctrl crosses monitors): niri finds the monitor to the right
+    // === Go to the next window or workspace: Ctrl ===
+    // ←/→ stay on the monitor (Alt crosses monitors): niri finds the monitor to the right
     // by direction, not adjacency, so while mirroring the projector parked beside the panel
     // would take the focus from the slides.
-    Mod+Left  { focus-column-left; }
-    Mod+Down  hotkey-overlay-title="Focus Down (or Workspace Below)" { focus-window-or-workspace-down; }
-    Mod+Up    hotkey-overlay-title="Focus Up (or Workspace Above)" { focus-window-or-workspace-up; }
-    Mod+Right { focus-column-right; }
-    Mod+H     { focus-column-left; }
-    Mod+J     hotkey-overlay-title="Focus Down (or Workspace Below)" { focus-window-or-workspace-down; }
-    Mod+K     hotkey-overlay-title="Focus Up (or Workspace Above)" { focus-window-or-workspace-up; }
-    Mod+L     { focus-column-right; }
+    Mod+Ctrl+Left  { focus-column-left; }
+    Mod+Ctrl+Right { focus-column-right; }
+    Mod+Ctrl+Up    hotkey-overlay-title="Focus Up (or Workspace Above)" { focus-window-or-workspace-up; }
+    Mod+Ctrl+Down  hotkey-overlay-title="Focus Down (or Workspace Below)" { focus-window-or-workspace-down; }
     Mod+BackSpace hotkey-overlay-title="Previous Workspace" { focus-workspace-previous; }
 
-    // === Move: Shift takes the column or window along ===
-    Mod+Shift+Left  { move-column-left; }
-    Mod+Shift+Down  hotkey-overlay-title="Move Window Down (or to Workspace Below)" { move-window-down-or-to-workspace-down; }
-    Mod+Shift+Up    hotkey-overlay-title="Move Window Up (or to Workspace Above)" { move-window-up-or-to-workspace-up; }
-    Mod+Shift+Right { move-column-right; }
-    Mod+Shift+H     { move-column-left; }
-    Mod+Shift+J     hotkey-overlay-title="Move Window Down (or to Workspace Below)" { move-window-down-or-to-workspace-down; }
-    Mod+Shift+K     hotkey-overlay-title="Move Window Up (or to Workspace Above)" { move-window-up-or-to-workspace-up; }
-    Mod+Shift+L     { move-column-right; }
+    // === Take the window along: Ctrl+Shift ===
+    Mod+Ctrl+Shift+Left  { move-column-left; }
+    Mod+Ctrl+Shift+Right { move-column-right; }
+    Mod+Ctrl+Shift+Up    hotkey-overlay-title="Move Window Up (or to Workspace Above)" { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+Shift+Down  hotkey-overlay-title="Move Window Down (or to Workspace Below)" { move-window-down-or-to-workspace-down; }
+
+    // === Monitors: Shift sends the window there, Alt goes there ===
+    Mod+Shift+Left  { move-window-to-monitor-left; }
+    Mod+Shift+Right { move-window-to-monitor-right; }
+    Mod+Shift+Up    { move-window-to-monitor-up; }
+    Mod+Shift+Down  { move-window-to-monitor-down; }
+    Mod+Alt+Left  { focus-monitor-left; }
+    Mod+Alt+Right { focus-monitor-right; }
+    Mod+Alt+Up    { focus-monitor-up; }
+    Mod+Alt+Down  { focus-monitor-down; }
 
     // === Columns ===
     Mod+Home { focus-column-first; }
     Mod+End  { focus-column-last; }
     Mod+Shift+Home { move-column-to-first; }
     Mod+Shift+End  { move-column-to-last; }
-
-    // === Monitors: Ctrl ===
-    Mod+Ctrl+Left  { focus-monitor-left; }
-    Mod+Ctrl+Down  { focus-monitor-down; }
-    Mod+Ctrl+Up    { focus-monitor-up; }
-    Mod+Ctrl+Right { focus-monitor-right; }
-    Mod+Ctrl+H     { focus-monitor-left; }
-    Mod+Ctrl+J     { focus-monitor-down; }
-    Mod+Ctrl+K     { focus-monitor-up; }
-    Mod+Ctrl+L     { focus-monitor-right; }
-    Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
-    Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
-    Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
-    Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
-    Mod+Shift+Ctrl+H     { move-column-to-monitor-left; }
-    Mod+Shift+Ctrl+J     { move-column-to-monitor-down; }
-    Mod+Shift+Ctrl+K     { move-column-to-monitor-up; }
-    Mod+Shift+Ctrl+L     { move-column-to-monitor-right; }
 
     // === Displays & presentations ===
     Mod+P hotkey-overlay-title="Display Mode (mirror / extend)" { spawn "display-mode" "menu"; }

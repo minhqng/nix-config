@@ -19,6 +19,8 @@
       wl-clipboard
       # Output mirroring for presentations (niri has no built-in mirroring).
       wl-mirror
+      # The window keys (Super+arrows and others in niri.kdl).
+      workstation.window-snap
     ];
 
     sessionVariables = {

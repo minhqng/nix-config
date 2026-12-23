@@ -79,7 +79,8 @@
         },
         {
           "enabled": true,
-          "id": "runningApps"
+          "id": "runningApps",
+          "runningAppsCurrentWorkspace": false
         },
         {
           "enabled": true,

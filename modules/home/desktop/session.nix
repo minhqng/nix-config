@@ -11,6 +11,25 @@ let
     TERMINAL = "ghostty";
     BROWSER = "brave-origin";
   };
+
+  # A helper that runs for as long as the graphical session, with its environment (niri's
+  # socket, PATH).
+  sessionService =
+    { description, command }:
+    {
+      Unit = {
+        Description = description;
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session.target" ];
+        Requisite = [ "graphical-session.target" ];
+      };
+      Service = {
+        ExecStart = command;
+        Restart = "always"; # also when niri or udev ended the connection it reads
+        RestartSec = 2;
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
 in
 {
   xdg = {
@@ -37,24 +56,33 @@ in
   # User services (Dux Shell runs as dms.service) receive them through environment.d.
   systemd.user.sessionVariables = sessionVariables;
 
-  # `display-mode mirror` holds Do Not Disturb as a short lease. Dux saves Do Not Disturb with
-  # the session, so if the session ends while mirroring, the next start settles the lease,
-  # which restores the user's own deadline. Skipped unless a lease was left.
-  systemd.user.services.display-mode-settle = {
-    Unit = {
-      Description = "Settle the Do Not Disturb left by an interrupted display mirror";
-      ConditionPathExists = "%S/display-mode/dnd-lease";
-      PartOf = [ "graphical-session.target" ];
-      After = [
-        "graphical-session.target"
-        "dms.service"
-      ];
-      Requisite = [ "graphical-session.target" ];
+  systemd.user.services = {
+    # Keeps the two halves of a split together, and places the browser windows that window
+    # rules cannot name (pkgs/window-snap). The keys work without it.
+    window-snap = sessionService {
+      description = "Window splits";
+      command = "${lib.getExe pkgs.workstation.window-snap} watch";
     };
-    Service = {
-      Type = "oneshot";
-      ExecStart = "${lib.getExe pkgs.workstation.display-mode} settle";
+
+    # `display-mode mirror` holds Do Not Disturb as a short lease. Dux saves Do Not Disturb with
+    # the session, so if the session ends while mirroring, the next start settles the lease,
+    # which restores the user's own deadline. Skipped unless a lease was left.
+    display-mode-settle = {
+      Unit = {
+        Description = "Settle the Do Not Disturb left by an interrupted display mirror";
+        ConditionPathExists = "%S/display-mode/dnd-lease";
+        PartOf = [ "graphical-session.target" ];
+        After = [
+          "graphical-session.target"
+          "dms.service"
+        ];
+        Requisite = [ "graphical-session.target" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe pkgs.workstation.display-mode} settle";
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
     };
-    Install.WantedBy = [ "graphical-session.target" ];
   };
 }
