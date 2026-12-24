@@ -10,8 +10,13 @@ _:
   };
 
   security.pam.services = {
-    # Interactive elevation: finger or password.
-    sudo.fprintAuth = true;
+    # Interactive elevation: finger, then password. PAM asks for one after the other, so the
+    # wait for a finger (30 s by default) is also the wait for the password prompt when the
+    # sensor is out of reach.
+    sudo = {
+      fprintAuth = true;
+      rules.auth.fprintd.settings.timeout = 10;
+    };
     # Dux Shell's polkit agent detects pam_fprintd in this stack and shows a fingerprint flow.
     polkit-1.fprintAuth = true;
 
