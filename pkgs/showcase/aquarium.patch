@@ -1,0 +1,68 @@
+--- a/asciiquarium
++++ b/asciiquarium
+@@ -139,6 +139,7 @@
+ 
+ my $new_fish = 1;
+ my $new_monster = 1;
++my $scatter = 0;  # the first fish are everywhere, later ones come from the sides
+ 
+ my $classic = 0;
+ my $transparent = 0;
+@@ -216,7 +217,7 @@
+         add_castle($anim);
+         add_all_seaweed($anim);
+         add_all_fish($anim);
+-        random_object(undef, $anim);
++        random_object(undef, $anim) for (1 .. 3);
+ 
+         $anim->redraw_screen();
+ 
+@@ -519,7 +520,7 @@
+         shape         => \@castle_image,
+         auto_trans    => 1,
+         color         => \@castle_mask,
+-        position      => [ $anim->width() - 32, $anim->height() - 13, $depth{'castle'} ],
++        position      => [ $anim->width() - 46, $anim->height() - 13, $depth{'castle'} ],
+         callback_args => [ 0, 0, 0, 0.1],
+         default_color => 'white',
+     );
+@@ -528,7 +529,7 @@
+ sub add_all_seaweed {
+     my ($anim) = @_;
+     # figure out how many seaweed to add by the width of the screen
+-    my $seaweed_count = int($anim->width() / 15);
++    my $seaweed_count = int($anim->width() / 6);
+     for (1 .. $seaweed_count) {
+         add_seaweed(undef, $anim);
+     }
+@@ -537,7 +538,7 @@
+ sub add_seaweed {
+     my ($old_seaweed, $anim) = @_;
+     my @seaweed_image = ('', '');
+-    my $height = int(rand(4)) + 3;
++    my $height = int(rand(6)) + 3;
+     for my $i (1 .. $height) {
+         my $left_side = $i % 2;
+         my $right_side = !$left_side;
+@@ -604,10 +605,12 @@
+     # figure out how many fish to add by the size of the screen,
+     # minus the stuff above the water
+     my $screen_size = ($anim->height() - 9) * $anim->width();
+-    my $fish_count = int($screen_size / 350);
++    my $fish_count = int($screen_size / 85);
++    $scatter = 1;
+     for (1 .. $fish_count) {
+         add_fish(undef, $anim);
+     }
++    $scatter = 0;
+ }
+ 
+ sub add_fish {
+@@ -1021,6 +1024,7 @@
+     else {
+         $fish_object->{'X'} = 1 - $fish_object->{'WIDTH'};
+     }
++    $fish_object->{'X'} = int(rand($anim->width())) if $scatter;
+     $anim->add_entity($fish_object);
+ }
+ 
