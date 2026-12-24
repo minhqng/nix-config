@@ -12,11 +12,11 @@ only when they pass (docs/updates.md).
 | `toplevel` | The complete system and Home Manager configuration evaluates and builds: all options exist, the niri config passes `niri validate`, the fontconfig fallback is valid XML, local packages build (Lotus 7.1.0 runs its 61 upstream tests) |
 | `lint` | nixfmt, statix, deadnix, shellcheck (all shell scripts), actionlint (workflows); the copied nixpkgs files of the Dux backport are format-checked only, like the generated hardware configuration |
 | `fonts` | 31 characters across scripts resolve to the intended family through the built system's real `/etc/fonts` (Inter for Vietnamese, Noto per script, regional CJK by language, Plangothic for CJK Ext. C-I, Last Resort only where nothing else exists) |
-| `policy` | Every default application is installed; Brave Origin is the default browser; Dux Edit is the default text editor; no Quickshell, fcitx5-configtool or GNOME Text Editor in the closure; niri is the only session; no competing notification, polkit, network or idle agents (autostart resolved with XDG precedence); portal routing; Dux admin policy keys; PAM order (fingerprint first for sudo/polkit, never for login, greeter or lock password); no sshd; managed niri config; well-formed XDG user dirs; only free font packages |
-| `tools` | `import-windows-fonts`: copies (following symlinks) as regular files, skips non-fonts, idempotent, `--list`, `--remove`. `touchpad-gestures`: 17 touches as the kernel reports them, among them a resting thumb, bouncing fingers and five fingers |
+| `policy` | Every default application is installed; every visible launcher entry starts a program that exists; nothing starts Docker by itself; `sudo` waits at most ten seconds for a finger; Brave Origin is the default browser; Dux Edit is the default text editor; no Quickshell, fcitx5-configtool or GNOME Text Editor in the closure; niri is the only session; no competing notification, polkit, network or idle agents (autostart resolved with XDG precedence); portal routing; Dux admin policy keys; PAM order (fingerprint first for sudo/polkit, never for login, greeter or lock password); no sshd; managed niri config; well-formed XDG user dirs; only free font packages; no second tool for a job that one here already does |
+| `tools` | `import-windows-fonts`: copies (following symlinks) as regular files, skips non-fonts, idempotent, `--list`, `--remove`. `touchpad-gestures`: 17 touches as the kernel reports them, among them a resting thumb, bouncing fingers and five fingers. `showcase`: its windows stand apart on six sizes of screen, to either side, none smaller than Ghostty allows, and leave room for the wallpaper; against a stand-in for niri it opens at once on seven screens, at five scales and under bars of three heights; niri's rules for their shapes name windows that exist; the programs that need no more than a terminal run (the others in `desktop`). `terminal-power`: the trail goes off on battery and comes back. The interactive shell with the user's files: reports the exit status of a command to Ghostty, keeps history at once, completes without regard to capitals |
 | `theme` | Mineral Jade legibility (WCAG 2.x): body text ≥ 7:1 on every surface, secondary/muted text, accents used as text and ANSI colours ≥ 4.5:1, text on accent fills and containers, strong outlines ≥ 3:1, in dark and light |
-| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell's interface process (`dms qs`, dux-qt-runtime), bar pop-outs covered by the screencast blanking rule, the Dux Icons pack built from the theme and set for GTK, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync, a Ghostty window into which real Right Alt key presses type `äöüßÄ€` and a Compose sequence types `„` (through niri, fcitx5's de(us) key state and text-input-v3), wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, the wallpaper shown by `wallpaper-preload` from the start of the session and handed over to Dux Shell's own (swaybg gone), and no failed system or user units. Screenshots are kept in the result |
-| `interaction` | The same VM and session, used: real key presses, pointer movements and a USB stick (QEMU), and real touches (a uinput touchpad with this pad's size). Apps open filling the screen, while dialogs, tools and the windows of browser extensions float (by the names Brave and Firefox give them); every window key (halves, thirds, swap, fill, shrink, hide, arrange, moving a small window); two halves that stay together, also swapped or taken apart with the mouse, fill when one closes or leaves, and take in the next app; two monitors: sending a half away, going there, `Alt+Tab` across, unplugging one; the presentation mirror that does not keep the keyboard; three- and four-finger gestures, one of them climbing; the capture key with its toolbar (an area, the screen), text recognition in English and Vietnamese, recording an area of a still screen with sound and right colours, Do Not Disturb meanwhile, one press too many at the end, a recorder that is killed; an emoji by its Vietnamese name into a terminal; a stick with a Vietnamese name that is announced and mounted only when opened, in Dux Files; `Super+B`; `Super+L` and unlocking. The user can read the touchpad's event device and no other |
+| `desktop` | QEMU VM with the real modules: boots to the Dux Greeter, signs in by keyboard (GNOME keyring unlocked by the password), then checks Dux Shell, Files and Calendar services, notifications served by the shell's interface process (`dms qs`, dux-qt-runtime), bar pop-outs covered by the screencast blanking rule, the Dux Icons pack built from the theme and set for GTK, the ScreenCast/Screenshot/FileChooser/Settings/Inhibit portals and the Dux Files portal backend, Fcitx5 with German (US) + Lotus as written by the profile sync, a Ghostty window into which real Right Alt key presses type `äöüßÄ€` and a Compose sequence types `„` (through niri, fcitx5's de(us) key state and text-input-v3), wl-mirror capturing a niri output, `display-mode` mode switching and its unplug guard, the wallpaper shown by `wallpaper-preload` from the start of the session and handed over to Dux Shell's own (swaybg gone), copied text that outlives its app, what opens mail links, LaTeX, notebooks and Matroska files, the showcase, whose windows have their sizes and shapes on a slow machine too, and nothing left of it afterwards, and no failed system or user units. Screenshots are kept in the result |
+| `interaction` | The same VM and session, used: real key presses, pointer movements and a USB stick (QEMU), and real touches (a uinput touchpad with this pad's size). Apps open filling the screen, while dialogs, tools and the windows of browser extensions float (by the names Brave and Firefox give them); every window key (halves, thirds, swap, fill, shrink, hide, arrange, moving a small window); two halves that stay together, also swapped or taken apart with the mouse, fill when one closes or leaves, and take in the next app; two monitors: sending a half away, going there, `Alt+Tab` across, unplugging one; the presentation mirror that does not keep the keyboard; three- and four-finger gestures, one of them climbing; the capture key with its toolbar (an area, the screen), text recognition in English and Vietnamese, recording an area of a still screen with sound and right colours, Do Not Disturb meanwhile, one press too many at the end, a recorder that is killed; an emoji by its Vietnamese name into a terminal; a stick with a Vietnamese name that is announced and mounted only when opened, in Dux Files; `Super+B`; `Super+L` and unlocking. `Super+Alt+F` opens the showcase, on a workspace of its own even when one leaves while it opens, and ends it. The user can read the touchpad's event device and no other, and of a keyboard only the interface that VIA configures it through (three virtual HID devices) |
 | `splash` | QEMU VM with the panel's 3072x1920: the boot splash's logo sits exactly where a centred frame puts it (measured on screenshots, glitched frames skipped), and still does on both displays after a second, wider (3440x1440) GPU appears while it runs, as i915 and the external display do a moment after Plymouth starts on the laptop. The package's own script fails this (184 px to the left) |
 
 The VM renders in software (no virgl in the build sandbox), so it proves integration, not
@@ -435,6 +435,51 @@ Not verified in a VM or by these: recording in the real session, the microphone,
 this pad, and how the movements look at 100 Hz (checklist below). Of Zoom, only the sign-in
 window was seen (`Zoom Workplace`, fixed size); the rule for the meeting goes by its title.
 
+### Memory while locked, showcase, small repairs (2026-12-24)
+
+- **The shell filled the memory while the session was locked.** Locked at 11:14, displays off;
+  at 11:47 the kernel killed `dms.service` at 33.7 GB of memory and 18.4 GB of swap, and the
+  screen stayed red until the laptop was switched off. Reproduced with Dux 2.2.1 in a nested
+  niri 26.04 on this GPU at the panel's size: locked with the displays off, niri held 26 MB more
+  every second (543 to 1011 MB in 18 s). Without Dux's render control it stayed at 495 MB. The VM
+  does not show it (software rendering).
+- **CI:** the display menu test pressed Escape before the menu was on the screen; on the slow
+  runner nothing closed it. It presses until the menu is gone.
+- **Cursor trail**, terminal at the panel's size with the focus: 16-17 % of the GPU's time on
+  mains power, 0.5 % with what `terminal-power` writes on battery (a stand-in for UPower's
+  signals, nested session).
+- **`display-mode`'s guard** asked niri every two seconds, 23 ms of processor time each, for as
+  long as *External only* lasted; reading the connector's state takes 0.03 ms.
+- **mpv**, ten seconds of 4K: 9.5 s of processor time decoding H.264 on the CPU, 1.2 s on the GPU.
+- **Showcase**, nested at both displays' sizes with the owner's wallpaper: complete after 1 s,
+  closed after 0.3 s; 21 % of the GPU's time and 58 % of one processor core while it is open, 2
+  % and 37 % while another workspace is shown. With the displays off niri holds as much memory
+  as before (419 MB for 30 s), because Ghostty uses its buffers again. Made-up music raises the
+  sea in its middle; in silence it rolls on, lower. The chosen trees reach 73 to 87 % of the
+  leaf (blocks of 4 by 5 characters, a third of each filled), the average one of cbonsai 45 %.
+  Found by the VM, not by the nested session: a Ghostty window allows no size below 360 by 200
+  in its first moments, so on a slow machine small windows stayed too large, and never one below
+  139 by 126, so on a full HD screen everything waited 15 s for a capsule that could not get as
+  narrow as planned. Leaving the workspace while it opened had split it in two. One request to
+  niri after the other took half a minute with two monitors in the VM, because niri answers
+  between two frames; they go out together now. niri counts positions from below the bar.
+- An independent review then found defects that these tests had not shown. Each was reproduced
+  and fixed, and those marked * are part of a test now. With the new shell settings every
+  failed command was reported to Ghostty as successful*, which would have announced a failed
+  build as a success; a number pad's keystrokes stayed readable*; the showcase's windows
+  overlapped a bar at the bottom or the right.
+- A second review, of the showcase: light mode was never recognised, because Dux writes
+  `default` for it and the nested session's stand-in had said `prefer-light`*; on some sizes of
+  screen nothing opened*, and at a scale of 125 % its programs began after 15 s*; `showcase
+  shot` could take the workspace in view instead; a failing program went unnoticed*; the moon
+  asked two web services, and asks none now.
+- **Launcher:** ten entries less, all 46 that are left start something.
+- **System closure:** +76 MiB, 62 of them LocalSend. The tools that did the job of another one had
+  taken 95.
+
+Not verified here: the network's sign-in page, Gmail's window for a mail link, LocalSend with a
+phone, VIA with a real keyboard, and battery life (checklist below).
+
 ## Hardware checklist (after the first boot)
 
 Things a VM cannot show. Tick them once; repeat the relevant ones after kernel or Mesa
@@ -456,6 +501,15 @@ updates.
 - [ ] `vainfo` reports the iHD driver; a 4K YouTube video plays with low CPU in Brave (`brave://gpu`: video decode hardware accelerated)
 - [ ] Brightness keys and OSD; external monitor brightness via DDC/CI
 - [ ] Windows starts from F12 (one-time boot menu) and, after adding the reboot target, from the power menu ("Reboot to Windows Boot Manager"); the next boot returns to NixOS
+
+**Showcase and repairs of 24 December 2026**
+- [ ] `Super+Alt+F`: the terminals open in both light and dark mode, on the panel and on the external monitor, leave the wallpaper's subject free, and the same key ends them; with music playing the waves follow it
+- [ ] Locked for ten minutes with the displays off: `systemctl --user show -P MemoryCurrent dms.service niri.service` is about what it was before
+- [ ] Unplugging the charger with a terminal open: `~/.config/ghostty/power.conf` appears and the cursor jumps without a trail; it returns with the charger
+- [ ] `sudo -k; time sudo true` without touching the sensor asks for the password after ten seconds
+- [ ] A keyboard with VIA is found by its configurator in Brave; `getfacl /dev/hidraw*` lists the user on that interface only
+- [ ] A Wi-Fi network with a sign-in page shows *Log in to network*
+- [ ] VS Code is signed in (once more if it asks) and `argv.json` says `gnome-libsecret`
 
 **Presentations (HDMI)**
 - [ ] Plugging HDMI enables the display at its native mode, extended to the right
@@ -549,11 +603,17 @@ done | awk '{ s += $1 * $2 / 1e12 } END { printf "mean %.2f W over %d samples\n"
 S0ix residency, after opening the lid:
 
 ```sh
-hw=$(cat /sys/power/suspend_stats/last_hw_sleep) # µs in S0ix during the last suspend
+# Before closing the lid:
+cat /sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us >"$XDG_RUNTIME_DIR/s0ix"
+# After opening it:
+hw=$(($(cat /sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us) - $(cat "$XDG_RUNTIME_DIR/s0ix")))
 journalctl -k -b -o short-unix --no-pager | awk -v hw="$hw" '
   /PM: suspend entry/ { e = $1 } /PM: suspend exit/ { x = $1 }
   END { printf "suspended %.0f s, S0ix %.0f s (%.0f %%)\n", x - e, hw / 1e6, 100 * hw / 1e6 / (x - e) }'
 ```
+
+(Not `/sys/power/suspend_stats/last_hw_sleep`: up to Linux 7.4 it wraps around after 71.6
+minutes, so a longer suspend looks far worse than it was; fixed by `a3418c3f` for 7.5.)
 
 Suspend drain overnight:
 

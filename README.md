@@ -20,6 +20,7 @@ rollback.
 | Apps | Brave Origin (default browser), Firefox, VS Code, Ghostty, Dux Edit (text), Zoom, ONLYOFFICE, Podman Desktop, GNOME-class viewers and utilities |
 | Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, ä ö ü ß € on Right Alt) and Lotus 7.1 (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |
 | Terminal | Ghostty (translucent, bar cursor with a jade trail shader), Starship powerline prompt, fastfetch beside the NixOS logomark carved in jade |
+| Showcase | `Super+Alt+F`: terminals of every shape on the wallpaper (capsules, a leaf, a bowl), with fastfetch, falling characters, an aquarium, a bonsai and a sea that the music moves |
 | Presentation | `Super+P`: mirror, extend, external-only, laptop-only; mirroring keeps both displays at native resolution |
 | Meetings | Screen and window sharing through the ScreenCast portal (Brave, Firefox, Zoom), with dynamic cast targets |
 | Hardware | Fingerprint (sudo, polkit, lock screen), Bluetooth, printing and scanning (IPP Everywhere, eSCL), Thunderbolt, fwupd, power profiles, battery charge modes, DDC/CI brightness |
@@ -38,6 +39,7 @@ modules/home/                Home Manager modules: desktop/ apps/ shell/ (+ seed
 home/minhqng/                the user's Home Manager entry point
 pkgs/                        local packages: window-snap, screen-capture, screen-record,
                              touchpad-gestures, emoji-picker, removable-drives, display-mode,
+                             showcase, desktop-mode, terminal-power,
                              import-windows-fonts, fontconfig-fallback, nm-connection-editor,
                              fcitx5-lotus 7.1, claude-code (newer release manifest), dux/
 tests/                       flake checks: lint, fonts, policy, tools, theme; desktop, interaction

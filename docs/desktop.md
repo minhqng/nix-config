@@ -145,7 +145,9 @@ niri 26.04 cannot bind it (its next release can).
 | `Super+Alt+A` | Next audio output (speakers, HDMI, a headset) |
 | `Super+Alt+W`, `Super+Alt+M`, `Super+Alt+C` | Share the focused window / monitor, clear (see Online meetings) |
 | `Super+Alt+V` | Start or stop a screen recording (see Capture) |
+| `Super+Alt+E` | Draw on the live screen, also while sharing it: pen, text, undo; again to put it away |
 | `Super+Alt+R` | Rename the workspace |
+| `Super+Alt+F` | The showcase: terminals of every shape on the wallpaper (see Terminal toys) |
 
 Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
 control-centre button. The power profile, audio output and keep-awake changes appear on
@@ -163,6 +165,10 @@ in On-screen displays, turn on Power profile; in Battery, turn on Low notificati
 - **Switching what you share without stopping:** choose *niri Dynamic Cast Target* in the
   picker, then `Super+Alt+W` shares the focused window and `Super+Alt+M` the focused
   monitor; `Super+Alt+C` clears it (the stream shows nothing until you pick again).
+- **The window being shared** (picked as a window, not the whole monitor) has a champagne ring
+  instead of a jade one, for as long as it is shown.
+- **Drawing while you present:** `Super+Alt+E`. The others see it too when you share the
+  monitor.
 - **Presenting a window full screen while you keep other windows:** `Super+Ctrl+Shift+F`
   (windowed full screen: the app believes it is full screen and the share shows only its
   content).
@@ -271,19 +277,56 @@ for meaning. Dark is the default; light mode (porcelain) follows the Dux light/d
 
 ## Terminal
 
-Ghostty: JetBrainsMono Nerd Font Mono 11 pt, 80% opaque with blur, a thin bar cursor with
-a short jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`; it runs
-only while the window is focused). Programs that ask for another cursor shape (Vim's
-normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout in Mineral
-Jade. `fastfetch` shows the NixOS logomark carved as a faceted jade stone with a
-champagne inlay, centred beside its four sections (System, Desktop, Hardware,
-Connectivity) and a little shorter than them. The sections hang off one thin rail (`├── System`) that ends in the colour
-swatches, with no boxes; narrow windows put the logo above the text, terminals without
-graphics get the built-in text logo.
+Ghostty: JetBrainsMono Nerd Font Mono 11 pt, 80% opaque with blur, a thin bar cursor with a short
+jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`). The trail costs a sixth of
+the GPU while a terminal has the focus, so it rests on battery. Programs that ask for another cursor
+shape (an editor's normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout
+in Mineral Jade. `fastfetch` shows the NixOS logomark carved as a faceted jade stone with a
+champagne inlay, centred beside its four sections (System, Desktop, Hardware, Connectivity) and a
+little shorter than them. The sections hang off one thin rail (`├── System`) that ends in the colour
+swatches, with no boxes; narrow windows put the logo above the text, terminals without graphics get
+the built-in text logo.
+
+- `Tab` completes without regard to capitals and shows the choices; again, it goes through them.
+  `↑` finds earlier commands that begin like the one being typed, `Ctrl+R` searches them all.
+  A command is kept as soon as it runs, so a new window knows it. `Ctrl+Backspace` deletes a word.
+- A command that ran for more than half a minute reports its end when you are elsewhere, and a
+  window in which something still runs asks before it closes.
+- `bat`, `git diff`, `fzf`, `tmux`, `man` and the rest use the terminal's own colours,
+  so they follow light and dark. `tldr tar` shows short examples for a command.
 
 `dgop top` is a terminal system monitor (Dux GOP, the library behind the bar's CPU and
 memory widgets and the task manager); `dgop cpu`, `dgop memory`, `dgop processes` and the
 others print one reading, `--json` for scripts. Dux renders its colours from the theme.
+
+## Terminal toys
+
+`showcase` (`Super+Alt+F`, or the launcher) opens terminals of every shape on the wallpaper: a
+capsule of falling characters, `fastfetch`, Dux's system monitor, a tree that fills a leaf, an
+aquarium in a bowl, and a sea in a flat capsule, which music raises. On an ultrawide monitor there
+are two more. They fly out from the middle, take their shapes, and start together; the same key
+or command ends it.
+
+- The windows stand on the left and below, so that a wallpaper's subject on the right stays free.
+  `showcase --mirror` turns it round for one with its subject on the left.
+- Everything takes the colours of the terminal, in light and dark mode, and one gradient from jade
+  to champagne runs on through all the frames.
+- After a change of monitor or scale, end it and open it again: the windows keep their old places.
+- `showcase shot` opens it, waits for the tree to grow and saves a screenshot. The user and host
+  name and the running programs are in it, but no address.
+
+Each program is also a command of its own:
+
+| Command | What it does |
+|---|---|
+| `fastfetch`, `ff` | The system beside its logo |
+| `dgop top` | Processor, memory, disks, network and processes |
+| `matrix` | Falling characters |
+| `pipes` | Pipes that grow through the window |
+| `aquarium` | Fish, a ship, and what lives in the deep |
+| `bonsai` | A tree that grows |
+| `moon` | Tonight's moon, with the lunar calendar in Vietnamese |
+| `cava` | What is playing, as a spectrum |
 
 ## Files, defaults and documents
 
@@ -294,7 +337,9 @@ others print one reading, `--json` for scripts. Dux renders its colours from the
 | Images | Image Viewer (Loupe) |
 | PDF, DjVu, comics | Papers |
 | Office documents, CSV | ONLYOFFICE |
-| Text, Markdown, JSON, scripts | Dux Edit (spelling: British English, German) |
+| Text, Markdown, JSON, source code, LaTeX | Dux Edit (spelling: British English, German) |
+| Jupyter notebooks | VS Code |
+| Mail addresses (`mailto:`) | *Mail*: a new message in Gmail, in the browser |
 | Video / audio | mpv / Decibels |
 | Fonts | Font Viewer |
 | Disk images (ISO, IMG) | GNOME Disks, which opens them as a drive |
@@ -303,6 +348,17 @@ others print one reading, `--json` for scripts. Dux renders its colours from the
 in the grid they appear on the item under the pointer. `Ctrl` and `Shift` with a click, and
 dragging a frame, work too. The boxes can be switched off in Dux Files' Settings → Files →
 Selection checkboxes.
+
+**New files:** *New document* in the context menu offers blank Word, Excel and PowerPoint files, and
+whatever else you put into `~/Templates`.
+
+**A file as it was before:** *Previous Versions* in the launcher opens the hourly snapshots of your
+files, back to four weeks. Open one, then `minhqng`, and copy the file back.
+
+**Pictures and PDF:** *Switcheroo* converts pictures (a phone's HEIC to JPEG), *PDF Arranger*
+joins, splits and reorders pages. In the terminal: `ffmpeg`, `pdfunite`.
+
+What you copy stays available when the app it came from is closed.
 
 Change a default from an app ("Set as default") or Dux Files → Open With; the choice goes to
 `~/.config/mimeapps.list` and overrides the system default.
@@ -318,6 +374,13 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 - **External drives and phones:** a USB stick, disk or memory card shows a notification with
   an *Open* button; all of them, and phones, are in Dux Files' sidebar (udisks2, gvfs MTP).
   Nothing is mounted before you open it. Eject it in the sidebar before unplugging.
+- **Files to and from a phone without a cable:** *LocalSend*, with the app of the same name on the
+  phone (iPhone, Android) or on another computer in the same network.
+- **Wi-Fi with a sign-in page** (hotel, campus): *Log in to network* appears under Wi-Fi in the
+  control centre. For eduroam, Dux Settings → Wi-Fi imports the university's `.eap-config` file.
+- **Keyboards and mice with a web configurator** (VIA, Vial): open it in Brave. The interface that
+  keystrokes come from stays closed to programs, so a keyboard that mixes the two in one cannot
+  be configured this way.
 - **Thunderbolt docks:** authorize once when prompted; `boltctl list` shows devices.
 - **External monitor brightness:** the brightness slider drives monitors over DDC/CI.
 - **Firmware:** `fwupdmgr get-updates` (UEFI certificate and dbx updates, dock and
@@ -340,7 +403,8 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
   connected.
 - Low battery: a notification at 20% and a critical one at 10%.
 - Fingerprint: `sudo`, administrator prompts (polkit) and the lock screen accept a finger
-  or the password. The greeter asks for the password, because it also unlocks the keyring.
+  or the password. `sudo` waits ten seconds for a finger, then asks for the password. The
+  greeter asks for the password, because it also unlocks the keyring.
 - Passwords and keys: *Passwords and Keys* (Seahorse).
 - Windows: F12 at power-on, or the power menu's "Reboot to Windows Boot Manager" (one-time
   EFI BootNext, admin prompt; the following boot returns to NixOS). The entry is preset;
@@ -349,7 +413,8 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 ## Containers and development
 
 - `podman` is rootless; Podman Desktop uses the user's Podman socket.
-- `docker` starts on first use (socket activation). Membership in the `docker` group is
+- `docker` starts on first use (socket activation), and with it the containers that ask to be
+  restarted. Nothing cleans up by itself: `docker system prune`. Membership in the `docker` group is
   equivalent to root; prefer Podman for untrusted images.
 - `nix develop` in this repository provides the Nix tooling; `direnv` loads it automatically
   after `direnv allow`.

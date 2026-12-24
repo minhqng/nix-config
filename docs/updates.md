@@ -159,4 +159,5 @@ and NixOS release notes for options used here (evaluation warnings are printed b
 - `nh clean all --keep 10` cleans up interactively.
 - Firmware: `fwupdmgr refresh && fwupdmgr get-updates` (on AC power). This model's BIOS is
   not on LVFS; check Dell's support site for BIOS releases.
-- Containers: Docker and Podman prune unused images weekly.
+- Containers: Podman prunes unused images weekly. Docker does not, because that would start it
+  (and its containers) at boot: `docker system prune` by hand.

@@ -16,9 +16,11 @@ btrbk (`hosts/inspiron-7620/storage.nix`) takes a read-only btrfs snapshot of th
 subvolume every hour, keeping all from the last 6 hours, then hourly for 48 h, daily for
 14 days and weekly for 4 weeks. Snapshots are instant and use space only for changed data.
 
+Your own files come back without root: *Previous Versions* in the launcher, or
+
 ```sh
-sudo ls /.snapshots                                   # home.20261210T1400 …
-sudo cp -a /.snapshots/home.20261210T1400/minhqng/Documents/report.docx ~/Documents/
+ls /.snapshots                                        # home.20261210T1400 …
+cp -a /.snapshots/home.20261210T1400/minhqng/Documents/report.docx ~/Documents/
 sudo btrbk -c /etc/btrbk/home.conf list snapshots     # what exists
 sudo btrbk -c /etc/btrbk/home.conf run                # take one now
 ```

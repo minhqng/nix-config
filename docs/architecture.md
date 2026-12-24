@@ -56,6 +56,7 @@ both system and user configuration.
 | Bar, launcher, OSD, control centre | Dux Shell (`dms.service`) | |
 | Notifications (`org.freedesktop.Notifications`) | Dux Shell | Do Not Disturb while sharing (Dux) and while mirroring (`display-mode`); popups and the notification centre blanked in screencasts |
 | Clipboard history | Dux Shell (`Super+V`) | fcitx5's clipboard addon is disabled |
+| What was copied, once its app has closed | `wl-clip-persist.service` | Dux records it but does not offer it again |
 | Polkit agent | Dux Shell | Fingerprint offered first (`polkit-1`) |
 | Network secrets, Wi-Fi/VPN/802.1X UI | Dux Shell + NetworkManager | Dux Settings edits Ethernet, Wi-Fi (802.1X too), WireGuard and imported VPNs, addresses, DNS and routes; `nm-connection-editor` for VPN plugin options, proxies and bond/bridge/VLAN; no `nm-applet` |
 | Lock screen, idle, DPMS, suspend policy | Dux Shell (logind integration) | `/etc/pam.d/dankshell`, fingerprint in parallel |
@@ -77,6 +78,7 @@ both system and user configuration.
 | X11 apps | xwayland-satellite (started by niri on demand) | |
 | Display modes | `display-mode` (wl-mirror + niri IPC) | Changes are transient; Dux owns saved layouts |
 | Screenshots, annotation, colour picker | Dux Shell (`dms screenshot`, `dms color`) | `screen-capture` adds the toolbar (a Dux plugin) and text recognition |
+| Terminal effects by power source | `terminal-power.service` | Switches Ghostty's cursor trail off on battery (UPower) |
 | Screen recording | `screen-record` (gpu-screen-recorder through the ScreenCast portal; wl-screenrec for areas and monitors) | A transient user unit while it records; no daemon |
 
 ## Configuration ownership
@@ -93,6 +95,9 @@ both system and user configuration.
 | `~/.config/qt{5,6}ct/qt{5,6}ct.conf` | User | Seeded once (Dux colour scheme, fonts); Dux edits them |
 | `~/.config/Code/User/settings.json` | User | Seeded once (nixd, formatter, telemetry off); theme, fonts and caret managed |
 | `~/.config/zoomus.conf` | User | Seeded once (PipeWire screen sharing) |
+| `~/Templates/*` | User | Seeded once: blank Office files for *New document* in Dux Files |
+| `~/.vscode/argv.json` | User | Seeded once; that sign-ins go to the GNOME Keyring is managed |
+| `~/.config/ghostty/power.conf` | `terminal-power` | There only on battery |
 | `/etc/xdg/mimeapps.list` | Nix | Defaults. Choices made in apps go to `~/.config/mimeapps.list`, which wins |
 | `/etc/dms/cli-policy.json` | Nix | Blocks `dms setup` (NixOS owns PAM, packages, compositor config) |
 | `~/.config/fcitx5/profile` | fcitx5 (synchronised) | Input-method list from `/etc/xdg/fcitx5/profile`, applied on every activation (live over DBus) |
@@ -128,6 +133,9 @@ keys stay as the user or the application left them.
 | `removable-drives` | Notification with an *Open* button for a drive that is plugged in |
 | `screen-capture` | The capture key (`Super+Shift+S`, `Print`): toolbar plugin for Dux Shell, text recognition (Tesseract, ZBar) |
 | `screen-record` | Hardware-encoded recording of a window, a monitor or an area, `Super+Alt+V` |
+| `showcase` | Terminals of every shape, arranged on the wallpaper, `Super+Alt+F` |
+| `desktop-mode` | Says `dark` or `light`, for programs with colours of their own |
+| `terminal-power` | Rests the terminal's cursor trail while on battery |
 | `touchpad-gestures` | Commands for four fingers to the side and the four-finger tap |
 | `window-snap` | Window keys as on Windows and GNOME: halves, fill, hide, arrange |
 | `import-windows-fonts` | Copies fonts from the Windows partition (read-only mount) or any directory into `~/.local/share/fonts/windows` |
@@ -185,7 +193,7 @@ keys stay as the user or the application left them.
   on the external monitor.) `window-snap watch` notices when an app is made floating by hand.
   Hiding moves the window to the end of the strip rather than to a hidden workspace, because
   niri 26.04 cannot minimize: a parked window that `Alt+Tab` or a link brings back would take
-  the user to the hidden workspace. The next niri release has a native minimize; revisit then.
+  the user to the hidden workspace. niri's `main` (22 December 2026) has no native minimize either.
 - **Keymap: follow a key where Windows and GNOME agree, else keep Dux's or niri's.** The arrow
   keys place the window; with `Shift` they send it to another monitor, with `Ctrl` they go to
   the next window or workspace, with `Ctrl+Shift` they take the window along, with `Alt` they go
@@ -273,6 +281,34 @@ keys stay as the user or the application left them.
   hybrid fragmented MP4 as gpu-screen-recorder does: playable at any moment, an ordinary file at
   the end. Kooha fails on niri 26.04 (niri #4393); OBS adds 891 MiB.
   The dialog's "Remember" choice is kept by the portal and `~/.local/state/screen-record`.
+- **No render control in Dux until niri frees its frames.** While the session is locked with the
+  displays off, niri 26.04 frees no buffers, and Dux 2.2's render control draws a new one every
+  second. On 24 December 2026 the shell grew to 33.7 GB of memory and 18.4 GB of swap in 33
+  minutes and was killed by the kernel (dux-shell #4705; niri `a5920c9c` fixes it).
+  `dux.nix` switches render control off for niri 26.04 and its point releases and on again for
+  the next one.
+- **Raw keyboard access.** The udev rule that lets web configurators talk to keyboards and mice
+  opened every HID node, the ones that keystrokes come from included: any program could have
+  logged passwords typed on an external keyboard. It now reads each node's report descriptor and
+  leaves those that carry keys closed, and Logitech's receivers as a whole.
+- **The showcase's shapes are window rules.** niri rounds each corner of a window as far as it is
+  told and clips, blurs and frames it accordingly. So a terminal can be a capsule, a leaf or a
+  bowl. The rules are at the end of `niri.kdl`, because Dux's fragment gives every window the
+  same corners. The windows float, since only floating ones are placed freely, and are plain
+  terminals with the everyday configuration.
+- **The showcase's trees are chosen.** cbonsai grows at random, and most trees leave half of the
+  leaf empty. A dozen seeds that fill it are planted in turn, the best of some thousand.
+  Its aquarium is patched (`aquarium.patch`): the original counts its fish for a whole screen and
+  would give a window a hand high four of them.
+- **One tool for each job.** What Dux or another tool here already does is not installed twice:
+  Dux GOP is the system monitor (no htop or btop) and shows how full the disks are (no duf), Disk
+  Usage Analyzer finds what takes the space (no ncdu), nano is the terminal's editor (no vim), VS
+  Code shows changes and history (no lazygit), Dux Edit opens Markdown (no glow), and `ls` and
+  `tree` list files (no eza). Some look alike and stay: Volume Control moves an app to another
+  output, which Dux cannot; Clocks has alarms and timers. `tests/policy.nix` keeps it that way.
+- **The clipboard has a second service.** `wl-clip-persist` takes over what is copied, which Dux
+  does not do. What a password manager marks as a secret stays with it, so it ends with the
+  manager and its own timer, and Dux does not record it either.
 - **Selection checkboxes are a patch.** Dux Files 2.2.1 has none, and no issue asks for them.
   `pkgs/dux/patches` adds them to the shared file browser; upstream's own interface tests pass
   with it. It retires itself when the sources have the setting, and fails the build when a
