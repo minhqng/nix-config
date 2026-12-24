@@ -56,6 +56,18 @@ in
   # User services (Dux Shell runs as dms.service) receive them through environment.d.
   systemd.user.sessionVariables = sessionVariables;
 
+  # On Wayland what is copied belongs to the app it was copied in, and is gone when that
+  # closes. This takes it over at once, as Windows and GNOME do. Dux keeps the history
+  # (Super+V), but does not offer an entry again by itself. Not what a password manager marks
+  # as a secret: that should be gone when the manager says so.
+  services.wl-clip-persist = {
+    enable = true;
+    extraOptions = [
+      "--all-mime-type-regex"
+      "^(?!x-kde-passwordManagerHint).+"
+    ];
+  };
+
   systemd.user.services = {
     # Keeps the two halves of a split together, and places the browser windows that window
     # rules cannot name (pkgs/window-snap). The keys work without it.
@@ -80,6 +92,12 @@ in
     removable-drives = sessionService {
       description = "Notifications for removable drives";
       command = lib.getExe pkgs.workstation.removable-drives;
+    };
+
+    # The terminal's cursor trail rests while the laptop runs on its battery.
+    terminal-power = sessionService {
+      description = "Terminal effects by power source";
+      command = lib.getExe pkgs.workstation.terminal-power;
     };
 
     # `display-mode mirror` holds Do Not Disturb as a short lease. Dux saves Do Not Disturb with

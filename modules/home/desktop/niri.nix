@@ -1,6 +1,8 @@
 { osConfig, pkgs, ... }:
 
 let
+  palette = import ../../theme/mineral-jade.nix;
+
   # Fail the build, not the login, on a configuration niri would reject. The `dms/*.kdl`
   # includes are optional and absent in the sandbox; Dux creates them on first start.
   niriConfig =
@@ -10,9 +12,13 @@ let
       }
       ''
         mkdir -p validate
-        cp ${./niri.kdl} validate/config.kdl
+        cp --no-preserve=mode ${./niri.kdl} validate/config.kdl
+        substituteInPlace validate/config.kdl \
+          --replace-fail @cast@ '${palette.dark.champagne}' \
+          --replace-fail @jade@ '${palette.dark.jade}' \
+          --replace-fail @champagne@ '${palette.dark.champagne}'
         HOME=$PWD niri validate --config validate/config.kdl
-        cp ${./niri.kdl} $out
+        cp validate/config.kdl $out
       '';
 in
 {

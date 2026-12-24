@@ -17,7 +17,35 @@ let
         "brave-origin no longer passes ${list}: revisit TouchpadOverscrollHistoryNavigation in browsers.nix"
         (lib.replaceStrings [ list ] [ "${list}TouchpadOverscrollHistoryNavigation," ] old.preFixup);
   });
+
+  # Mail is read in the browser: links to an address open Gmail's window for a new message.
+  mailLink = pkgs.writeShellApplication {
+    name = "mail-link";
+    runtimeInputs = [
+      pkgs.jq
+      pkgs.xdg-utils
+    ];
+    text = ''
+      case ''${1-} in
+        mailto:*) exec xdg-open "https://mail.google.com/mail/?extsrc=mailto&url=$(jq -rn --arg u "$1" '$u | @uri')" ;;
+        *) exec xdg-open https://mail.google.com/ ;;
+      esac
+    '';
+  };
 in
 {
   home.packages = [ brave-origin ];
+
+  xdg.desktopEntries.mail = {
+    name = "Mail";
+    genericName = "Gmail";
+    comment = "Mail in the browser, and links to an address";
+    icon = "mail";
+    exec = "${lib.getExe mailLink} %u";
+    mimeType = [ "x-scheme-handler/mailto" ];
+    categories = [
+      "Network"
+      "Email"
+    ];
+  };
 }

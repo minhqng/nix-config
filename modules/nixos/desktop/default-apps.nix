@@ -68,20 +68,48 @@ in
         "application/x-cbz"
         "application/vnd.comicbook+zip"
       ]
+      # `xdg-open`, unlike Dux Files, knows only the exact type and hands every other one to
+      # the browser, so the types are listed one by one.
       // forAll text [
         "text/plain"
         "text/markdown"
         "application/json"
         "application/sql"
         "application/x-shellscript"
+        "application/x-perl"
+        "application/x-php"
+        "application/x-powershell"
+        "application/x-bat"
         "application/x-subrip"
+        "text/vtt"
+        "text/x-ssa"
+        "text/x-tex"
+        "text/x-bibtex"
+        "text/x-csharp"
+        "text/x-kotlin"
+        "text/x-haskell"
+        "text/x-scala"
+        "text/x-dockerfile"
+        "text/x-objcsrc"
+        "text/julia"
+        "message/rfc822"
+        # What the MIME database makes of .ts and .tsx: a Qt translation, a map of the Tiled
+        # editor. Both count as XML, which opens in the browser.
+        "text/vnd.trolltech.linguist"
+        "application/x-tiled-tsx"
       ]
+      // forAll "code.desktop" [ "application/x-ipynb+json" ] # notebooks: VS Code runs them
+      // forAll "mail.desktop" [ "x-scheme-handler/mailto" ] # modules/home/apps/browsers.nix
       // forAll video [
         "video/mp4"
+        "video/matroska"
         "video/x-matroska"
+        "audio/matroska"
         "video/webm"
         "video/quicktime"
         "video/x-msvideo"
+        "video/vnd.avi"
+        "video/mp2t"
         "video/mpeg"
         "video/ogg"
       ]
@@ -91,6 +119,8 @@ in
         "audio/ogg"
         "audio/opus"
         "audio/x-wav"
+        "audio/vnd.wave"
+        "audio/x-m4b"
         "audio/mp4"
         "audio/aac"
       ]
@@ -119,6 +149,7 @@ in
       ]
       // forAll diskImages [
         "application/vnd.efi.iso"
+        "application/vnd.efi.img"
         "application/x-cd-image"
         "application/x-iso9660-image"
         "application/x-raw-disk-image"

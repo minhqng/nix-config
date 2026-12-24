@@ -10,7 +10,8 @@
 #   source   copied once, only when nothing exists at the path yet; then the user's file.
 #   managed  JSON keys merged into the file on every activation (jq `. * managed`): the
 #            few values the workstation owns, e.g. the theme. Every other key stays as the
-#            user or the application left it. Requires a JSON file.
+#            user or the application left it. Requires a JSON file; lines that are comments
+#            (VS Code writes some) are dropped by the merge.
 # Re-seed by deleting the file.
 let
   cfg = config.workstation.seed;
@@ -54,12 +55,13 @@ in
         # Rewrites $1 only when the merge changes it (applications watching it reload once),
         # atomically (same directory, then rename), and leaves an unparsable file alone.
         mergeJson() {
-          local target=$1 managed=$2 merged
-          if ! merged=$(${jq} --slurpfile m "$managed" '. * $m[0]' "$target" 2>/dev/null); then
+          local target=$1 managed=$2 current merged
+          current=$(${lib.getExe pkgs.gnused} '/^[[:space:]]*\/\//d' "$target" 2>/dev/null) || true
+          if ! merged=$(${jq} --slurpfile m "$managed" '. * $m[0]' 2>/dev/null <<<"$current"); then
             warnEcho "Not merging managed keys into $target: not valid JSON"
             return 0
           fi
-          if [[ $merged != "$(${jq} . "$target")" ]]; then
+          if [[ $merged != "$(${jq} . <<<"$current")" ]]; then
             if [[ -v DRY_RUN ]]; then
               echo "Would merge managed keys into $target"
               return 0

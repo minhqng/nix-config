@@ -10,6 +10,7 @@
     ./desktop/dux.nix
     ./desktop/wallpaper.nix
     ./desktop/session.nix
+    ./desktop/files.nix
     ./desktop/input-method.nix
 
     ./apps/browsers.nix
@@ -19,6 +20,7 @@
     ./apps/containers.nix
 
     ./shell/shell.nix
+    ./shell/toys.nix
     ./shell/fastfetch
     ./shell/git.nix
     ./shell/development.nix

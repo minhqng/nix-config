@@ -45,6 +45,15 @@ in
     ];
   };
 
+  # Sign-ins go to the GNOME Keyring. VS Code does not recognise this desktop and would
+  # otherwise keep them behind a password that everyone knows ("basic").
+  workstation.seed.".vscode/argv.json" = rec {
+    managed.password-store = "gnome-libsecret";
+    source = pkgs.writeText "vscode-argv.json" (
+      builtins.toJSON (managed // { enable-crash-reporter = false; })
+    );
+  };
+
   # settings.json stays writable (VS Code's Settings UI and Settings Sync rewrite it): the
   # baseline is seeded once, the look is merged on every activation.
   workstation.seed.".config/Code/User/settings.json" = {

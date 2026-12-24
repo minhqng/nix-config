@@ -258,6 +258,16 @@ window-rule {
     open-floating true
 }
 
+// The window that a meeting or a recording is showing gets a champagne ring instead of jade,
+// so that it cannot be mistaken. (The colour is filled in by niri.nix.)
+window-rule {
+    match is-window-cast-target=true
+    focus-ring {
+        active-color "@cast@"
+        inactive-color "@cast@"
+    }
+}
+
 // Presentation mirror (display-mode mirror): never takes keyboard focus from the laptop when
 // it opens; window-snap hands the focus back if a key lands on it.
 window-rule {
@@ -499,6 +509,8 @@ binds {
     Mod+Alt+W hotkey-overlay-title="Share: Focused Window" { set-dynamic-cast-window; }
     Mod+Alt+M hotkey-overlay-title="Share: Focused Monitor" { set-dynamic-cast-monitor; }
     Mod+Alt+C hotkey-overlay-title="Share: Clear Dynamic Target" { clear-dynamic-cast-target; }
+    // Dux's pen: over everything, on a shared screen too; the same key puts it away.
+    Mod+Alt+E repeat=false hotkey-overlay-title="Draw on the Screen" { spawn "dms" "ipc" "call" "annotate" "toggle"; }
     // A portal screencast like a meeting's share (screen-record); press again to stop and save.
     Mod+Alt+V repeat=false hotkey-overlay-title="Screen Recording: Start / Stop" {
         spawn "screen-record" "toggle";
@@ -583,6 +595,9 @@ binds {
     Mod+Alt+S hotkey-overlay-title="Scratchpad: Move Window" { spawn "dms" "ipc" "call" "scratchpad" "move" ""; }
     Mod+Ctrl+S hotkey-overlay-title="Scratchpad: Restore Window" { spawn "dms" "ipc" "call" "scratchpad" "restore"; }
 
+    // Terminals of every shape on the wallpaper; again to end it.
+    Mod+Alt+F repeat=false hotkey-overlay-title="Showcase" { spawn "showcase"; }
+
     // === System ===
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 }
@@ -603,3 +618,48 @@ include optional=true "dms/input.kdl"
 include optional=true "dms/windowrules.kdl"
 include optional=true "dms/wpblur.kdl"
 include optional=true "dms/binds.kdl"
+
+// ---------------------------------------------------------------------------------------
+// The showcase (Super+Alt+F): terminals of every shape on the wallpaper (pkgs/showcase places
+// them). After Dux's fragments, whose rule gives every window the same corners. One gradient
+// runs on through the frames of all of them. The colours are filled in by niri.nix.
+// ---------------------------------------------------------------------------------------
+window-rule {
+    match app-id=r#"^io\.github\.minhqng\.showcase$"#
+    open-floating true
+    geometry-corner-radius 28
+    clip-to-geometry true
+    background-effect {
+        blur true
+    }
+    focus-ring {
+        off
+    }
+    border {
+        on
+        width 2
+        active-gradient from="@jade@" to="@champagne@" angle=135 relative-to="workspace-view" in="oklch"
+        inactive-gradient from="@jade@" to="@champagne@" angle=135 relative-to="workspace-view" in="oklch"
+    }
+    shadow {
+        softness 40
+        spread 4
+        offset x=0 y=12
+    }
+}
+// Capsules: more than half the window's side is as round as it can be.
+window-rule {
+    match app-id=r#"^io\.github\.minhqng\.showcase$"# title="^Showcase: (matrix|sea)$"
+    geometry-corner-radius 2000
+}
+// Leaves.
+window-rule {
+    match app-id=r#"^io\.github\.minhqng\.showcase$"# title="^Showcase: (bonsai|pipes)$"
+    geometry-corner-radius 170 28 170 28
+}
+// A fish bowl. (A lower left corner rounder than the lower right one would miss a piece of its
+// shadow in niri 26.04.)
+window-rule {
+    match app-id=r#"^io\.github\.minhqng\.showcase$"# title="^Showcase: aquarium$"
+    geometry-corner-radius 28 28 130 130
+}

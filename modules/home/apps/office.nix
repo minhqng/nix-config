@@ -24,17 +24,27 @@ let
       ${onlyoffice}/share/applications/onlyoffice-desktopeditors.desktop > $out
     grep -q '^Exec=env QT_IM_MODULE=ibus ' $out
   '';
+
+  blank = type: "${onlyoffice.derivation}/share/desktopeditors/converter/empty/en-GB/new.${type}";
 in
 {
   xdg.dataFile."applications/onlyoffice-desktopeditors.desktop".source = onlyofficeDesktop;
 
-  # Zoom rewrites ~/.config/zoomus.conf, so it is seeded, not linked. enableWaylandShare
-  # makes Zoom use the screencast portal (PipeWire) under niri; Zoom itself stays on
-  # XWayland, its most stable backend. In Zoom choose Settings → Share Screen → Advanced →
-  # "Screen capture mode on Wayland" = PipeWire Mode.
-  workstation.seed.".config/zoomus.conf".source = pkgs.writeText "zoomus.conf" ''
-    [General]
-    enableWaylandShare=true
-    xwayland=true
-  '';
+  # "New document" in Dux Files offers what lies in ~/Templates: ONLYOFFICE's own blank
+  # files, on A4. Copies, because a document made from a read-only file is read-only itself.
+  workstation.seed = {
+    "Templates/Word document.docx".source = blank "docx";
+    "Templates/Excel workbook.xlsx".source = blank "xlsx";
+    "Templates/PowerPoint presentation.pptx".source = blank "pptx";
+
+    # Zoom rewrites ~/.config/zoomus.conf, so it is seeded, not linked. enableWaylandShare
+    # makes Zoom use the screencast portal (PipeWire) under niri; Zoom itself stays on
+    # XWayland, its most stable backend. In Zoom choose Settings → Share Screen → Advanced →
+    # "Screen capture mode on Wayland" = PipeWire Mode.
+    ".config/zoomus.conf".source = pkgs.writeText "zoomus.conf" ''
+      [General]
+      enableWaylandShare=true
+      xwayland=true
+    '';
+  };
 }
