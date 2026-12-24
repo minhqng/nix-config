@@ -3,12 +3,12 @@
 // When the cursor jumps, the area it swept is drawn as a soft ribbon in the cursor colour.
 // The ribbon tapers toward where the cursor came from, retracts into the cursor with an
 // ease-out curve and is gone after DURATION seconds: no overshoot, no lingering glow.
-// A faint halo marks where the cursor landed. Between moves the shader is a single
-// texture read per pixel, so idle frames cost next to nothing.
+// A faint halo marks where the cursor landed.
 //
 // Geometry: Ghostty passes the cursor as (left, top, width, height) in pixels with y
 // pointing up (OpenGL), so the rectangle spans [x, x + w] x [y - h, y]. The framebuffer
-// is premultiplied alpha; the ribbon is composited "over" it accordingly.
+// is linear light with premultiplied alpha; the ribbon is composited "over" it accordingly.
+// Colours arrive as sRGB values, so the cursor's is converted first.
 
 const float DURATION = 0.15; // seconds until the ribbon has fully retracted
 const float OPACITY = 0.42; // peak ribbon opacity at the cursor end
@@ -18,6 +18,10 @@ const float MIN_MOVE = 1.0; // pixels; smaller moves (or none) draw nothing
 
 vec2 centreOf(vec4 r) {
     return vec2(r.x + 0.5 * r.z, r.y - 0.5 * r.w);
+}
+
+vec3 linear(vec3 s) {
+    return mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s));
 }
 
 // Signed distance to an axis-aligned box (centre c, half extents b).
@@ -81,6 +85,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float haloAlpha = halo * halo * HALO * (1.0 - eased);
 
     float alpha = clamp(max(ribbonAlpha, haloAlpha), 0.0, 1.0);
-    vec3 colour = iCurrentCursorColor.rgb;
+    vec3 colour = linear(iCurrentCursorColor.rgb);
     fragColor = vec4(colour * alpha + base.rgb * (1.0 - alpha), alpha + base.a * (1.0 - alpha));
 }

@@ -11,6 +11,7 @@ let
   tileIcon = pkgs.callPackage ./tile-icon.nix { };
 
   local = {
+    desktop-mode = pkgs.callPackage ./desktop-mode.nix { };
     display-mode = pkgs.callPackage ./display-mode { };
     emoji-picker = pkgs.callPackage ./emoji-picker { inherit tileIcon; };
     import-windows-fonts = pkgs.callPackage ./import-windows-fonts { };
@@ -18,6 +19,11 @@ let
     removable-drives = pkgs.callPackage ./removable-drives { };
     screen-capture = pkgs.callPackage ./screen-capture { inherit tileIcon; };
     screen-record = pkgs.callPackage ./screen-record { inherit tileIcon; };
+    showcase = pkgs.callPackage ./showcase {
+      inherit pythonProgram tileIcon;
+      inherit (local) desktop-mode;
+    };
+    terminal-power = pkgs.callPackage ./terminal-power { };
     touchpad-gestures = pkgs.callPackage ./touchpad-gestures { inherit pythonProgram; };
     window-snap = pkgs.callPackage ./window-snap { inherit pythonProgram; };
   };

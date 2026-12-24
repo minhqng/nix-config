@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 # Ghostty: Mineral Jade (dark primary, porcelain light), translucent over niri's blur, a
 # bar cursor with a short trail (ghostty/cursor-trail.glsl), JetBrainsMono Nerd Font Mono.
@@ -52,18 +52,23 @@ in
       cursor-style-blink = true;
       adjust-cursor-thickness = 1; # one pixel more than the font's stroke
 
-      # Cursor trail; animates only while the window is focused and idles at one texture
-      # read per pixel once the trail has faded.
+      # Cursor trail. While a window has the focus Ghostty draws it without pause, moving or
+      # not, and niri with it: a sixth of the GPU. So it rests on battery: terminal-power
+      # (modules/home/desktop/session.nix) writes the file below, which switches it off.
       custom-shader = "${./ghostty/cursor-trail.glsl}";
       custom-shader-animation = true;
+      config-file = "?${config.xdg.configHome}/ghostty/power.conf";
 
       gtk-single-instance = true;
       shell-integration-features = "cursor,sudo,title,ssh-env";
       mouse-hide-while-typing = true;
-      confirm-close-surface = false;
-      copy-on-select = false;
-      scrollback-limit = 100000000; # bytes
+      copy-on-select = "none";
+      scrollback-limit-bytes = 100000000;
       app-notifications = "no-clipboard-copy";
+      # A long command that ends in a window without the focus says so (a rebuild, a download).
+      notify-on-command-finish = "unfocused";
+      notify-on-command-finish-action = "no-bell,notify";
+      notify-on-command-finish-after = "30s";
     };
   };
 }
