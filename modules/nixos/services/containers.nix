@@ -5,9 +5,7 @@
 #           ($XDG_RUNTIME_DIR/podman/podman.sock, enabled by the podman module) is
 #           socket-activated for Podman Desktop and Testcontainers-style clients.
 #   Docker  rootful dockerd, socket-activated on first use, for tooling that needs the
-#           real engine (Dev Containers, Compose v2 specifics). The weekly prune requires
-#           docker.service, so it starts dockerd too (catching up at boot after a missed
-#           week), which then runs until shutdown: about 200 MB, next to no CPU.
+#           real engine (Dev Containers, Compose v2 specifics).
 # Podman's docker CLI compatibility shim stays off so `docker` always means Docker.
 {
   virtualisation = {
@@ -32,10 +30,11 @@
         # Bounded, compressed logs instead of the default unbounded json-file.
         log-driver = "local";
       };
-      autoPrune = {
-        enable = true;
-        dates = "weekly";
-      };
+      # No weekly clean-up: it requires docker.service, so after a missed week it started
+      # dockerd at boot, and dockerd every container with a restart policy (half a CPU, 1.6 GB
+      # and slow shutdowns, with nobody working on them). By hand: `docker system prune`;
+      # Docker limits its build cache by itself.
+      autoPrune.enable = false;
     };
   };
 

@@ -13,6 +13,10 @@
       networkmanager-openconnect # Cisco AnyConnect, GlobalProtect, Pulse/Ivanti, Fortinet
     ];
     wifi.backend = "wpa_supplicant";
+    # Notices networks that want a sign-in page first (hotel, campus): Dux then offers "Log in
+    # to network". Without an address NetworkManager never looks. GNOME's check, every five
+    # minutes; the reply is the text NetworkManager expects by default.
+    settings.connectivity.uri = "http://nmcheck.gnome.org/check_network_status.txt";
   };
 
   services = {

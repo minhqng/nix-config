@@ -54,5 +54,7 @@ in
     };
   };
 
-  systemd.tmpfiles.rules = [ "d /.snapshots 0750 root btrbk -" ];
+  # Open to look through, so that one's own files come back without sudo ("Previous Versions"
+  # in the launcher). Each home directory in a snapshot keeps its own 0700.
+  systemd.tmpfiles.rules = [ "d /.snapshots 0755 root btrbk -" ];
 }
