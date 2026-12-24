@@ -167,6 +167,14 @@ let
     iconThemeDark = "dux-icons";
     iconThemeLight = "dux-icons";
   };
+
+  # Not taste, but what keeps the session alive. While it is locked with the displays off,
+  # niri 26.04 frees no buffers, and with "render control" Dux 2.2 draws a new one every
+  # second: here 33 GB in half an hour, until the kernel killed the shell (dux-shell #4705).
+  # The next release of niri frees them (a5920c9c), and Dux gets its default back.
+  repairs = {
+    renderControlEnabled = lib.versionAtLeast (lib.getVersion pkgs.niri) "26.05"; # no 26.04.x
+  };
 in
 {
   xdg.configFile = {
@@ -185,9 +193,9 @@ in
   workstation.seed = {
     ".config/dms/settings.json" = {
       source = pkgs.writeText "dms-settings.json" (
-        builtins.toJSON (settings // lib.importJSON ./dux-preferences.json // look)
+        builtins.toJSON (settings // lib.importJSON ./dux-preferences.json // look // repairs)
       );
-      managed = look;
+      managed = look // repairs;
     };
 
     # Installed plugins are off until this file names them. Seeded, so that switching one off
