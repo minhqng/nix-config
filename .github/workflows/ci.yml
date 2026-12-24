@@ -100,8 +100,10 @@ jobs:
             .#nixosConfigurations.inspiron-7620.config.system.build.toplevel
           echo "path=$(readlink system)" >>"$GITHUB_OUTPUT"
 
+      # One at a time: two of the VMs at once are four times slower on the runner's four cores,
+      # and the session in them runs into its timeouts.
       - name: Run every check, including the QEMU VM tests
-        run: nix flake check --print-build-logs --keep-going
+        run: nix flake check --print-build-logs --keep-going --max-jobs 1
 
       # Informational: never fails the run.
       - name: Package diff against the base revision

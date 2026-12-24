@@ -21,7 +21,18 @@ in
   };
 
   machine = {
-    imports = [ ../modules/nixos ];
+    imports = [
+      ../modules/nixos
+      # Dux Shell opens What's New once for every release line, on a slow machine only after a
+      # minute or two, over whatever is being tested. This says that it has been seen.
+      (
+        { lib, pkgs, ... }:
+        {
+          home-manager.users.${user}.workstation.seed.".config/dms/.changelog-${lib.versions.majorMinor pkgs.dux-shell.version}".source =
+            pkgs.emptyFile;
+        }
+      )
+    ];
 
     workstation.user = {
       name = user;

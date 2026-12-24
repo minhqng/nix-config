@@ -202,9 +202,6 @@ pkgs.testers.runNixOSTest {
         machine.succeed("systemctl restart touchpad-access && udevadm settle")
         assert readable() == ["Virtual Touchpad"], readable()
         wait_as_user("dms ipc call plugins list | grep -q 'captureToolbar .loaded'")
-        # What's New, on a new account.
-        time.sleep(3)
-        close()
 
     with subtest("apps fill the screen; dialogs and extension windows float"):
         app("A")
@@ -383,7 +380,9 @@ pkgs.testers.runNixOSTest {
         assert size(newest("PICTURES")) == (WIDTH, HEIGHT), size(newest("PICTURES"))
 
     with subtest("capture: text"):
-        text = "\\n  Meeting at 14:30 on Friday\\n  Đăng nhập để tiếp tục\\n"
+        # Words only: a pixel more or less around the area can turn a 3 into a 5, and this is
+        # about the chain, not about Tesseract.
+        text = "\\n  Meeting on Friday afternoon\\n  Đăng nhập để tiếp tục\\n"
         command = f"printf {shlex.quote(text)}; sleep 10000"
         as_user(
             "systemd-run --user --quiet --collect -- foot -a words -T words"
@@ -395,7 +394,7 @@ pkgs.testers.runNixOSTest {
         drag(12, 52, 700, 170)
         wait_as_user("! systemctl --user is-active --quiet ocr", timeout=60)
         got = as_user("dms clipboard paste")
-        assert "Meeting at 14:30 on Friday" in got and "Đăng nhập" in got, got
+        assert "Meeting on Friday afternoon" in got and "Đăng nhập" in got, got
 
     with subtest("recording an area of a still screen"):
         # The VM has no GPU encoder, so this is the CPU fallback; the GPU one and the
