@@ -2,14 +2,13 @@
 
 {
   # System-level tools needed for administration and recovery even when the user
-  # profile is broken. Interactive developer tooling lives in Home Manager.
+  # profile is broken. Interactive developer tooling lives in Home Manager. One tool for each
+  # job: Dux GOP is the system monitor (`dgop top`, also on a console) and shows how full the
+  # disks are (`dgop disk`), nano is the terminal's editor, Disk Usage Analyzer finds what
+  # takes the space (on a console: `du -xh -d 1 | sort -h`).
   programs = {
     git.enable = true;
     mtr.enable = true; # setcap wrapper, no sudo needed
-    vim = {
-      enable = true;
-      defaultEditor = false;
-    };
   };
 
   documentation = {
@@ -34,7 +33,6 @@
     pv
     lsof
     psmisc
-    htop # recovery-grade; `dgop top` (Dux) and its task manager cover the rest
 
     # Storage and recovery
     btrfs-progs
@@ -47,7 +45,6 @@
     cryptsetup
     smartmontools
     nvme-cli
-    ncdu
 
     # Archives
     zip

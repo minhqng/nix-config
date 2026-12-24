@@ -26,7 +26,6 @@
       # Nix
       nixd
       nixfmt
-      nix-output-monitor
 
       # Android device tooling (adb, fastboot)
       android-tools
