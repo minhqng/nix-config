@@ -86,6 +86,16 @@ connected() {
   outputs | jq -e --arg o "$1" 'has($o)' >/dev/null
 }
 
+# The same from the kernel, which names connectors as niri does: read by the shell itself, for
+# the guard, which asks every two seconds for hours.
+plugged_in() {
+  local file state
+  for file in /sys/class/drm/card*-"$1"/status; do
+    read -r state 2>/dev/null <"$file" && [[ $state == connected ]] && return 0
+  done
+  return 1
+}
+
 resolve_external() {
   if [[ -n $external ]]; then
     connected "$external" || die "Output $external is not connected."
@@ -145,6 +155,7 @@ start_guard() { # mode it guards: mirror or external
   stop_unit "$guard_unit"
   systemd-run --user --quiet --collect --unit="$guard_unit" \
     --description="Restore the laptop panel when $external is unplugged" \
+    --property=PartOf=graphical-session.target \
     -- "$self" --output "$external" watch "$1"
 }
 
@@ -373,9 +384,9 @@ cmd_watch() { # mode: mirror or external
   local internal
   internal=$(internal_output)
   while sleep 2; do
-    # The compositor went away (session ended): nothing left to restore.
-    outputs >/dev/null 2>&1 || exit 0
-    if ! connected "$external"; then
+    if ! plugged_in "$external"; then
+      # The compositor went away (session ended): nothing left to restore.
+      outputs >/dev/null 2>&1 || exit 0
       lock_modes
       stop_mirror
       [[ -n $internal ]] && niri msg output "$internal" on
