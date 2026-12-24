@@ -37,7 +37,15 @@ pkgs.testers.runNixOSTest {
     # A second monitor, off until the end.
     virtualisation.qemu.options = [ "-device virtio-gpu-pci,xres=2560,yres=1080" ];
 
-    boot.kernelModules = [ "uinput" ];
+    boot.kernelModules = [
+      "uinput"
+      "uhid"
+    ];
+    systemd.services.virtual-hid = {
+      wantedBy = [ "multi-user.target" ];
+      before = [ "greetd.service" ];
+      serviceConfig.ExecStart = "${pkgs.python3}/bin/python3 ${./virtual-hid.py}";
+    };
     systemd.services.virtual-touchpad = {
       wantedBy = [ "multi-user.target" ];
       before = [ "greetd.service" ];
@@ -201,6 +209,16 @@ pkgs.testers.runNixOSTest {
         assert readable() == [], readable()
         machine.succeed("systemctl restart touchpad-access && udevadm settle")
         assert readable() == ["Virtual Touchpad"], readable()
+        # Of a keyboard only the interface that VIA configures it through, never the ones that
+        # keystrokes come from.
+        nodes = machine.succeed(
+            "for node in /dev/hidraw*; do"
+            " sed -n 's/^HID_NAME=//p' /sys/class/hidraw/$(basename $node)/device/uevent | tr '\\n' ' ';"
+            " runuser -u ${user} -- test -r $node && echo open || echo closed; done"
+        ).splitlines()
+        closed = ["Virtual Keyboard", "Virtual Mouse Combo", "Virtual Number Pad"]
+        wanted = {f"{name} closed" for name in closed} | {"Virtual Keyboard VIA open"}
+        assert wanted <= set(nodes), nodes
         wait_as_user("dms ipc call plugins list | grep -q 'captureToolbar .loaded'")
 
     with subtest("apps fill the screen; dialogs and extension windows float"):
@@ -475,6 +493,36 @@ pkgs.testers.runNixOSTest {
         browser = next(iter(windows()))
         expect(f"{browser}100*")
         close()
+
+    with subtest("Super+Alt+F opens the showcase, and again ends it"):
+        close()
+        app("A")
+        machine.send_key("meta_l-alt-f")
+        # Back to one's own window while it still opens: none of its terminals may follow.
+        wait_as_user("test -e $XDG_RUNTIME_DIR/showcase/workspaces", timeout=30)
+        time.sleep(0.3)
+        focus("A")
+        shown = "niri msg --json windows | jq '[.[] | select(.app_id == \"io.github.minhqng.showcase\")] | length'"
+        wait_as_user(f"[ $({shown}) = 6 ] && test -e $XDG_RUNTIME_DIR/showcase/start", timeout=90)
+        home = {w["workspace_id"] for title, w in windows().items() if title.startswith("Showcase: ")}
+        assert len(home) == 1 and windows()["A"]["workspace_id"] not in home, f"{home}, {windows()['A']}"
+        expect("A100*")
+        machine.send_key("meta_l-alt-f")
+        wait_as_user(f"[ $({shown}) = 0 ]", timeout=60)
+
+        # Ended from the other monitor, its own shows again what it did before.
+        as_user(f"niri msg output {external} on")
+        focus("A")
+        machine.send_key("meta_l-alt-f")
+        wait_as_user(f"[ $({shown}) = 6 ] && test -e $XDG_RUNTIME_DIR/showcase/start", timeout=90)
+        as_user(f"niri msg action focus-monitor {external}")
+        machine.send_key("meta_l-alt-f")
+        wait_as_user(f"[ $({shown}) = 0 ] && ! test -e $XDG_RUNTIME_DIR/showcase/workspaces", timeout=60)
+        spaces = json.loads(as_user("niri msg --json workspaces"))
+        assert windows()["A"]["workspace_id"] in [w["id"] for w in spaces if w["is_active"]], spaces
+        assert external in [w["output"] for w in spaces if w["is_focused"]], spaces
+        close()
+        as_user(f"niri msg output {external} off")
 
     with subtest("two monitors"):
         as_user(f"niri msg output {external} on")

@@ -68,12 +68,38 @@ pkgs.runCommand "policy"
     grep -qx 'text/plain=dev.duxlabs.edit.desktop' $etc/xdg/mimeapps.list || fail "Dux Edit is not the default text editor"
     ok "Dux Edit is the default text editor"
 
+    # Every entry of the launcher starts something: its program exists.
+    entries=0
+    for d in $apps; do
+      for f in "$d"/*.desktop; do
+        [ -e "$f" ] || continue
+        ! grep -qE '^(NoDisplay|Hidden)=true' "$f" || continue
+        entries=$((entries + 1))
+        command=$(sed -n '/^\[Desktop Entry\]/,/^\[Desktop Action/s/^Exec=//p' "$f" | head -n 1)
+        eval "set -- $(printf '%s' "$command" | sed 's/%[a-zA-Z]//g; s/[;&|<>$`()]/\\&/g')"
+        while [ "$1" = env ] || [ "''${1#*=}" != "$1" ]; do shift; done
+        case $1 in
+          /*) [ -x "$1" ] || fail "$(basename "$f") starts $1, which does not exist" ;;
+          *) [ -x "$sys/sw/bin/$1" ] || [ -x "${user.home.path}/bin/$1" ] || fail "$(basename "$f") starts $1, which is not installed" ;;
+        esac
+      done
+    done
+    ok "all $entries launcher entries start something"
+
     # Replaced, so absent: Dux 2.2 runs every app on dux-qt-runtime instead of Quickshell, Dux
     # Edit replaces GNOME Text Editor, and Dux Settings configures fcitx5 instead of its
     # separate tool (input-method.nix).
     old=$(grep -E -- '-(quickshell|fcitx5-configtool|gnome-text-editor)-[0-9]' ${closure}/store-paths || true)
     [ -z "$old" ] || fail "replaced packages in the system: $old"
     ok "no Quickshell, fcitx5-configtool or GNOME Text Editor"
+
+    # One tool for each job. Dux GOP is the system monitor, nano and Dux Edit are the plain
+    # editors, Disk Usage Analyzer shows what takes the space.
+    [ -x $sys/sw/bin/dgop ] || fail "dgop is missing"
+    for tool in htop btop vim ncdu duf eza glow lazygit; do
+      [ ! -e $sys/sw/bin/$tool ] && [ ! -e ${user.home.path}/bin/$tool ] || fail "$tool does what another tool here does"
+    done
+    ok "one tool for each job"
 
     # Exactly one session: niri. No second desktop environment.
     sessions=$(cd ${config.services.displayManager.sessionData.desktops}/share && ls wayland-sessions xsessions 2>/dev/null | grep '\.desktop$' || true)
@@ -136,7 +162,16 @@ pkgs.runCommand "policy"
     # greetd stacks the login service (substack/include), which carries pam_gnome_keyring.
     grep -qE "^auth +substack +login" $etc/pam.d/greetd || fail "greetd does not stack login"
     grep -q pam_gnome_keyring $etc/pam.d/login || fail "login does not unlock the keyring"
+    # A script, or a user with the lid closed, must not wait half a minute for a finger.
+    grep -qE 'pam_fprintd\.so .*timeout=10( |$)' $etc/pam.d/sudo || fail "sudo waits too long for a finger"
     ok "PAM ordering"
+
+    # Docker starts when it is used, never by itself, and with it every container that asks to
+    # be restarted.
+    for unit in docker-prune.timer multi-user.target.wants/docker.service; do
+      [ ! -e $etc/systemd/system/$unit ] || fail "$unit starts Docker"
+    done
+    ok "Docker waits until it is used"
 
     # Nothing listens remotely by default.
     [ ! -e $etc/systemd/system/sshd.service ] || fail "sshd enabled"

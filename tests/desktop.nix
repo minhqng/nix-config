@@ -34,6 +34,10 @@ pkgs.testers.runNixOSTest {
             "busctl --user status org.freedesktop.Notifications | grep -E '^CommandLine=.*/libexec/dms qs '"
         )
         as_user("notify-send 'VM test' 'Notification delivered'")
+        # Until niri frees the frames of a locked screen that is off, Dux must not draw them
+        # with its render control (dux.nix): it filled the memory within half an hour.
+        shell = "$(systemctl --user show -P MainPID dms.service)"
+        as_user(f"pgrep -P {shell} -f 'dms qs' | xargs -I{{}} cat /proc/{{}}/environ | tr '\\0' '\\n' | grep -qx QS_DISABLE_RENDER_CONTROL=1")
         # Dux Icons (a managed key): the shell builds the pack from the theme, with Adwaita
         # and hicolor behind it for the icons it does not draw, and sets it for GTK (dconf;
         # `gsettings` finds no schemas in this shell) and Qt.
@@ -381,8 +385,71 @@ pkgs.testers.runNixOSTest {
             ' && test ! -e "$stub/asked"'
         )
         as_user("systemctl --user is-active --quiet display-menu-test.service")
-        machine.send_key("esc")
-        wait_as_user("! systemctl --user is-active --quiet display-menu-test.service", timeout=30)
+
+        # On a slow machine the menu is not on the screen yet, and a key pressed before it is
+        # goes elsewhere.
+        def dismissed(_) -> bool:
+            machine.send_key("esc")
+            machine.sleep(1)
+            unit = "systemctl --user is-active --quiet display-menu-test.service"
+            return machine.execute(user_cmd(unit))[0] != 0
+
+        retry(dismissed, timeout_seconds=60)
+
+    with subtest("copied text outlives its app"):
+        wait_user_unit("wl-clip-persist.service")
+        as_user("systemd-run --user --quiet --collect --unit=copy -- $(command -v wl-copy) --foreground 'Tiếng Việt'")
+        wait_as_user('[ "$(wl-paste --no-newline)" = "Tiếng Việt" ]', timeout=15)
+        machine.sleep(1)
+        as_user("systemctl --user stop copy.service || true")
+        machine.sleep(1)
+        assert as_user("wl-paste --no-newline") == "Tiếng Việt"
+
+    with subtest("files and links open in the right app"):
+        for kind, wanted in {
+            "x-scheme-handler/mailto": "mail.desktop",
+            "text/x-tex": "dev.duxlabs.edit.desktop",
+            "application/x-tiled-tsx": "dev.duxlabs.edit.desktop",
+            "application/x-ipynb+json": "code.desktop",
+            "video/matroska": "mpv.desktop",
+            "audio/vnd.wave": "org.gnome.Decibels.desktop",
+        }.items():
+            got = as_user(f"xdg-mime query default {shlex.quote(kind)}").strip()
+            assert got == wanted, f"{kind} opens {got}"
+        for kind in ["Word document.docx", "Excel workbook.xlsx", "PowerPoint presentation.pptx"]:
+            as_user(f'test -w "$HOME/Templates/{kind}"')
+
+    with subtest("light and dark reach the terminal's programs"):
+        for mode in ["light", "dark"]:
+            as_user(f"dms ipc call theme {mode}")
+            wait_as_user(f"[ $(desktop-mode) = {mode} ]", timeout=20)
+            shown = as_user(f"fastfetch --config ~/.config/fastfetch/showcase-{mode}.jsonc --logo none")
+            assert "NixOS" in shown and mode.capitalize() in shown, shown
+
+    with subtest("showcase: terminals of every shape on the wallpaper, and back"):
+        focused = "niri msg --json workspaces | jq '.[] | select(.is_focused).id'"
+        before = as_user(focused)
+        assert not (said := as_user("showcase 2>&1")), said  # as when a window has not found its place
+        windows = json.loads(as_user("niri msg --json windows"))
+        mine = {w["title"]: w["layout"] for w in windows if w["app_id"] == "io.github.minhqng.showcase"}
+        assert len(mine) == 6, sorted(mine)
+        # On a slow machine too, every window has the size that was asked for: the capsules are
+        # narrow, and none covers another.
+        assert mine["Showcase: matrix"]["tile_size"][0] < 200 > mine["Showcase: sea"]["tile_size"][1], mine
+        rects = [(*layout["tile_pos_in_workspace_view"], *layout["tile_size"]) for layout in mine.values()]
+        for index, (x, y, w, h) in enumerate(rects):
+            for a, b, c, d in rects[index + 1 :]:
+                assert x + w <= a or a + c <= x or y + h <= b or b + d <= y, f"{rects} overlap"
+        machine.sleep(12)
+        machine.screenshot("08-showcase")
+        # A program that fails takes its window with it, and the sea would only be calm.
+        still = as_user("niri msg --json windows | jq -r '.[].title | select(startswith(\"Showcase: \"))'")
+        assert sorted(still.splitlines()) == sorted(mine), still
+        as_user("pgrep -f '[c]ava -p'")
+        as_user("showcase")  # the same command ends it
+        wait_as_user("! niri msg --json windows | grep -q minhqng.showcase", timeout=20)
+        wait_as_user("! pgrep -x 'rmatrix|cbonsai'", timeout=10)
+        assert as_user(focused) == before
 
     with subtest("no failed units"):
         print(machine.succeed("systemctl --failed --no-legend"))

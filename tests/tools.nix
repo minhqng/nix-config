@@ -1,10 +1,13 @@
 { pkgs, self }:
 
 # Behaviour of the repository's command-line tools that needs no session: the font importer
-# (copying, idempotence, listing, removal) and what the touchpad gestures make of awkward
-# hands. The others run in the VM tests.
+# (copying, idempotence, listing, removal), what the touchpad gestures make of awkward hands,
+# the showcase's arrangement and programs, the terminal's settings on battery, and the
+# interactive shell with the user's files. The others run in the VM tests.
 let
-  inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) import-windows-fonts;
+  host = self.nixosConfigurations.inspiron-7620;
+  user = host.config.home-manager.users.${host.config.workstation.user.name};
+  inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) import-windows-fonts showcase;
 in
 pkgs.runCommand "tools"
   {
@@ -43,5 +46,33 @@ pkgs.runCommand "tools"
     [ -z "$(import-windows-fonts --list)" ]
 
     python3 ${./touchpad-frames.py} ${../pkgs/touchpad-gestures/touchpad-gestures.py}
+    python3 ${./showcase-windows.py} ${../pkgs/showcase/showcase.py} \
+      ${../modules/home/desktop/niri.kdl} ${showcase}/bin/showcase
+    # (The build's own bash has no line editing.)
+    PATH=${pkgs.bashInteractive}/bin:$PATH GHOSTTY_RESOURCES_DIR=${pkgs.ghostty}/share/ghostty \
+      python3 ${./interactive-shell.py} ${user.home-files}
+
+    # Ghostty's trail: off on battery, back on mains, and asked again when UPower comes back.
+    mkdir stub
+    cat >stub/gdbus <<'EOF'
+    #!${pkgs.runtimeShell}
+    echo "The name org.freedesktop.UPower is owned by :1.5"; sleep 1
+    echo "PropertiesChanged ('org.freedesktop.UPower', {'OnBattery': <true>}, @as [])"; sleep 1
+    echo "PropertiesChanged ('org.freedesktop.UPower', {'OnBattery': <false>}, @as [])"; sleep 1
+    touch $HOME/on-battery
+    echo "The name org.freedesktop.UPower is owned by :1.9"; sleep 1
+    EOF
+    cat >stub/busctl <<'EOF'
+    #!${pkgs.runtimeShell}
+    case $* in
+      get-property*) [ -e $HOME/on-battery ] && echo "b true" || echo "b false" ;;
+      *reload-config*) [ -e $HOME/.config/ghostty/power.conf ] && echo off || echo on ;;
+    esac >>$([ "$1" = get-property ] && echo /dev/stdout || echo $HOME/reloads)
+    EOF
+    chmod +x stub/*
+    PATH=$PWD/stub:$PATH bash ${../pkgs/terminal-power/terminal-power.sh}
+    [ "$(tr '\n' ' ' <$HOME/reloads)" = "off on off " ] || { cat $HOME/reloads; exit 1; }
+    grep -qx "custom-shader =" $HOME/.config/ghostty/power.conf
+    echo "terminal-power: off on battery, on on mains, asked again after a restart of UPower"
     touch $out
   ''
