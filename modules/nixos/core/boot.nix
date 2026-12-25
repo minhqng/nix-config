@@ -77,22 +77,23 @@ in
     loader = {
       systemd-boot = {
         enable = true;
-        # ESP is 2 GiB. A generation costs at most one kernel + initrd (~60 MiB with a
-        # new kernel, ~0 when the kernel is shared), so 20 entries stay well below 1.5 GiB.
-        configurationLimit = 20;
+        # How many generations the menu offers; garbage collection always keeps these (nix.nix).
+        # The builder lists the newest ones, whether or not any of them has ever started: with 3,
+        # a third attempt at a change would push the last one that works out of the menu. Two
+        # more cost next to nothing, because generations on the same inputs share almost all of
+        # their files, and at most 57 MiB each on the 2 GiB ESP.
+        configurationLimit = 5;
         # Editing the kernel command line at the menu would allow `init=/bin/sh` bypasses.
         editor = false;
         consoleMode = "max";
       };
 
       efi.canTouchEfiVariables = true;
-      # Hidden menu: boot straight into the newest generation (a visible 3 s menu was a
-      # fifth of the boot). Holding Space during start-up shows it for older generations;
-      # Windows starts from F12 or Dux's power menu ("Restart to Windows").
-      # systemd-boot prefers the LoaderConfigTimeout EFI variable (written by
-      # `bootctl set-timeout` and the menu's timeout keys) to this value in loader.conf;
-      # `bootctl set-timeout ""` removes it (systemd-boot(7), bootctl(1)).
-      timeout = 0;
+      # Two seconds to choose an older generation; any key stops the clock. Windows starts from
+      # F12 or Dux's power menu ("Reboot to Windows Boot Manager"). systemd-boot prefers the EFI
+      # variable LoaderConfigTimeout, which the menu's own timeout keys and `bootctl set-timeout`
+      # write, to this value; `bootctl set-timeout ""` removes it (systemd-boot(7), bootctl(1)).
+      timeout = 2;
     };
 
     initrd = {
