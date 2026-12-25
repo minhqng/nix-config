@@ -15,6 +15,7 @@ pkgs.runCommand "tools"
       import-windows-fonts
       pkgs.fontconfig.bin
       pkgs.python3
+      pkgs.sqlite
     ];
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ ]; };
   }
@@ -51,6 +52,18 @@ pkgs.runCommand "tools"
     # (The build's own bash has no line editing.)
     PATH=${pkgs.bashInteractive}/bin:$PATH GHOSTTY_RESOURCES_DIR=${user.programs.ghostty.package}/share/ghostty \
       python3 ${./interactive-shell.py} ${user.home-files}
+
+    # The calendar runs from login only when it holds something, or when that cannot be told.
+    calendar=$XDG_DATA_HOME/dankcal/dankcal.db
+    in_use=${host.config.systemd.user.services.dcal.serviceConfig.ExecCondition}
+    if $in_use; then echo "no calendar, but it would start"; exit 1; fi
+    mkdir -p "$(dirname "$calendar")"
+    sqlite3 "$calendar" "CREATE TABLE accounts(id); CREATE TABLE calendars(id); CREATE TABLE events(id); CREATE TABLE tasks(id)"
+    if $in_use; then echo "an empty calendar would start"; exit 1; fi
+    sqlite3 "$calendar" "INSERT INTO tasks VALUES (1)"
+    $in_use
+    sqlite3 "$calendar" "DELETE FROM tasks; DROP TABLE accounts"
+    $in_use
 
     # Ghostty's trail: off on battery, back on mains, and asked again when UPower comes back.
     mkdir stub

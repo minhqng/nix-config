@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 # Dux Modular Shell and its official companion applications, from nixpkgs (tagged
 # upstream releases built by Hydra) rather than the upstream git flakes. Until the pinned
@@ -12,7 +12,8 @@
 #                    clipboard history, night light, wallpaper + matugen theming
 #   dfiles.service   file manager, org.freedesktop.FileManager1, portal FileChooser
 #   dsearch.service  file index for the launcher and Dux Files
-#   dcal.service     calendar sync and reminders (calendar backend for the shell)
+#   dcal.service     calendar sync and reminders (calendar backend for the shell); starts at
+#                    login only when the calendar holds something
 #
 # Dux GOP (`dgop`) is the system monitor library behind the bar's CPU, memory and disk
 # widgets and the process list; the shell has it built in. The package adds it as a
@@ -28,6 +29,17 @@ let
     blocked_commands = [ "setup" ];
     message = "This workstation is managed declaratively from ~/nix-config (NixOS). Change it there and rebuild; per-user preferences remain available in Settings.";
   };
+
+  # Without an account, a calendar, an event or a task there is nothing to synchronise or to
+  # remind of, and the hidden calendar takes 100 MB. An unreadable database counts as in use.
+  calendarInUse = pkgs.writeShellScript "calendar-in-use" ''
+    db=''${XDG_DATA_HOME:-$HOME/.local/share}/dankcal/dankcal.db
+    [ -e "$db" ] || exit 1
+    rows=$(${lib.getExe pkgs.sqlite} -readonly "$db" "SELECT count(*) FROM (
+      SELECT 1 FROM accounts UNION ALL SELECT 1 FROM calendars
+      UNION ALL SELECT 1 FROM events UNION ALL SELECT 1 FROM tasks)") || exit 0
+    [ "$rows" -gt 0 ]
+  '';
 in
 {
   imports = [ ./dux-backport.nix ];
@@ -58,6 +70,9 @@ in
     # Opens and saves root-owned files through pkexec, like Dux Files.
     dux-edit.enable = true;
   };
+
+  # The Calendar entry of the launcher (`dcal open`) starts it whenever it does not run.
+  systemd.user.services.dcal.serviceConfig.ExecCondition = calendarInUse;
 
   environment.etc."dms/cli-policy.json".text = builtins.toJSON cliPolicy;
 

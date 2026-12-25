@@ -24,7 +24,7 @@ pkgs.testers.runNixOSTest {
   + session.signIn
   + ''
     with subtest("Dux Shell and companion services own the session"):
-        for unit in ["dms.service", "dfiles.service", "dcal.service"]:
+        for unit in ["dms.service", "dfiles.service"]:
             wait_user_unit(unit)
         print(as_user("niri msg version"))
         # Notifications are served by the shell's interface process (`dms qs`, dux-qt-runtime
@@ -176,6 +176,14 @@ pkgs.testers.runNixOSTest {
         spent = terminal_seconds() - before
         print(f"processor time in 5 s of rest: {spent:.2f} s")
         assert spent < 7, f"the terminal took {spent:.2f} s of processor time in 5 s of rest"
+
+    with subtest("an empty calendar does not run from login, and opens when it is asked for"):
+        assert as_user("systemctl --user show -P Result dcal.service").strip() == "exec-condition"
+        machine.fail("pgrep -f libexec/dcal")
+        as_user("niri msg action spawn -- dcal open")
+        wait_as_user("niri msg --json windows | jq -e 'any(.[]; .app_id == \"dev.duxlabs.calendar\")'", timeout=60)
+        as_user("dcal kill")
+        wait_as_user("! niri msg --json windows | jq -e 'any(.[]; .app_id == \"dev.duxlabs.calendar\")'")
 
     with subtest("German (US): Right Alt types umlauts through fcitx5"):
         # Real key codes (QEMU) through niri's US keymap, fcitx5's de(us) key state and
