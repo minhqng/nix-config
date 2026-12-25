@@ -126,6 +126,13 @@ in
     tmp.cleanOnBoot = true;
   };
 
+  # PID 1 stops handling mounts for the rest of a second once it has seen five of them, and the
+  # kernel's own file systems use those up. /boot, /home and /run/wrappers then waited 0.75 s at
+  # every boot with their devices ready, and the login screen with them (SYSTEMD_DEFAULT_… in
+  # systemd's docs/ENVIRONMENT.md). Stage 1 did the same to the root file system.
+  systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "100";
+  boot.initrd.systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "100";
+
   # Dual boot: Windows lives on its own ESP. It is reached through the firmware one-shot
   # menu (F12) or Dux's power menu "Reboot to <entry>" (EFI BootNext through pkexec, see
   # desktop/dux.nix; added under Settings → Power & Sleep → Reboot targets), which needs
