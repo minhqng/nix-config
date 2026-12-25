@@ -71,7 +71,9 @@ in
     dux-edit.enable = true;
   };
 
-  # The Calendar entry of the launcher (`dcal open`) starts it whenever it does not run.
+  # The Calendar entry of the launcher (`dcal open`) starts it whenever it does not run. The
+  # shell looks for it only in the first 100 seconds of a session, so its calendar card shows a
+  # first event or account from the next login on.
   systemd.user.services.dcal.serviceConfig.ExecCondition = calendarInUse;
 
   environment.etc."dms/cli-policy.json".text = builtins.toJSON cliPolicy;

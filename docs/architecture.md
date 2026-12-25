@@ -75,7 +75,7 @@ both system and user configuration.
 | Audio and video | PipeWire + WirePlumber | |
 | Printing, scanning | CUPS + cups-browsed, ipp-usb, SANE airscan | Dux printer panel via cups-pk-helper |
 | Search index | Dux Search (`dsearch.service`) | |
-| Calendar | Dux Calendar (`dcal.service`) | From login only when it holds something; the launcher opens it at any time |
+| Calendar | Dux Calendar (`dcal.service`) | From login only when it holds something; the launcher opens it at any time, and the shell's calendar card follows from the next login |
 | X11 apps | xwayland-satellite (started by niri on demand) | |
 | Display modes | `display-mode` (wl-mirror + niri IPC) | Changes are transient; Dux owns saved layouts |
 | Screenshots, annotation, colour picker | Dux Shell (`dms screenshot`, `dms color`) | `screen-capture` adds the toolbar (a Dux plugin) and text recognition |
