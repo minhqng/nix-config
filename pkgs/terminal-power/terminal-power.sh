@@ -1,10 +1,10 @@
 # shellcheck shell=bash
 # terminal-power: no cursor trail in Ghostty while the laptop runs on its battery.
 #
-# Ghostty draws a custom shader without pause while a terminal has the focus, and niri every
-# one of those frames again, whether the cursor moves or not. Ghostty has no setting that
-# depends on the power source, so this keeps a file that its configuration includes
-# (modules/home/apps/terminal.nix) and has it read again when the source changes.
+# Ghostty draws the trail 60 times a second while someone types, and niri every one of those
+# frames again: a third of the GPU. Ghostty has no setting that depends on the power source, so
+# this keeps a file that its configuration includes (modules/home/apps/terminal.nix) and has it
+# read again when the source changes.
 
 set -euo pipefail
 

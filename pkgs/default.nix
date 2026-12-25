@@ -5,7 +5,8 @@
 }:
 
 # Repository-local packages. Exposed as `pkgs.workstation.*` through overlays.default
-# (plus the drop-in `fcitx5-lotus`, `claude-code` and Dux overrides) and as flake `packages`.
+# (plus the drop-in `fcitx5-lotus`, `claude-code`, `ghostty` and Dux overrides) and as flake
+# `packages`.
 let
   pythonProgram = pkgs.callPackage ./python-program.nix { };
   tileIcon = pkgs.callPackage ./tile-icon.nix { };
@@ -32,6 +33,7 @@ in
   workstation = local;
   fcitx5-lotus = pkgs.callPackage ./fcitx5-lotus.nix { inherit (prev) fcitx5-lotus; };
   claude-code = pkgs.callPackage ./claude-code { inherit (prev) claude-code; };
+  ghostty = pkgs.callPackage ./ghostty { inherit (prev) ghostty; };
 }
 // import ./dux {
   inherit (prev) lib;

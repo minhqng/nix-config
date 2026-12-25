@@ -49,7 +49,7 @@ pkgs.runCommand "tools"
     python3 ${./showcase-windows.py} ${../pkgs/showcase/showcase.py} \
       ${../modules/home/desktop/niri.kdl} ${showcase}/bin/showcase
     # (The build's own bash has no line editing.)
-    PATH=${pkgs.bashInteractive}/bin:$PATH GHOSTTY_RESOURCES_DIR=${pkgs.ghostty}/share/ghostty \
+    PATH=${pkgs.bashInteractive}/bin:$PATH GHOSTTY_RESOURCES_DIR=${user.programs.ghostty.package}/share/ghostty \
       python3 ${./interactive-shell.py} ${user.home-files}
 
     # Ghostty's trail: off on battery, back on mains, and asked again when UPower comes back.

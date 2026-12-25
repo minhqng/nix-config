@@ -10,7 +10,7 @@ writeShellApplication {
   runtimeInputs = [ glib ]; # gdbus
   text = builtins.readFile ./terminal-power.sh;
   meta = {
-    description = "Rests Ghostty's cursor trail while on battery";
+    description = "Switches Ghostty's cursor trail off while on battery";
     platforms = lib.platforms.linux;
   };
 }

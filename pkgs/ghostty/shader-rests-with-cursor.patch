@@ -1,0 +1,26 @@
+Stop the custom shader's animation loop when the cursor rests.
+
+custom-shader-animation redraws a focused terminal every 8 ms, faster than the display shows
+frames, whether the shader has something to show or not, and the compositor redraws with it. A
+shader that only animates the cursor's movement has nothing to show once that is over. The loop
+asks animationWake() after every frame and starts again with the next change of the terminal's
+contents.
+
+--- a/src/renderer/generic.zig
++++ b/src/renderer/generic.zig
+@@ -1141,7 +1141,14 @@
+                 break :shader switch (self.config.custom_shader_animation) {
+                     .false => null,
+                     .always => draw_interval_ms,
+-                    .true => if (self.focused) draw_interval_ms else null,
++                    // Only for 0.2 s after the cursor has moved: the trail is
++                    // over after 0.15 s, and later frames all look the same.
++                    .true => if (self.focused and
++                        self.custom_shader_uniforms.time -
++                            self.custom_shader_uniforms.cursor_change_time < 0.2)
++                        draw_interval_ms
++                    else
++                        null,
+                 };
+             };
+ 

@@ -159,6 +159,20 @@ pkgs.testers.runNixOSTest {
         machine.sleep(3)
         machine.screenshot("03-terminal")
 
+    with subtest("a terminal at rest is not drawn again and again"):
+        # The cursor trail's animation ends with the trail (pkgs/ghostty). Left to itself, it
+        # takes all the processor time that software rendering can get: 11 s against 1 s here.
+        # CI's runner needs two to three times as much for the same work, hence the wide limit.
+        def terminal_seconds():
+            stat = machine.succeed("cat /proc/$(pgrep -o -x .ghostty-wrappe)/stat")
+            return sum(map(int, stat.rpartition(")")[2].split()[11:13])) / 100
+
+        before = terminal_seconds()
+        machine.sleep(5)
+        spent = terminal_seconds() - before
+        print(f"processor time in 5 s of rest: {spent:.2f} s")
+        assert spent < 7, f"the terminal took {spent:.2f} s of processor time in 5 s of rest"
+
     with subtest("German (US): Right Alt types umlauts through fcitx5"):
         # Real key codes (QEMU) through niri's US keymap, fcitx5's de(us) key state and
         # text-input-v3 into Ghostty: German is the input method active at login.

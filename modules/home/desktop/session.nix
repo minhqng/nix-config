@@ -94,7 +94,7 @@ in
       command = lib.getExe pkgs.workstation.removable-drives;
     };
 
-    # The terminal's cursor trail rests while the laptop runs on its battery.
+    # No cursor trail in the terminal while the laptop runs on its battery.
     terminal-power = sessionService {
       description = "Terminal effects by power source";
       command = lib.getExe pkgs.workstation.terminal-power;

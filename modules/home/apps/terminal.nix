@@ -52,9 +52,10 @@ in
       cursor-style-blink = true;
       adjust-cursor-thickness = 1; # one pixel more than the font's stroke
 
-      # Cursor trail. While a window has the focus Ghostty draws it without pause, moving or
-      # not, and niri with it: a sixth of the GPU. So it rests on battery: terminal-power
-      # (modules/home/desktop/session.nix) writes the file below, which switches it off.
+      # Cursor trail. Ghostty draws it for 0.2 s after every move of the cursor
+      # (pkgs/ghostty; as released, for as long as the window has the focus), and niri with it.
+      # Whoever types moves it all the time, which takes a third of the GPU, so it is off on
+      # battery: terminal-power (modules/home/desktop/session.nix) writes the file below.
       custom-shader = "${./ghostty/cursor-trail.glsl}";
       custom-shader-animation = true;
       config-file = "?${config.xdg.configHome}/ghostty/power.conf";
