@@ -1,6 +1,6 @@
 // Boot splash script for the nixos-chase frames (github:DanielTallon/nix-packages), laid
 // out for this laptop. It replaces the package's own nixos-chase.script; the package's
-// build fills in the same placeholders, and boot.nix adds the frame table and the frame
+// build fills in the same placeholders, and default.nix adds the frame table and the frame
 // to start on.
 //
 // Adapted from nixos-chase.script (frame loop and prompt code from

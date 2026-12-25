@@ -6,6 +6,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./speakers.nix
     ./storage.nix
     ../../modules/nixos
   ];

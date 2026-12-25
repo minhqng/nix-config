@@ -18,7 +18,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # The "nixos-chase" Plymouth splash (modules/nixos/core/boot.nix). Source only: its
+    # The "nixos-chase" Plymouth splash (pkgs/boot-splash). Source only: its
     # package is built with this nixpkgs, so the flake's own inputs never enter the lock.
     nix-packages = {
       url = "github:DanielTallon/nix-packages";
@@ -34,7 +34,8 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       localPackages = import ./pkgs { inherit pkgs; };
-      # The helper tools plus the drop-in updates of nixpkgs packages (fcitx5-lotus, Dux).
+      # The helper tools plus the drop-in updates of nixpkgs packages (fcitx5-lotus, Dux)
+      # and Ghostty with its patch.
       # claude-code is unfree: plain legacyPackages refuses to evaluate it, so it is built only
       # through the host's nixpkgs, which allows it by name (modules/nixos/core/nixpkgs.nix).
       packages =
