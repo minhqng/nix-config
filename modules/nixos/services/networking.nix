@@ -17,6 +17,10 @@
     settings.connectivity.uri = "http://nmcheck.gnome.org/check_network_status.txt";
   };
 
+  # No modem in this machine. The NetworkManager module installs ModemManager, and GeoClue
+  # (desktop/dux.nix) would start it at every sign-in to ask it for a position.
+  networking.modemmanager.enable = false;
+
   services = {
     resolved = {
       enable = true;
