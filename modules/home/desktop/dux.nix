@@ -98,11 +98,14 @@ let
     monoFontFamily = palette.fonts.mono;
     clockFormat = "24h";
 
-    # Idle policy in seconds (values from Dux's allowed list). Plugged in: screen off
-    # after 10 min, lock after 15, suspend after 20. On battery: screen off and lock after
-    # 5 min, suspend after 15. Video playback and meetings inhibit idle (ScreenSaver API).
-    acMonitorTimeout = 600;
-    acLockTimeout = 900;
+    # Idle policy in seconds (values from Dux's allowed list). Dux starts its timers again when
+    # it locks, so the suspend comes that long after the lock, not after the last input. Plugged
+    # in: lock after 10 min, screen off 15 s later, suspend 20 min after the lock. On battery:
+    # lock and screen off after 5 min, suspend 15 min after the lock. Video playback and meetings
+    # inhibit idle (ScreenSaver API), and so does Keep Awake.
+    acLockTimeout = 600;
+    acMonitorTimeout = 900; # counts only while the session is not locked
+    acPostLockMonitorTimeout = 15;
     acSuspendTimeout = 1200;
     batteryMonitorTimeout = 300;
     batteryLockTimeout = 300;

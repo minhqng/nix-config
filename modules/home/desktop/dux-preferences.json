@@ -34,7 +34,7 @@
         {
           "clockCompactMode": false,
           "clockDateOrder": "timeFirst",
-          "clockNotificationBadge": false,
+          "clockNotificationBadge": true,
           "enabled": true,
           "id": "clock"
         },
