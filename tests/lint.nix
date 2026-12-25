@@ -8,7 +8,6 @@ pkgs.runCommand "lint"
       deadnix
       shellcheck
       actionlint
-      findutils
       python3
     ];
   }

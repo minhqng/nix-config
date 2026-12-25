@@ -5,8 +5,9 @@
   pkgs,
 }:
 
-# `nix flake check` runs all of these. The VM test is the slowest (several minutes);
-# run it alone with `nix build .#checks.x86_64-linux.desktop -L`.
+# `nix flake check` runs all of these. The VM tests (desktop, interaction, splash) are the
+# slowest, up to four minutes each; run one alone with
+# `nix build .#checks.x86_64-linux.desktop -L`.
 let
   host = self.nixosConfigurations.inspiron-7620;
 in
@@ -19,7 +20,7 @@ in
   # Character-by-character fallback through the real font set and generated configuration.
   fonts = import ./fonts.nix { inherit pkgs lib host; };
 
-  # The font importer (pure, no session needed).
+  # What needs no session: the font importer, the gestures, the showcase, the shell.
   tools = import ./tools.nix { inherit pkgs self; };
 
   # WCAG contrast of every text role in the Mineral Jade palette.

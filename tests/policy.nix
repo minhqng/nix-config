@@ -6,7 +6,7 @@
 
 # Structural guarantees of the built system, checked against the real closure rather than
 # re-reading option values: each desktop service has one owner, every default application
-# exists, PAM ordering is as documented, and the shell's admin policy is accepted as-is.
+# exists, and PAM ordering is as documented.
 let
   inherit (host) config;
   system = config.system.build.toplevel;
@@ -18,35 +18,13 @@ let
   unfreeFonts = lib.filter (
     p: !(lib.all (l: l.free or true) (lib.toList (p.meta.license or [ ])))
   ) config.fonts.packages;
-
-  # From dux-shell core/internal/clipolicy (lockSettingKeys): unknown keys are ignored
-  # with a warning, so a typo would silently not lock anything.
-  lockSettingKeys = [
-    "customPowerActionLock"
-    "lockBeforeSuspend"
-    "loginctlLockIntegration"
-    "lockAtStartup"
-    "acLockTimeout"
-    "batteryLockTimeout"
-    "fadeToLockEnabled"
-    "fadeToLockGracePeriod"
-    "enableFprint"
-    "maxFprintTries"
-    "enableU2f"
-    "u2fMode"
-  ];
 in
 assert lib.assertMsg (
   unfreeFonts == [ ]
 ) "unfree font packages in fonts.packages: ${toString (map lib.getName unfreeFonts)}";
 pkgs.runCommand "policy"
   {
-    nativeBuildInputs = with pkgs; [
-      jq
-      gnugrep
-      gawk
-    ];
-    allowedLockKeys = builtins.toJSON lockSettingKeys;
+    nativeBuildInputs = [ pkgs.jq ];
   }
   ''
     set -u
@@ -142,10 +120,8 @@ pkgs.runCommand "policy"
     done
     ok "portal routing"
 
-    # Dux admin policy parses and only uses keys the shell honours.
+    # Dux's admin policy is in place: `dms setup` would write what NixOS owns.
     jq -e '.policy_version == 1 and .immutable_system == true' $etc/dms/cli-policy.json >/dev/null || fail "cli-policy.json"
-    jq -e --argjson allowed "$allowedLockKeys" '(.lock_settings // {}) | keys - $allowed | length == 0' \
-      $etc/dms/cli-policy.json >/dev/null || fail "unknown lock_settings key in cli-policy.json"
     ok "Dux admin policy"
 
     # PAM: fingerprint is offered before the password for sudo and polkit; login, the

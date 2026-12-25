@@ -18,7 +18,7 @@ MODIFIERS = {"mod": "super", "super": "super", "win": "super", "ctrl": "ctrl",
 DOC_KEYS = {"enter": "return", "esc": "escape", "del": "delete", "pgup": "page_up",
             "pgdn": "page_down", "←": "left", "→": "right", "↑": "up", "↓": "down",
             ",": "comma", ".": "period", "/": "slash", "-": "minus", "=": "equal",
-            "[": "bracketleft", "]": "bracketright", "`": "grave", "backspace": "backspace"}
+            "[": "bracketleft", "]": "bracketright", "`": "grave"}
 
 
 def normalise(combo: str, doc: bool = False) -> tuple:

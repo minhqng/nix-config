@@ -1,7 +1,8 @@
 { inputs, pkgs, ... }:
 
 # The niri + Dux session after signing in (tests/session.nix): service owners, the wallpaper
-# until Dux Shell draws it, portals, input method, terminal, notifications and screen capture.
+# until Dux Shell draws it, portals, input method, terminal, display modes, the clipboard,
+# default applications, light and dark, and the showcase.
 #
 # Interactive debugging:
 #   nix build .#checks.x86_64-linux.desktop.driverInteractive && ./result/bin/nixos-test-driver
@@ -13,14 +14,12 @@ pkgs.testers.runNixOSTest {
   name = "dux-desktop";
   inherit (session) node;
 
-  enableOCR = false;
   globalTimeout = 1800;
 
   nodes.machine = session.machine;
 
   testScript = ''
     import re
-    from datetime import timedelta
   ''
   + session.signIn
   + ''
@@ -35,9 +34,13 @@ pkgs.testers.runNixOSTest {
         )
         as_user("notify-send 'VM test' 'Notification delivered'")
         # Until niri frees the frames of a locked screen that is off, Dux must not draw them
-        # with its render control (dux.nix): it filled the memory within half an hour.
+        # with its render control: it filled the memory within half an hour. dux.nix turns it
+        # on again for the niri that does.
         shell = "$(systemctl --user show -P MainPID dms.service)"
-        as_user(f"pgrep -P {shell} -f 'dms qs' | xargs -I{{}} cat /proc/{{}}/environ | tr '\\0' '\\n' | grep -qx QS_DISABLE_RENDER_CONTROL=1")
+        as_user(
+            "jq -e .renderControlEnabled ~/.config/dms/settings.json || "
+            f"pgrep -P {shell} -f 'dms qs' | xargs -I{{}} cat /proc/{{}}/environ | tr '\\0' '\\n' | grep -qx QS_DISABLE_RENDER_CONTROL=1"
+        )
         # Dux Icons (a managed key): the shell builds the pack from the theme, with Adwaita
         # and hicolor behind it for the icons it does not draw, and sets it for GTK (dconf;
         # `gsettings` finds no schemas in this shell) and Qt.
@@ -48,7 +51,7 @@ pkgs.testers.runNixOSTest {
         as_user("grep -q '^icon_theme=dux-icons-dms-' ~/.config/qt6ct/qt6ct.conf")
         # Dux GOP's command reads the same metrics as the bar's widgets.
         as_user("dgop memory --json | jq -e '.total > 0'")
-        machine.sleep(5)
+        machine.sleep(timedelta(seconds=5))
         machine.screenshot("02-session")
 
     with subtest("key bindings reach commands and Dux IPC functions that exist"):
@@ -113,7 +116,8 @@ pkgs.testers.runNixOSTest {
         preload_log = as_user(journal)
         print(preload_log)
         assert "Showing ${wallpaper} on " in preload_log, "the preloaded wallpaper was not the session's"
-        as_user("! pgrep -x swaybg")
+        # (nixpkgs wraps it: the process is called .swaybg-wrapped.)
+        wait_as_user("! pgrep -f '[s]waybg'", timeout=10)
 
     with subtest("portals: screencast and file chooser"):
         introspect = wait_as_user(
@@ -125,7 +129,7 @@ pkgs.testers.runNixOSTest {
         as_user("busctl --user list --activatable | grep -q org.freedesktop.impl.portal.desktop.dfiles")
 
     with subtest("Fcitx5: German (US) and Lotus"):
-        machine.wait_until_succeeds("pgrep -u ${user} -f bin/fcitx5", timeout=120)
+        machine.wait_until_succeeds("pgrep -u ${user} -f bin/fcitx5", timeout=timedelta(minutes=2))
         fcitx = "busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1"
         wait_as_user(f"{fcitx} AvailableInputMethods | grep -q lotus", timeout=60)
         # The profile Home Manager wrote: German (US) with its own layout (de-us), then Lotus.
@@ -156,7 +160,7 @@ pkgs.testers.runNixOSTest {
     with subtest("terminal opens as a niri window"):
         as_user("niri msg action spawn -- ghostty")
         wait_as_user("niri msg --json windows | grep -q com.mitchellh.ghostty", timeout=60)
-        machine.sleep(3)
+        machine.sleep(timedelta(seconds=3))
         machine.screenshot("03-terminal")
 
     with subtest("a terminal at rest is not drawn again and again"):
@@ -168,7 +172,7 @@ pkgs.testers.runNixOSTest {
             return sum(map(int, stat.rpartition(")")[2].split()[11:13])) / 100
 
         before = terminal_seconds()
-        machine.sleep(5)
+        machine.sleep(timedelta(seconds=5))
         spent = terminal_seconds() - before
         print(f"processor time in 5 s of rest: {spent:.2f} s")
         assert spent < 7, f"the terminal took {spent:.2f} s of processor time in 5 s of rest"
@@ -190,13 +194,13 @@ pkgs.testers.runNixOSTest {
         machine.sleep(pace)
         type_keys("alt_r-a", "alt_r-o", "alt_r-u", "alt_r-s", "shift-alt_r-a", "alt_r-e")
         machine.send_chars(" > /tmp/umlauts\n")
-        machine.wait_until_succeeds("grep -qx 'äöüßÄ€' /tmp/umlauts", timeout=30)
+        machine.wait_until_succeeds("grep -qx 'äöüßÄ€' /tmp/umlauts", timeout=timedelta(seconds=30))
         # AltGr+c is Compose: then , " gives the German low quote.
         machine.send_chars("echo ")
         machine.sleep(pace)
         type_keys("alt_r-c", "comma", "shift-apostrophe")
         machine.send_chars(" > /tmp/compose\n")
-        machine.wait_until_succeeds("grep -qx '„' /tmp/compose", timeout=30)
+        machine.wait_until_succeeds("grep -qx '„' /tmp/compose", timeout=timedelta(seconds=30))
         machine.send_chars("clear\n")
 
     with subtest("key bindings work when pressed"):
@@ -221,7 +225,7 @@ pkgs.testers.runNixOSTest {
             f"--setenv=WAYLAND_DISPLAY=$WAYLAND_DISPLAY -- $(command -v wl-mirror) {output}"
         )
         wait_as_user("niri msg --json windows | grep -q at.yrlf.wl_mirror", timeout=60)
-        machine.sleep(5)
+        machine.sleep(timedelta(seconds=5))
         # Still running: niri accepted the capture request instead of failing it.
         as_user("systemctl --user is-active --quiet wl-mirror-test.service")
         machine.screenshot("04-mirror")
@@ -255,19 +259,17 @@ pkgs.testers.runNixOSTest {
         as_user(f"niri msg output {output} position set 120 80")
         as_user("display-mode external")
         assert as_user(position).strip() == "120,80", as_user(position)
-        as_user("display-mode extend")
-        assert as_user(position).strip() == "120,80", as_user(position)
-        as_user(f"niri msg output {output} position auto")
-        as_user("display-mode external")
         as_user("systemctl --user is-active --quiet display-mode-guard.service")
         assert "mode: external" in as_user("display-mode status")
         as_user("display-mode extend")
+        assert as_user(position).strip() == "120,80", as_user(position)
         as_user("! systemctl --user is-active --quiet display-mode-guard.service")
         assert "mode: extend" in as_user("display-mode status")
+        as_user(f"niri msg output {output} position auto")
         # Guard path for an unplugged display: restores the layout and exits on its own.
         as_user("timeout 20 display-mode --output HDMI-A-9 watch external")
-        # The output is still usable afterwards.
-        wait_as_user(f"niri msg --json outputs | grep -q '\"{output}\"'", timeout=10)
+        # The VM's own output is still on (niri lists one that is off as well).
+        wait_as_user(f"niri msg --json outputs | jq -e '.\"{output}\".logical'", timeout=10)
         # Guard path for a mirror whose wl-mirror is gone for good: falls back to Extend and
         # exits on its own instead of leaving the display parked with nothing on it.
         as_user(f"timeout 20 display-mode --output {output} watch mirror")
@@ -286,7 +288,7 @@ pkgs.testers.runNixOSTest {
             "systemd-run --user --quiet --collect --unit=guard-test "
             f"-- $(command -v display-mode) --output {output} watch mirror"
         )
-        machine.sleep(12)  # past the first stop hook (3-6 s) and restart (7 s)
+        machine.sleep(timedelta(seconds=12))  # past the first stop hook (3-6 s) and restart (7 s)
         as_user("systemctl --user is-active --quiet guard-test.service")
         wait_as_user("! systemctl --user is-active --quiet guard-test.service", timeout=40)
         as_user("! systemctl --user is-active --quiet display-mode-mirror.service")
@@ -295,12 +297,12 @@ pkgs.testers.runNixOSTest {
         lock = "$XDG_RUNTIME_DIR/display-mode/mode.lock"
         as_user(
             "systemd-run --user --quiet --collect --unit=mode-lock-holder "
-            f'-- flock "{lock}" sleep 8'
+            f'-- flock "{lock}" sleep 60'
         )
         wait_as_user(f'! flock --nonblock "{lock}" true', timeout=10)
         # Waits for the change in progress instead of running alongside it.
         as_user("timeout 3 display-mode extend; test $? -eq 124")
-        wait_as_user("! systemctl --user is-active --quiet mode-lock-holder.service", timeout=20)
+        as_user("systemctl --user stop mode-lock-holder.service")
         as_user("timeout 10 display-mode extend")
 
     with subtest("display-mode: Do Not Disturb is held while mirroring"):
@@ -404,19 +406,19 @@ pkgs.testers.runNixOSTest {
         # goes elsewhere.
         def dismissed(_) -> bool:
             machine.send_key("esc")
-            machine.sleep(1)
+            machine.sleep(timedelta(seconds=1))
             unit = "systemctl --user is-active --quiet display-menu-test.service"
             return machine.execute(user_cmd(unit))[0] != 0
 
-        retry(dismissed, timeout_seconds=60)
+        retry(dismissed, timeout=timedelta(minutes=1))
 
     with subtest("copied text outlives its app"):
         wait_user_unit("wl-clip-persist.service")
         as_user("systemd-run --user --quiet --collect --unit=copy -- $(command -v wl-copy) --foreground 'Tiếng Việt'")
         wait_as_user('[ "$(wl-paste --no-newline)" = "Tiếng Việt" ]', timeout=15)
-        machine.sleep(1)
+        machine.sleep(timedelta(seconds=1))
         as_user("systemctl --user stop copy.service || true")
-        machine.sleep(1)
+        machine.sleep(timedelta(seconds=1))
         assert as_user("wl-paste --no-newline") == "Tiếng Việt"
 
     with subtest("files and links open in the right app"):
@@ -454,7 +456,7 @@ pkgs.testers.runNixOSTest {
         for index, (x, y, w, h) in enumerate(rects):
             for a, b, c, d in rects[index + 1 :]:
                 assert x + w <= a or a + c <= x or y + h <= b or b + d <= y, f"{rects} overlap"
-        machine.sleep(12)
+        machine.sleep(timedelta(seconds=12))
         machine.screenshot("08-showcase")
         # A program that fails takes its window with it, and the sea would only be calm.
         still = as_user("niri msg --json windows | jq -r '.[].title | select(startswith(\"Showcase: \"))'")

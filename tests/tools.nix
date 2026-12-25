@@ -66,8 +66,8 @@ pkgs.runCommand "tools"
     #!${pkgs.runtimeShell}
     case $* in
       get-property*) [ -e $HOME/on-battery ] && echo "b true" || echo "b false" ;;
-      *reload-config*) [ -e $HOME/.config/ghostty/power.conf ] && echo off || echo on ;;
-    esac >>$([ "$1" = get-property ] && echo /dev/stdout || echo $HOME/reloads)
+      *reload-config*) ([ -e $HOME/.config/ghostty/power.conf ] && echo off || echo on) >>$HOME/reloads ;;
+    esac
     EOF
     chmod +x stub/*
     PATH=$PWD/stub:$PATH bash ${../pkgs/terminal-power/terminal-power.sh}

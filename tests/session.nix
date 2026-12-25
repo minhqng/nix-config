@@ -40,6 +40,9 @@ in
     };
     users.users.${user}.password = password;
 
+    # Nobody looks up manual pages here, and indexing them takes half a minute per machine.
+    documentation.man.cache.enable = pkgs.lib.mkForce false;
+
     # Single-user systems show a pointer-driven account picker by default; the greeter's
     # documented override selects keyboard username entry so the test can type.
     environment.sessionVariables = {
@@ -69,6 +72,7 @@ in
   signIn = ''
     import json
     import shlex
+    from datetime import timedelta
 
     def user_cmd(cmd: str) -> str:
         """Shell command running cmd as the user inside the graphical session environment."""
@@ -83,17 +87,19 @@ in
         return machine.succeed(user_cmd(cmd))
 
     def wait_as_user(cmd: str, timeout: int = 120) -> str:
-        return machine.wait_until_succeeds(user_cmd(cmd), timeout=timeout)
+        return machine.wait_until_succeeds(user_cmd(cmd), timeout=timedelta(seconds=timeout))
 
     def wait_user_unit(unit: str, timeout: int = 180) -> None:
         wait_as_user(f"systemctl --user is-active --quiet {unit}", timeout)
 
     with subtest("boot to the Dux Greeter"):
         machine.wait_for_unit("greetd.service")
-        machine.wait_until_succeeds("pgrep -u dms-greeter niri", timeout=120)
+        machine.wait_until_succeeds("pgrep -u dms-greeter niri", timeout=timedelta(minutes=2))
         # The greeter's interface: dms-greeter itself with the Qt runtime loaded (`qs -p`).
-        machine.wait_until_succeeds("pgrep -u dms-greeter -f 'libexec/dms-greeter qs '", timeout=120)
-        machine.sleep(15)
+        machine.wait_until_succeeds(
+            "pgrep -u dms-greeter -f 'libexec/dms-greeter qs '", timeout=timedelta(minutes=2)
+        )
+        machine.sleep(timedelta(seconds=15))
         machine.screenshot("01-greeter")
 
     with subtest("sign in with the keyboard"):
@@ -106,9 +112,9 @@ in
                 + " > ~/.local/state/dms/session.json"
             )
         )
-        machine.send_chars("${user}\n", delay=0.1)
-        machine.sleep(3)
-        machine.send_chars("${password}\n", delay=0.1)
+        machine.send_chars("${user}\n", delay=timedelta(milliseconds=100))
+        machine.sleep(timedelta(seconds=3))
+        machine.send_chars("${password}\n", delay=timedelta(milliseconds=100))
         wait_user_unit("niri.service")
         wait_user_unit("graphical-session.target")
 

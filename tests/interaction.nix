@@ -23,7 +23,6 @@ pkgs.testers.runNixOSTest {
   name = "interaction";
   inherit (session) node;
 
-  enableOCR = false;
   globalTimeout = 1200;
 
   nodes.machine = {
@@ -192,9 +191,8 @@ pkgs.testers.runNixOSTest {
 
 
     with subtest("the session's helpers run; the user can read touchpads only"):
-        units = ["dms.service", "window-snap.service", "touchpad-gestures.service", "removable-drives.service"]
-        for unit in units:
-            wait_user_unit(unit)
+        for unit in ["dms", "window-snap", "touchpad-gestures", "removable-drives", "terminal-power"]:
+            wait_user_unit(f"{unit}.service")
 
         def readable() -> list:
             return machine.succeed(
@@ -461,25 +459,25 @@ pkgs.testers.runNixOSTest {
         expect("typed100*")
         machine.send_key("meta_l-dot")
         wait_layer("dms:spotlight")
-        machine.send_chars("trai tim do", delay=0.05)
+        machine.send_chars("trai tim do", delay=timedelta(milliseconds=50))
         time.sleep(1.5)
         machine.send_key("ret")
         wait_layer("dms:spotlight", False)
         time.sleep(1)
         machine.send_key("ret")
-        machine.wait_until_succeeds("grep -q '❤' /tmp/typed", timeout=10)
+        machine.wait_until_succeeds("grep -q '❤' /tmp/typed", timeout=timedelta(seconds=10))
         close()
 
     with subtest("a USB stick: announced, mounted only when opened"):
         as_user("dms ipc call notifications dismissAllPopups")
         machine.send_monitor_command("drive_add 0 if=none,id=stick,format=raw,snapshot=on,file=${usbStick}")
         machine.send_monitor_command("device_add usb-storage,id=stick,drive=stick,removable=on")
-        machine.wait_until_succeeds("lsblk -no FSTYPE /dev/sda | grep -q ext4", timeout=20)
+        machine.wait_until_succeeds("lsblk -no FSTYPE /dev/sda | grep -q ext4", timeout=timedelta(seconds=20))
         time.sleep(3)
         machine.screenshot("04-usb")
         machine.fail("findmnt /dev/sda")
         as_user("dms ipc call notifications invokeLast")
-        machine.wait_until_succeeds("test -e '/run/media/${user}/Dữ liệu/beach.txt'", timeout=20)
+        machine.wait_until_succeeds("test -e '/run/media/${user}/Dữ liệu/beach.txt'", timeout=timedelta(seconds=20))
         expect("Dữ liệu100*")
         machine.screenshot("05-files")
         close()
@@ -555,12 +553,13 @@ pkgs.testers.runNixOSTest {
         machine.send_key("meta_l-l")
         wait_as_user(locked.format("true"), timeout=20)
         time.sleep(2)
-        machine.send_chars("${password}\n", delay=0.1)
+        machine.send_chars("${password}\n", delay=timedelta(milliseconds=100))
         wait_as_user(locked.format("false"), timeout=30)
 
     with subtest("no failed units, nothing went wrong in the helpers"):
         as_user("test -z \"$(systemctl --user --failed --no-legend)\"")
-        journal = as_user("journalctl --user -u window-snap -u touchpad-gestures -u removable-drives -o cat --no-pager")
+        helpers = "-u window-snap -u touchpad-gestures -u removable-drives -u terminal-power"
+        journal = as_user(f"journalctl --user {helpers} -o cat --no-pager")
         assert "Error" not in journal and "Traceback" not in journal, journal
   '';
 }
