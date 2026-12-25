@@ -4,9 +4,7 @@
 Shortcuts can change what a key does or add keys (saved in `~/.config/niri/dms/binds.kdl`,
 which overrides the defaults below). It cannot remove a key bound in
 `modules/home/desktop/niri.kdl`, so giving an action another key there leaves the old key
-working too. The lint check fails if a key in the first column of these tables is not
-bound in `niri.kdl`, or if a key is bound twice. It does not check what a key does, and of
-a range such as `Super+3…8` it reads only the ends.
+working too.
 
 ## Windows
 
@@ -110,7 +108,7 @@ that rests on it does not count as one of them.
 
 | Keys | Action |
 |---|---|
-| `Super+Space` | Application launcher (also files, settings, clipboard, commands) |
+| `Super+Space` | Application launcher (also files, settings, clipboard, commands; it does not calculate) |
 | `Alt+Space` | Spotlight bar |
 | `Super+B` | Web browser: the default one (Brave Origin) |
 | `Super+T`, `Super+Enter`, `Ctrl+Alt+T` | Terminal (Ghostty) |
@@ -151,10 +149,7 @@ niri 26.04 cannot bind it (its next release can).
 
 Each toggle shows its new state. Do Not Disturb appears as an icon on the bar's
 control-centre button. The power profile, audio output and keep-awake changes appear on
-screen. An install set up before these defaults needs them switched on once in Dux
-Settings: in Bar widgets, open the control-centre button's options and turn on Do not
-disturb, and set the running apps' Workspaces to All, so that a hidden window keeps its icon;
-in On-screen displays, turn on Power profile; in Battery, turn on Low notification.
+screen.
 
 ## Online meetings
 
@@ -269,18 +264,20 @@ for meaning. Dark is the default; light mode (porcelain) follows the Dux light/d
   Mineral Jade themes, dark and light.
 - **What is enforced:** the theme keys in Dux's `settings.json` (theme, icons,
   transparency, blur, corners, gaps, motion, fonts) are restored on every rebuild; change
-  them in the repository. Everything else in Dux Settings stays yours; the choices made
-  there so far (bar, clock, lock screen, launcher, notepad, weather, cursor, touchpad) are
-  recorded in `modules/home/desktop/dux-preferences.json` and seeded on a fresh install.
+  them in the repository. Everything else in Dux Settings stays yours, except *render control*,
+  which stays off until niri's next release ([architecture.md](architecture.md)). The choices made
+  there are copied into `modules/home/desktop/dux-preferences.json` from time to time and seeded
+  on a fresh install.
 - **Contrast:** `nix build .#checks.x86_64-linux.theme` checks every text colour against
   WCAG (AA for text, AAA for body text).
 
 ## Terminal
 
 Ghostty: JetBrainsMono Nerd Font Mono 11 pt, 80% opaque with blur, a thin bar cursor with a short
-jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`). The trail costs a sixth of
-the GPU while a terminal has the focus, so it rests on battery. Programs that ask for another cursor
-shape (an editor's normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout
+jade trail when it jumps (`modules/home/apps/ghostty/cursor-trail.glsl`). The trail takes a
+third of the GPU, so it is drawn only for 0.2 s after a move of the cursor (a patch,
+`pkgs/ghostty`), and not at all on battery. Programs that ask for another cursor shape (an
+editor's normal mode) still get it. The prompt is Starship's *catppuccin-powerline* layout
 in Mineral Jade. `fastfetch` shows the NixOS logomark carved as a faceted jade stone with a
 champagne inlay, centred beside its four sections (System, Desktop, Hardware, Connectivity) and a
 little shorter than them. The sections hang off one thin rail (`├── System`) that ends in the colour
@@ -384,23 +381,31 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 - **Thunderbolt docks:** authorize once when prompted; `boltctl list` shows devices.
 - **External monitor brightness:** the brightness slider drives monitors over DDC/CI.
 - **Firmware:** `fwupdmgr get-updates` (UEFI certificate and dbx updates, dock and
-  Thunderbolt firmware, via LVFS). LVFS has no BIOS for this model; BIOS updates come from
-  Dell's support site (F12 → BIOS Flash Update, or the Windows installer).
+  Thunderbolt firmware, via LVFS). LVFS has no BIOS for this model: put the installer (.exe) from
+  Dell's support site on the EFI partition (`/boot`) or a FAT32 stick, start it with F12 → BIOS
+  Flash Update, and delete it from `/boot` afterwards. (Or run it in Windows.)
 
 ## Power and security
 
 - Power profiles (Power Saver / Balanced / Performance) in the control centre drive the Dell
-  platform profile and the CPU's energy preference.
+  platform profile and the CPU's energy preference. With all cores busy on mains, Balanced draws 56 W
+  for a minute and a half and then 45 W; Performance 70 W for twenty seconds and then 50 W, hotter and
+  louder. By the clocks that both reached, Performance is ahead only after three minutes, and by 4%
+  after ten.
 - Battery charge mode: the Dell firmware offers Trickle, Fast, Standard, Adaptive (current)
   and Custom, in BIOS setup or as root through
   `/sys/class/power_supply/BAT0/charge_types` (for example
   `echo Standard | sudo tee /sys/class/power_supply/BAT0/charge_types`). Dux Settings →
-  Battery → Charge limit writes charge-threshold files instead; on BIOS 1.39.0 these answer
-  "No such device", so use the charge modes.
-- Idle policy (Dux Settings → Power & Sleep): on AC the screen turns off after 10 min, locks
-  after 15 min and suspends after 20 min; on battery it turns off and locks after 5 min and suspends
-  after 15 min. Closing the lid suspends (locks first) unless an external display is
-  connected.
+  Battery → Charge limit writes charge-threshold files instead; on this BIOS they answer "No such
+  device", so use the charge modes.
+- Idle policy (Dux Settings → Power & Sleep): on mains power the session locks after 10 min without
+  input, the screen goes off 15 s later, and the laptop suspends 20 min after the lock. On battery the
+  session locks and the screen goes off after 5 min, and the laptop suspends 15 min after the lock.
+  Closing the lid locks and suspends, unless an external display is connected.
+- Keep Awake (`Super+Alt+I`, or the control centre, there also for 15 minutes to 8 hours) keeps the
+  screen on and the session from locking and suspending by itself until you switch it off again, also
+  across a restart. Closing the lid still locks and suspends. With its option *Stay awake with the lid
+  closed*, closing the lid only locks the session: the laptop goes on running, in a bag too.
 - Low battery: a notification at 20% and a critical one at 10%.
 - Fingerprint: `sudo`, administrator prompts (polkit) and the lock screen accept a finger
   or the password. `sudo` waits ten seconds for a finger, then asks for the password. The

@@ -30,3 +30,7 @@ restic-password*
 
 # Byte code left by running the Python test helpers
 __pycache__/
+
+# Working notes of automated agents: plans, reports and their memory stay on this machine
+/plans/
+/.claude/

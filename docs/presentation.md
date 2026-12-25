@@ -29,8 +29,13 @@ native resolution and refresh rate**:
    with the aspect ratio preserved, with the pointer visible. If it exits (it does when an
    output disappears or the capture fails), systemd restarts it, twice at most within
    30 s, and Do Not Disturb stays on meanwhile. If it stays down, the guard
-   (`display-mode-guard.service`) switches to Extend and says so, instead of leaving the projector parked out of reach with nothing on it. If the
-   mirror cannot start at all, the external display returns to where it was.
+   (`display-mode-guard.service`) switches to Extend and says so, instead of leaving the
+   projector parked out of reach with nothing on it. If the mirror cannot start at all, the
+   external display returns to where it was.
+
+wl-mirror copies the frames through memory: niri 26.04 has no ext-image-copy-capture, and passing
+the frames on the GPU fails (`on_linux_buffer_params_failed` in the journal, harmless). With a still
+picture that costs about 5 % of a processor core.
 
 Display changes never run alongside each other: a mode chosen while another change (or the
 guard's restore after an unplug) is still running waits for it to finish.
@@ -47,9 +52,6 @@ loss); at the next sign-in `display-mode-settle.service` puts back your own end 
 Shell restart while mirroring keeps the hold. For the same reason there is no "Mirroring
 displays" notification: both screens show the result.
 
-Why this is needed: wl-mirror copies the panel through screencopy, which niri treats as a
-screen capture rather than a screencast. The popups' `block-out-from "screencast"` rule does
-not apply to it, and Dux's automatic Do Not Disturb for screen sharing does not see it.
 `Extend`, `External` and `Internal` stop the mirror and restore the external display's
 previous position. Changes are transient: they never edit the layout that Dux
 Settings saves, and a reboot returns to the saved layout.
@@ -90,7 +92,7 @@ The VM test (tests/desktop.nix) proves that:
   left alone, a timed one is restored, a lease survives a shell that is not answering, and
   the next session start settles a lease left behind.
 
-The VM has a single virtual output and no eDP panel, so `display-mode mirror` itself (its
+The VMs have no eDP panel, so `display-mode mirror` itself (its
 start and its rollback), the full two-display mirror, physical hot-plug, the projector's
 EDID modes, HDMI audio and i915 at 3072×1920 + 1080p need the hardware checklist in
 [validation.md](validation.md).

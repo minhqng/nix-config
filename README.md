@@ -18,7 +18,7 @@ rollback.
 | Capture | `Super+Shift+S`: screenshot, drawing, long pages, text recognition, colour picker and recording of an area, a monitor or a window |
 | Files | Dux Files (also the portal file chooser and archive handler), Dux Search index |
 | Apps | Brave Origin (default browser), Firefox, VS Code, Ghostty, Dux Edit (text), Zoom, ONLYOFFICE, Podman Desktop, GNOME-class viewers and utilities |
-| Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, ä ö ü ß € on Right Alt) and Lotus 7.1 (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |
+| Language and input | English UI (en_GB dates, units, A4); Fcitx5: German (US layout, ä ö ü ß € on Right Alt) and Lotus (Vietnamese) over the Wayland input-method protocol, including XWayland, Zoom and ONLYOFFICE |
 | Terminal | Ghostty (translucent, bar cursor with a jade trail shader), Starship powerline prompt, fastfetch beside the NixOS logomark carved in jade |
 | Showcase | `Super+Alt+F`: terminals of every shape on the wallpaper (capsules, a leaf, a bowl), with fastfetch, falling characters, an aquarium, a bonsai and a sea that the music moves |
 | Presentation | `Super+P`: mirror, extend, external-only, laptop-only; mirroring keeps both displays at native resolution |
@@ -26,7 +26,7 @@ rollback.
 | Hardware | Fingerprint (sudo, polkit, lock screen), Bluetooth, printing and scanning (IPP Everywhere, eSCL), Thunderbolt, fwupd, power profiles, battery charge modes, DDC/CI brightness |
 | Typography | Inter, Noto (every script), CJK by region, Plangothic and Jigmo for CJK extensions, maths, symbols, Last Resort; local Windows fonts imported on demand, never committed |
 | Containers | Rootless Podman (+ socket for Podman Desktop) and Docker (socket-activated) |
-| Data safety | Hourly read-only `/home` snapshots (btrbk), optional encrypted off-device backups (restic), 20 boot generations |
+| Data safety | Hourly read-only `/home` snapshots (btrbk), optional encrypted off-device backups (restic), the newest 5 generations in the boot menu |
 
 ## Layout
 
@@ -37,11 +37,7 @@ modules/nixos/               system modules: core/ hardware/ desktop/ services/
 modules/theme/               the Mineral Jade palette (single colour source)
 modules/home/                Home Manager modules: desktop/ apps/ shell/ (+ seed.nix)
 home/minhqng/                the user's Home Manager entry point
-pkgs/                        local packages: window-snap, screen-capture, screen-record,
-                             touchpad-gestures, emoji-picker, removable-drives, display-mode,
-                             showcase, desktop-mode, terminal-power,
-                             import-windows-fonts, fontconfig-fallback, nm-connection-editor,
-                             fcitx5-lotus 7.1, claude-code (newer release manifest), dux/
+pkgs/                        local packages, listed in docs/architecture.md
 tests/                       flake checks: lint, fonts, policy, tools, theme; desktop, interaction
                              and splash VM tests
 docs/                        architecture, installation, operations
@@ -67,6 +63,7 @@ nix develop                  # linters, nvd, nix-diff, mcp-nixos
 - [Updates](docs/updates.md): weekly input updates tested and merged by CI, manual
   deployment, rollback
 - [Backup and recovery](docs/backup-and-recovery.md): snapshots, restic, disaster recovery
-- [Validation](docs/validation.md): automated checks and the hardware checklist
+- [Validation](docs/validation.md): automated checks, the hardware checklist, measuring and reference
+  values
 
 Rules for automated agents working in this repository are in [AGENTS.md](AGENTS.md).

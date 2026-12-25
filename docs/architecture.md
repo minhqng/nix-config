@@ -25,7 +25,8 @@ flake.nix ── nixosConfigurations.inspiron-7620
   hosts/inspiron-7620/         machine facts only
     hardware-configuration.nix   generated (nixos-generate-config); UUIDs, kernel modules
     storage.nix                  btrfs mount options, scrub, btrbk snapshots of /home
-    default.nix                  hostname, user identity, stateVersion
+    speakers.nix                 quirk alias for the top speakers
+    default.nix                  hostname, user identity, this processor's microcode, stateVersion
   modules/nixos/               reusable system policy
     core/       boot, nix, nixpkgs (overlay, unfree allowlist), Home Manager wiring,
                 locale, users, security, admin tools
@@ -63,7 +64,7 @@ both system and user configuration.
 | Screen inhibit (`org.freedesktop.ScreenSaver`) | Dux Shell | Video calls and players keep the screen on |
 | Power profiles | power-profiles-daemon | Dell `platform_profile` + Intel EPP; no TLP |
 | CPU power limit (PL1) | thermald, adaptive mode | Applies Dell's DPTF tables; follows the power profile |
-| Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which answer "No such device" on BIOS 1.39.0 |
+| Battery state, charge mode | UPower; the Dell firmware's charge modes (`charge_types`, root) | Dux's charge limit writes threshold files, which this firmware does not support (docs/desktop.md) |
 | Files, `org.freedesktop.FileManager1`, archives | Dux Files (`dfiles.service`) | Patched: selection checkboxes |
 | Removable drives | Dux Files mounts them (udisks2) | `removable-drives.service` only announces them; nothing is mounted before the user opens one |
 | File chooser portal | Dux Files (`dfiles`), GTK fallback | Dialogs have their own app id (`dev.duxlabs.files.chooser`) and float |
@@ -78,7 +79,7 @@ both system and user configuration.
 | X11 apps | xwayland-satellite (started by niri on demand) | |
 | Display modes | `display-mode` (wl-mirror + niri IPC) | Changes are transient; Dux owns saved layouts |
 | Screenshots, annotation, colour picker | Dux Shell (`dms screenshot`, `dms color`) | `screen-capture` adds the toolbar (a Dux plugin) and text recognition |
-| Terminal effects by power source | `terminal-power.service` | Switches Ghostty's cursor trail off on battery (UPower) |
+| Terminal effects by power source | `terminal-power.service` | Switches Ghostty's cursor trail off on battery (UPower); on mains it rests with the cursor (`pkgs/ghostty`) |
 | Screen recording | `screen-record` (gpu-screen-recorder through the ScreenCast portal; wl-screenrec for areas and monitors) | A transient user unit while it records; no daemon |
 
 ## Configuration ownership
@@ -86,8 +87,8 @@ both system and user configuration.
 | File | Owner | How |
 |---|---|---|
 | `~/.config/niri/config.kdl` | Nix (read-only link) | Validated with `niri validate` at build time |
-| `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl` (every file Dux writes); `binds.kdl` last, so shell keybinding edits override defaults. `animations.kdl` appears once a style is chosen in Settings and then overrides `config.kdl`'s animations. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
-| `~/.config/dms/settings.json` | User | Seeded once (fonts, 24 h clock, idle and lock policy, Windows reboot target); the look (theme, icons, translucency, geometry, motion) managed |
+| `~/.config/niri/dms/*.kdl` | Dux Shell | Included at the end of `config.kdl` (every file Dux writes); `binds.kdl` last, so shell keybinding edits override defaults. `animations.kdl` is empty until a style is chosen in Settings, and then overrides `config.kdl`'s animations. `input.kdl` (touchpad, mouse) is rewritten on every Dux start and replaces `config.kdl`'s touchpad block whole |
+| `~/.config/dms/settings.json` | User | Seeded once (24 h clock, idle and lock policy, Windows reboot target); the look (theme, fonts, icons, translucency, geometry, motion) managed |
 | `~/.config/dms/plugin_settings.json` | User | Seeded once: switches the capture toolbar's plugin on |
 | `~/.local/share/icons/dux-icons-dms-*` | Dux Shell | The Dux Icons pack, generated from the theme and set for GTK and Qt by Dux |
 | `~/.config/dms/themes/mineral-jade.json` | Nix (read-only link) | Dux custom theme generated from the palette |
@@ -135,22 +136,24 @@ keys stay as the user or the application left them.
 | `screen-record` | Hardware-encoded recording of a window, a monitor or an area, `Super+Alt+V` |
 | `showcase` | Terminals of every shape, arranged on the wallpaper, `Super+Alt+F` |
 | `desktop-mode` | Says `dark` or `light`, for programs with colours of their own |
-| `terminal-power` | Rests the terminal's cursor trail while on battery |
+| `terminal-power` | Switches the terminal's cursor trail off while on battery |
 | `touchpad-gestures` | Commands for four fingers to the side and the four-finger tap |
 | `window-snap` | Window keys as on Windows and GNOME: halves, fill, hide, arrange |
 | `import-windows-fonts` | Copies fonts from the Windows partition (read-only mount) or any directory into `~/.local/share/fonts/windows` |
+| `boot-splash` | The nixos-chase splash with a script of our own, which centres it on what every display shows; called by `modules/nixos/core/boot.nix`, not in the overlay |
 | `fontconfig-fallback` | Generates the explicit fallback order over every installed Noto family (see docs/fonts.md) |
 | `nm-connection-editor` | NetworkManager's editor without nm-applet's autostart agent |
-| `fcitx5-lotus` | Lotus 7.1.0 (nixpkgs has 6.1.1); retires itself when nixpkgs catches up |
-| `claude-code/` | The nixpkgs package with a newer official release manifest (2.1.355; nixos-unstable has 2.1.347); refresh command in its `default.nix`, retires itself when nixpkgs catches up |
-| `dux/` | The Dux 2.2 suite (2.2.1; Dux Icons 2.2.0) with dux-qt-runtime, Dux Edit and Dux Icons, from nixpkgs pull requests not yet in nixos-unstable; with the matching NixOS modules (`modules/nixos/desktop/dux-backport.nix`), each retires itself when nixpkgs catches up |
+| `ghostty/` | The nixpkgs package with one patch: the cursor trail's animation ends when the cursor rests. An idle terminal on mains power takes about 3 W less |
+| `fcitx5-lotus` | A newer Lotus than nixpkgs has, with its native Wayland backend; retires itself when nixpkgs catches up |
+| `claude-code/` | The nixpkgs package with a newer official release manifest; refresh command in its `default.nix`, retires itself when nixpkgs catches up |
+| `dux/` | The Dux 2.2 suite with dux-qt-runtime, Dux Edit and Dux Icons, from nixpkgs pull requests not yet in nixos-unstable; with the matching NixOS modules (`modules/nixos/desktop/dux-backport.nix`), each retires itself when nixpkgs catches up |
 
 ## Notable decisions
 
 - **niri from nixpkgs, Dux from nixpkgs.** Both are tagged releases built by Hydra (binary
   cache, security updates) rather than git flakes. When a Dux release is ahead of
   nixos-unstable, the nixpkgs pull requests' own files are copied into `pkgs/dux` and built
-  against the pinned nixpkgs (2.2.1, December 2026). Taking the packages from a newer
+  against the pinned nixpkgs (since December 2026). Taking the packages from a newer
   nixpkgs instead would bring a second Qt: dux-qt-runtime uses private Qt APIs, so it must
   match the Qt of every plugin it loads (qt6ct, Fcitx5, image formats).
 - **Systemd session.** niri runs as `niri.service`; Dux and the companion services are
@@ -162,22 +165,19 @@ keys stay as the user or the application left them.
 - **Fonts: explicit fallback.** fontconfig's default ranking lets Unifont and Last Resort
   win for scripts that Noto covers. The generated configuration gives a deterministic
   order. See docs/fonts.md.
-- **thermald for DPTF, no TLP.** power-profiles-daemon is the power policy. It drives
-  Dell's `platform_profile` and Intel EPP, and Dux uses its D-Bus API; TLP would replace it.
-  The firmware expects a userspace DPTF policy for the sustained power limit: without
-  one, PL1 stays at 20 W in every profile, and an all-core load settles at about 1.3 GHz
-  with the package at 58 °C (measured 2026-12-15). thermald's adaptive mode applies
-  Dell's own table (PL1 8-53 W) and reads power-profiles-daemon's profile as an input,
-  so the two complement each other.
+- **thermald for DPTF, no TLP.** power-profiles-daemon is the power policy. It drives Dell's
+  `platform_profile` and Intel EPP, and Dux uses its D-Bus API; TLP would replace it. The firmware
+  leaves the sustained power limit to a userspace DPTF policy, which is thermald's adaptive mode.
+  Dell's tables choose by the firmware's thermal mode, which follows `platform_profile`, and by mains
+  or battery, so the two complement each other. `platform.nix` has the details, docs/validation.md
+  the measurements.
 - **Kernel:** `linuxPackages_latest`, for current Alder Lake, i915 and Dell platform
-  driver fixes. If a release regresses, boot the previous generation from the boot menu,
-  then pin a specific series (`linuxPackages_6_NN`) until it is fixed (docs/updates.md).
-- **Top speakers through a quirk alias.** The kernel's fixup for the 7620's top speakers
-  (pin 0x17, which the BIOS marks unconnected) is listed for the sibling SKUs, not for
-  this one (1028:0b3c). `hda_model=1028:0b71` makes the driver use a sibling's entry,
-  without a kernel patch. `audio.nix` writes the option only while the kernel's quirk
-  table lacks 0b3c, and fails the build if the alias target or the parameter disappears.
-  The one-line upstream patch is the lasting fix.
+  driver fixes. If a release regresses, boot the previous generation from the boot menu, then pin
+  a series that works until it is fixed (docs/updates.md, "Kernel regressions").
+- **Top speakers through a quirk alias.** The kernel's fixup for this board's top speakers lists the
+  sibling models, not this one. `hosts/inspiron-7620/speakers.nix` names a sibling to the driver
+  instead of patching the kernel, stops doing so once the kernel lists this model, and fails the
+  build if the alias no longer works. The one-line upstream patch is the lasting fix.
 - **No Secure Boot (yet).** Lanzaboote can be added later as a separate, deliberate change
   with key enrollment; it is out of scope here.
 - **Apps fill the screen; placing windows works as on Windows and GNOME.** The owner comes from
@@ -208,8 +208,8 @@ keys stay as the user or the application left them.
   puts on `Super+Shift+S`: that is the capture key (as on Windows), and the move is on
   `Super+Alt+S`. `tests/keymap-check.py` (lint) rejects a key bound twice and a key
   written in the first column of a docs key table that `niri.kdl` does not bind. It checks
-  that keys are bound, not what they do, and reads only the two ends of a range such as
-  `Super+3…8` and none of the variants the prose describes. The VM tests check that every
+  that keys are bound, not what they do, reads only the two ends of a range such as `Super+1` …
+  `Super+9`, and none of the variants the prose describes. The VM tests check that every
   bound Dux IPC call exists in the running shell, and press the window and capture keys.
 - **Windows of browser extensions float, by app id.** Chromium names them
   `<browser>-<extension id>-<profile>`; their title is `_crx_<id>` or already the page's,
@@ -230,25 +230,15 @@ keys stay as the user or the application left them.
   corner is a right click, as on Windows, which is also how the live session has always
   worked: the clickfinger that the seed carried before never reached it. Clickfinger would
   make the corner a left click; two fingers tap for a right click with either method.
-- **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures,
-  not screencasts, and does not report wl-mirror as a cast. So neither the popups'
-  `block-out-from "screencast"` nor Dux's automatic Do Not Disturb covers the mirror.
-  The mirror unit therefore holds Do Not Disturb itself through Dux's IPC, instead of a
-  second notification policy. It holds it as a timed Do Not Disturb of a few minutes that
-  the guard renews, so a logout or crash while mirroring cannot leave it on for good (Dux
-  saves Do Not Disturb with the session). It leaves an indefinite one the user turned on
-  alone, takes over Dux's own screen-share hold (which would end with the share, mid-talk),
-  and restores a timed one afterwards. The lease is recorded under `~/.local/state`, not
-  the runtime directory, because Dux keeps Do Not Disturb across sessions too: a oneshot
-  user unit settles a lease left by a session that ended while mirroring, restoring the
-  user's own deadline. A shell that does not answer (restarting) keeps the lease.
-- **Display changes are transactions.** Mode changes and the guard's restore take one lock;
-  the hold's steps take another, and a mode change stops the guard only between lease
-  renewals. A mirror that cannot start puts the external display back. wl-mirror is
-  restarted on failure, keeping its lease so that Do Not Disturb has no gap; whatever
-  stops the mirror for good settles the lease. If it stays down, the guard falls back to
-  Extend rather than leave the projector parked out of reach. `External` starts its guard
-  before it turns the panel off.
+- **Do Not Disturb while mirroring.** niri renders screencopy frames as screen captures, not
+  screencasts, and does not report wl-mirror as a cast. So neither the popups' `block-out-from
+  "screencast"` nor Dux's automatic Do Not Disturb covers the mirror. The mirror unit therefore holds
+  Dux's own Do Not Disturb, instead of a second notification policy, as a lease of a few minutes that
+  the guard renews, so that a logout or crash cannot leave it on for good. docs/presentation.md says
+  what the user sees of it, and `display-mode.sh` has the rules.
+- **Display changes are transactions.** Mode changes and the guard's restore take one lock, and a
+  mirror that cannot start or does not come back is undone, so that the projector is never left
+  parked out of reach. `External` starts its guard before it turns the panel off.
 - **What is blanked in captures.** Dux's surfaces with private content are blanked in
   screencasts only: notification popups and the notification centre, the clipboard history
   window, and the Wi-Fi password and QR-code dialogs. Dux 2.2 draws all pop-outs opened
@@ -274,7 +264,8 @@ keys stay as the user or the application left them.
   indicator, and the screencast rules above blank private surfaces. The portal has no areas,
   and gpu-screen-recorder records them only with a `cap_sys_admin` helper, so the
   `programs.gpu-screen-recorder` module stays off and wl-screenrec records areas and whole
-  monitors, without a dialog. niri counts it as a cast too (indicator, Do Not Disturb), but
+  monitors, without a dialog. (wf-recorder is only the fallback for when the GPU cannot encode: here
+  it took 24 frames in the time in which wl-screenrec took 120.) niri counts it as a cast too (indicator, Do Not Disturb), but
   blanks only what is blanked in every capture. It takes one audio device, so the microphone's
   ports are linked to its stream in PipeWire. Its own MP4 would be lost if it ended halfway, for
   example when niri quits at sign-out, so it sends the encoded stream to ffmpeg, which writes a
@@ -321,7 +312,9 @@ keys stay as the user or the application left them.
   Dux's settings: tap, typing detection and natural scrolling are Dux's defaults, and
   `dux-preferences.json` seeds the pointer speed. The block in `niri.kdl` is only the
   fallback until Dux starts.
-- **Boot menu timeout.** `boot.loader.timeout = 0` writes `loader.conf`, but systemd-boot
-  prefers the `LoaderConfigTimeout` EFI variable when it exists. It is written by
-  `bootctl set-timeout` and the menu's timeout keys. The configuration does not write
-  NVRAM; removing a stale variable is a one-off owner action (`bootctl set-timeout ""`).
+- **Five generations, two seconds to choose.** Replayed on this machine's December, a boot menu of
+  5 held a generation with the previous nixpkgs, kernel included, 95 % of the time, one of 3 only
+  42 %. What takes the space is not the number of generations but the number of nixpkgs revisions
+  among them: 4 to 17 GiB each, against 10 to 500 MiB for a rebuild on the same inputs. So garbage
+  collection also keeps everything from the last 14 days, for a week with many rebuilds. Its number
+  comes from the boot menu's, because an entry whose files are gone would not start.

@@ -35,7 +35,7 @@ reviewed and activated by its owner.
   ```sh
   nix fmt
   nix build .#checks.x86_64-linux.{lint,fonts,policy,tools,theme,toplevel}
-  nix build .#checks.x86_64-linux.{desktop,interaction} -L     # VM tests (KVM)
+  nix build .#checks.x86_64-linux.{desktop,interaction} -L     # VM tests (KVM); after a change to boot.nix or pkgs/boot-splash also splash
   nix develop -c gitleaks git --redact .
   ```
 
@@ -46,9 +46,10 @@ reviewed and activated by its owner.
 
 - Modules are plain functions of their arguments, grouped by concern. `hosts/` holds machine
   facts only.
-- Local packages live in `pkgs/` and are exposed as `pkgs.workstation.*` through the overlay.
-  An override of a nixpkgs package must retire itself once nixpkgs catches up
-  (see pkgs/fcitx5-lotus.nix).
+- Local packages live in `pkgs/`; the tools among them are exposed as `pkgs.workstation.*` through
+  the overlay. An override that brings a newer version must retire itself once nixpkgs catches up
+  (see pkgs/fcitx5-lotus.nix); one that adds a patch must fail the build when the patch no longer
+  fits (see pkgs/ghostty).
 - Unfree packages are allowed by name in modules/nixos/core/nixpkgs.nix.
 - `flake.lock` moves through the weekly update pull request, which CI tests and merges
   (docs/updates.md). Don't bundle input updates with other changes.

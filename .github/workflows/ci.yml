@@ -91,8 +91,9 @@ jobs:
             exit 1
           fi
 
-      # cache.nixos.org serves about 1700 of the system's ~2000 paths; CI builds the rest
-      # (about three minutes). docs/updates.md, "Binary cache", explains why no extra cache.
+      # cache.nixos.org serves most of the system; CI builds the rest (14 to 20 minutes with the
+      # Dux suite of pkgs/dux, 4 to 6 without; Ghostty, patched since, comes on top).
+      # docs/updates.md, "Binary cache", explains why no extra cache.
       - name: Build the system
         id: system
         run: |

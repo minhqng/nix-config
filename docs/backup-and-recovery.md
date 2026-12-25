@@ -2,7 +2,7 @@
 
 | Layer | Protects against | Where |
 |---|---|---|
-| NixOS generations | A bad configuration or update | `/nix`, boot menu (20 entries) |
+| NixOS generations | A bad configuration or update | `/nix`, boot menu (the newest 5) |
 | Git | Losing the configuration | this repository (GitHub) |
 | **Tier 1:** btrbk snapshots of `/home` | Deleted or overwritten files | same disk, `/.snapshots` |
 | **Tier 2:** restic | Disk failure, theft, ransomware | off-device repository (USB disk, NAS, S3/B2/SFTP) |
@@ -93,17 +93,16 @@ Copy restored files back into place and fix ownership (`sudo chown -R minhqng:us
 
 | Problem | Recovery |
 |---|---|
-| New generation misbehaves | Reboot, choose the previous generation in the boot menu (hold Space) |
+| New generation misbehaves | Reboot, choose the previous generation in the boot menu (it waits two seconds; any key stops the clock; if no menu appears, hold Space during start-up) |
 | Want to undo permanently | `sudo nixos-rebuild switch --rollback`, then `git revert` the change |
 | Greeter or session does not start | `Ctrl+Alt+F2` → log in on the console → `journalctl -b -u greetd`, `journalctl --user -b -u niri -u dms`; or boot the previous generation |
 | No generation boots | Boot the NixOS installer USB and run the commands below |
 | Boot menu missing / ESP damaged | From a working system or `nixos-enter`: `nixos-rebuild boot --install-bootloader --flake ~/nix-config#inspiron-7620` (touches only the Linux ESP, `nvme0n1p5`) |
-| `/boot` full | `sudo nix-collect-garbage --delete-older-than 14d && sudo nixos-rebuild boot --flake …` |
+| `/boot` full | Five generations take at most 0.3 of its 2 GiB, so look for something else there: `sudo du -ah /boot \| sort -h \| tail` |
 | Filesystem errors | `sudo btrfs device stats /`, `sudo btrfs scrub status /` (scrub runs monthly) |
 
-The Windows boot loader lives on its own ESP (`nvme0n1p1`) and is never modified by any of
-these steps. Windows starts from the firmware's one-time boot menu (F12 at power-on) or
-Dux's power menu ("Reboot to Windows Boot Manager", EFI BootNext); the firmware boot order keeps systemd-boot first.
+The Windows boot loader lives on its own ESP (`nvme0n1p1`) and is never modified by any of these
+steps. The firmware boot order keeps systemd-boot first.
 
 ### Repairing from the installer
 
@@ -114,5 +113,7 @@ sudo mount -o subvol=nix /dev/nvme0n1p6 /mnt/nix
 sudo mount /dev/nvme0n1p5 /mnt/boot                 # Linux ESP only
 sudo nixos-enter --root /mnt
 ls -d /nix/var/nix/profiles/system-*-link           # pick a known-good generation <N>
-/nix/var/nix/profiles/system-<N>-link/bin/switch-to-configuration boot
+# The boot menu gets only the newest 5, so make it the newest one first.
+nix-env -p /nix/var/nix/profiles/system --set "$(readlink -f /nix/var/nix/profiles/system-<N>-link)"
+/nix/var/nix/profiles/system/bin/switch-to-configuration boot
 ```
