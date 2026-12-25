@@ -67,7 +67,7 @@ die() {
 notify() {
   local urgency=${3:-normal}
   notify-send --app-name="Display mode" --icon=video-display --urgency="$urgency" \
-    --hint=string:x-dunst-stack-tag:display-mode "$1" "$2" 2>/dev/null || true
+    "$1" "$2" 2>/dev/null || true
 }
 
 outputs() {
@@ -415,6 +415,10 @@ cmd_status() {
     mode="mirror"
   elif unit_active "$guard_unit"; then
     mode="external"
+  elif outputs | jq -e --arg p "$panel_pattern" \
+    '[to_entries[] | select(.key | test($p) | not)] | all(.value.logical == null)' \
+    >/dev/null; then
+    mode="internal"
   fi
   echo "mode: $mode"
   outputs | jq -r 'to_entries[] | "\(.key): " +
@@ -479,7 +483,7 @@ main() {
     status) cmd_status ;;
     menu) cmd_menu ;;
     # Internal: run by display-mode-guard.service, display-mode-mirror.service and
-    # display-mode-settle.service.
+    # display-mode-settle.service. (renew-dnd is one round of the guard, for the VM test.)
     watch) cmd_watch "${args[1]:-}" ;;
     hold-dnd) with_dnd_lock hold_dnd ;;
     renew-dnd) with_dnd_lock renew_dnd ;;
