@@ -17,7 +17,7 @@ let
   version = "7.1.0";
 in
 if lib.versionAtLeast fcitx5-lotus.version version then
-  fcitx5-lotus
+  lib.warn "nixpkgs now ships fcitx5-lotus ${version} or newer: delete pkgs/fcitx5-lotus.nix and its line in pkgs/default.nix." fcitx5-lotus
 else
   fcitx5-lotus.overrideAttrs (old: {
     inherit version;

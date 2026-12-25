@@ -1,5 +1,4 @@
 {
-  lib,
   runCommand,
   writeText,
 }:
@@ -25,6 +24,6 @@ let
     </svg>
   '';
 in
-runCommand "${lib.strings.sanitizeDerivationName name}-icon" { } ''
+runCommand "${name}-icon" { } ''
   install -Dm444 ${svg} $out/share/icons/hicolor/scalable/apps/${name}.svg
 ''

@@ -1,6 +1,7 @@
 """showcase: terminals of every shape, arranged on the wallpaper. Run it again to end it.
 
   showcase [--mirror]   open, or close if it is open
+  showcase open, close  only the one or the other
   showcase shot         open if needed, and save a screenshot once everything has started
   showcase tile NAME    (what runs inside each window)
 

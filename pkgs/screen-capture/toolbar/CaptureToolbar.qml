@@ -234,7 +234,6 @@ PluginComponent {
             id: bar
 
             readonly property real shadowBuffer: 8
-            readonly property real dpr: screen ? CompositorService.getScreenScale(screen) : 1
 
             screen: CompositorService.getFocusedScreen()
             color: "transparent"

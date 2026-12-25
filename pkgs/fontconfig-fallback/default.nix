@@ -1,11 +1,7 @@
 {
   lib,
   runCommand,
-  bash,
   fontconfig,
-  findutils,
-  gnugrep,
-  coreutils,
   libxml2,
   # Primary families per generic name: { sansSerif, serif, monospace, emoji }.
   defaultFonts,
@@ -32,14 +28,9 @@ in
 runCommand "fontconfig-fallback.conf"
   {
     nativeBuildInputs = [
-      bash
       fontconfig.bin
-      findutils
-      gnugrep
-      coreutils
       libxml2.bin
     ];
-    passthru = { inherit spec; };
   }
   ''
     bash ${./generate.sh} ${spec} $out

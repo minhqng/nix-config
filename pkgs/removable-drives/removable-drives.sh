@@ -3,8 +3,7 @@
 # in while the screen is locked stays untouched.
 set -euo pipefail
 
-# As JSON, because lsblk's and findmnt's plain output writes spaces and letters like "ữ" in
-# names as \x20.
+# As JSON, because lsblk's plain output writes spaces and letters like "ữ" in names as \x20.
 drive_details() { # DISK: name, size, first partition and what to do with it, each ending in NUL
   # The partitions of a removable disk (or the disk, if it has none) that hold files, apart
   # from boot partitions. HOTPLUG alone misses some USB disks.

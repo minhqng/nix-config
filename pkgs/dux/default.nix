@@ -43,7 +43,7 @@ lib.genAttrs names pick
 // {
   dux-shell =
     lib.warnIf (lib.all retired names)
-      "nixpkgs now ships every Dux package in pkgs/dux at its version or newer: delete pkgs/dux and its import in pkgs/default.nix."
+      "nixpkgs now ships every Dux package in pkgs/dux at its version or newer: delete pkgs/dux/dux-*.nix and the choice between them in pkgs/dux/default.nix. The patch of Dux Files stays."
       (pick "dux-shell");
 
   # Selection checkboxes, which Dux Files has no setting for (2.2.1). Applied before the

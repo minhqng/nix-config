@@ -111,7 +111,6 @@ symlinkJoin {
         ]
       }
   '';
-  passthru = { inherit share; };
   meta = {
     description = "Terminals of every shape, arranged on the wallpaper, for niri and Ghostty";
     mainProgram = "showcase";

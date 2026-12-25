@@ -58,7 +58,6 @@ symlinkJoin {
       drawing = ''<circle cx="12" cy="12" r="9"/><path d="M8 14.5a4.5 4.5 0 0 0 8 0M9 9.5v.01M15 9.5v.01"/>'';
     })
   ];
-  passthru = { inherit list; };
   meta = {
     description = "Emoji and symbol picker for niri and Dux Shell, searched in English or Vietnamese";
     mainProgram = "emoji-picker";

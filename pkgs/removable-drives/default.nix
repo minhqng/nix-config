@@ -2,7 +2,6 @@
   lib,
   writeShellApplication,
   coreutils,
-  findutils,
   jq,
   systemd,
   udisks,
@@ -14,11 +13,10 @@ writeShellApplication {
   name = "removable-drives";
   runtimeInputs = [
     coreutils
-    findutils # xargs
     jq
     systemd # udevadm
     udisks
-    util-linux # findmnt, lsblk
+    util-linux # lsblk
   ];
   text = builtins.readFile ./removable-drives.sh;
   meta = {
