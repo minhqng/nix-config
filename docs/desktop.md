@@ -413,7 +413,14 @@ Change a default from an app ("Set as default") or Dux Files → Open With; the 
 - Passwords and keys: *Passwords and Keys* (Seahorse).
 - Windows: F12 at power-on, or the power menu's "Reboot to Windows Boot Manager" (one-time
   EFI BootNext, admin prompt; the following boot returns to NixOS). The entry is preset;
-  manage reboot targets under Dux Settings → Power & Sleep → Reboot targets.
+  manage reboot targets under Dux Settings → Power & Sleep → Reboot targets. Windows keeps the
+  hardware clock in local time, so NixOS starts seven hours ahead after it, until the network corrects
+  the clock. This ends that; type it once in Windows, in a terminal opened as administrator
+  (`reg delete` with the same key and `/v RealTimeIsUniversal /f` takes it back):
+
+  ```
+  reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f
+  ```
 
 ## Containers and development
 
