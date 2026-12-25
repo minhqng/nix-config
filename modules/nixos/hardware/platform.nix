@@ -1,9 +1,8 @@
-{ config, ... }:
+_:
 
 {
   hardware = {
     enableRedistributableFirmware = true; # iwlwifi AX211, SOF audio, i915 GuC/HuC/DMC
-    cpu.intel.updateMicrocode = config.hardware.enableRedistributableFirmware;
 
     bluetooth = {
       enable = true;
@@ -15,9 +14,6 @@
         FastConnectable = true;
       };
     };
-
-    # External monitor brightness over DDC/CI (Dux Shell brightness slider, ddcutil).
-    i2c.enable = true;
   };
 
   services = {

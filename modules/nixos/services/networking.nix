@@ -6,13 +6,11 @@
 {
   networking.networkmanager = {
     enable = true;
-    dns = "systemd-resolved";
     # Dux imports .ovpn (OpenVPN) and .conf (WireGuard, native in NM) profiles.
     plugins = with pkgs; [
       networkmanager-openvpn
       networkmanager-openconnect # Cisco AnyConnect, GlobalProtect, Pulse/Ivanti, Fortinet
     ];
-    wifi.backend = "wpa_supplicant";
     # Notices networks that want a sign-in page first (hotel, campus): Dux then offers "Log in
     # to network". Without an address NetworkManager never looks. GNOME's check, every five
     # minutes; the reply is the text NetworkManager expects by default.

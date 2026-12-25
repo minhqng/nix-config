@@ -1,8 +1,6 @@
 _:
 
 {
-  powerManagement.enable = true;
-
   services = {
     # Single power-policy daemon: drives the Dell ACPI platform_profile (cool/quiet/
     # balanced/performance) and Intel EPP; Dux Shell exposes it in its battery panel.

@@ -18,17 +18,13 @@
 
   # Keymap source for the console, X11 compatibility layers and niri (via org.freedesktop.locale1
   # when neither config.kdl nor Dux's input.kdl sets an explicit xkb layout).
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
+  services.xserver.xkb.layout = "us";
 
   console = {
     useXkbConfig = true;
     # Legible recovery console on the 3072x1920 panel, loaded in stage 1.
     earlySetup = true;
     font = "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
-    packages = [ pkgs.terminus_font ];
     # The terminal palette of the desktop (Mineral Jade) on the virtual consoles too.
     colors = map (lib.removePrefix "#") (import ../../theme/mineral-jade.nix).ansi.dark;
   };

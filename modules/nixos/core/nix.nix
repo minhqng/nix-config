@@ -12,13 +12,10 @@
       auto-optimise-store = true;
       # Members of wheel already hold root through sudo; trusting them lets `nix build`
       # use the daemon's substituters and signatures without re-running as root.
-      trusted-users = [
-        "root"
-        "@wheel"
-      ];
-      # Keep build logs and derivations needed for debugging and offline rebuilds.
+      trusted-users = [ "@wheel" ];
+      # Garbage collection spares what the kept generations were built with (compilers,
+      # sources), so that a rebuild works offline.
       keep-outputs = true;
-      keep-derivations = true;
       # Fail fast instead of hanging on an unreachable substituter.
       connect-timeout = 10;
       download-buffer-size = 268435456;
@@ -36,7 +33,6 @@
   # command-not-found replacement + `comma` backed by the weekly prebuilt database.
   programs = {
     nix-index-database.comma.enable = true;
-    command-not-found.enable = false;
     # Dynamic loader shim for unmodified upstream binaries (language servers, SDK tools).
     nix-ld.enable = true;
   };

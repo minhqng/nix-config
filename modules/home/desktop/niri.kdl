@@ -13,11 +13,6 @@
 // Keyboard layout comes from the system (services.xserver.xkb via localed).
 
 input {
-    keyboard {
-        xkb {
-        }
-    }
-
     // Only a fallback until Dux Shell starts: it rewrites dms/input.kdl from Settings →
     // Mouse & Touchpad on every start, and pointing-device sections replace each other
     // instead of merging (niri wiki, Configuration: Include), so this block never combines
@@ -58,10 +53,6 @@ layout {
         proportion 0.5
         proportion 0.66667
         proportion 1.0
-    }
-
-    border {
-        off
     }
 
     // Soft, low shadow; dms/colors.kdl gives it Mineral Jade's shadow tone.
@@ -122,10 +113,6 @@ overview {
     workspace-shadow {
         off
     }
-}
-
-environment {
-    XDG_CURRENT_DESKTOP "niri"
 }
 
 hotkey-overlay {
@@ -263,8 +250,8 @@ window-rule {
 window-rule {
     match is-window-cast-target=true
     focus-ring {
-        active-color "@cast@"
-        inactive-color "@cast@"
+        active-color "@champagne@"
+        inactive-color "@champagne@"
     }
 }
 
@@ -431,8 +418,8 @@ binds {
 
     // === Input ===
     // Keys that switch the touchpad in firmware report the result; Dux shows it. There is no
-    // XF86TouchpadToggle bind: niri 26.04 has no action to switch the touchpad (its
-    // `toggle-touchpad` comes after 26.04), and Dux 2.1.2 has no IPC for it.
+    // XF86TouchpadToggle bind: niri's action for it, `toggle-touchpad`, which Dux's default
+    // keys use, comes after 26.04.
     XF86TouchpadOn allow-when-locked=true repeat=false hotkey-overlay-title=null {
         spawn "dms" "ipc" "call" "niri" "showTouchpadOsd" "true";
     }
@@ -505,7 +492,7 @@ binds {
     }
 
     // === Screen sharing (niri "Dynamic Cast Target" in the portal picker) ===
-    // W window, M monitor, C clear: the keys of niri's and Dux's next default configs.
+    // W window, M monitor, C clear, as in Dux's default config (and in niri's after 26.04).
     Mod+Alt+W hotkey-overlay-title="Share: Focused Window" { set-dynamic-cast-window; }
     Mod+Alt+M hotkey-overlay-title="Share: Focused Monitor" { set-dynamic-cast-monitor; }
     Mod+Alt+C hotkey-overlay-title="Share: Clear Dynamic Target" { clear-dynamic-cast-target; }

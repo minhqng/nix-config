@@ -26,11 +26,6 @@ in
             type = lib.types.path;
             description = "File copied to the target path (relative to $HOME) if it is absent.";
           };
-          mode = lib.mkOption {
-            type = lib.types.str;
-            default = "0644";
-            description = "Permissions of the seeded copy.";
-          };
           managed = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
             default = { };
@@ -48,7 +43,7 @@ in
       ''
         seedFile() {
           if [[ ! -e $2 && ! -L $2 ]]; then
-            run install -D -m "$3" "$1" "$2"
+            run install -D -m 0644 "$1" "$2"
           fi
         }
 
@@ -81,7 +76,7 @@ in
             target = lib.escapeShellArg "${config.home.homeDirectory}/${path}";
           in
           ''
-            seedFile ${lib.escapeShellArg file.source} ${target} ${lib.escapeShellArg file.mode}
+            seedFile ${lib.escapeShellArg file.source} ${target}
           ''
           + lib.optionalString (file.managed != { }) ''
             mergeJson ${target} ${pkgs.writeText "managed.json" (builtins.toJSON file.managed)}

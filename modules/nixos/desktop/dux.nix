@@ -84,10 +84,7 @@ in
     geoclue2.enable = true;
   };
 
-  # cups-pk-helper: Dux's printer panel adds/configures queues through it (polkit-mediated).
-  services.dbus.packages = [ pkgs.cups-pk-helper ];
   environment.systemPackages = [
-    pkgs.cups-pk-helper
     # Coloured like the shell: Dux renders the theme into ~/.config/dgop/colors.json
     # (Settings > Theme > Apps, "dgop").
     pkgs.dux-gop

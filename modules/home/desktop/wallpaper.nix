@@ -97,8 +97,6 @@ let
   };
 in
 {
-  home.packages = [ preload ];
-
   systemd.user.services.wallpaper-preload = {
     Unit = {
       Description = "Wallpaper until Dux Shell draws its own";

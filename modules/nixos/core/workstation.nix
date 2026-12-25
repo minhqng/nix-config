@@ -1,7 +1,7 @@
 { lib, ... }:
 
 # Single source of truth for identity facts that several modules need
-# (account, greeter config import, fingerprint policy, Home Manager wiring).
+# (account and groups, greeter config import, backups, Home Manager wiring).
 {
   options.workstation.user = {
     name = lib.mkOption {

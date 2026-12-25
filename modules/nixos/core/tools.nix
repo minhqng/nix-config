@@ -5,19 +5,14 @@
   # profile is broken. Interactive developer tooling lives in Home Manager. One tool for each
   # job: Dux GOP is the system monitor (`dgop top`, also on a console) and shows how full the
   # disks are (`dgop disk`), nano is the terminal's editor, Disk Usage Analyzer finds what
-  # takes the space (on a console: `du -xh -d 1 | sort -h`).
+  # takes the space (on a console: `du -xh -d 1 | sort -h`). NixOS installs nano and zstd by
+  # itself, and the tools of the file systems in use (btrfs-progs, dosfstools).
   programs = {
     git.enable = true;
     mtr.enable = true; # setcap wrapper, no sudo needed
   };
 
-  documentation = {
-    man = {
-      enable = true;
-      cache.enable = true;
-    };
-    info.enable = true;
-  };
+  documentation.man.cache.enable = true;
 
   environment.systemPackages = with pkgs; [
     # Documentation
@@ -25,7 +20,6 @@
     man-pages-posix
 
     # General administration
-    nano
     wget
     file
     tree
@@ -35,11 +29,9 @@
     psmisc
 
     # Storage and recovery
-    btrfs-progs
     compsize
     parted
     gptfdisk
-    dosfstools
     exfatprogs
     ntfs3g
     cryptsetup
@@ -50,7 +42,6 @@
     zip
     unzip
     _7zz # `7zz`: 7-Zip's own Linux build; p7zip continues the 2016 p7zip port
-    zstd
 
     # Hardware inventory and diagnostics
     pciutils

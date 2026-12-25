@@ -6,8 +6,8 @@
 # the interaction colour, champagne a rare highlight; blue, cyan, amethyst and red carry
 # meaning (information, tools, special, error) rather than decoration.
 #
-# Plain data (no module): imported by the Dux theme, terminal, prompt, fastfetch, VS Code,
-# console and the contrast check in tests/theme.nix. Values are "#RRGGBB".
+# Plain data (no module): imported by everything that has colours of its own and by the
+# contrast check in tests/theme.nix. Values are "#RRGGBB".
 {
   dark = {
     lowest = "#0E1618"; # wells and the deepest layer

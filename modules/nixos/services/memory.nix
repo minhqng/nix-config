@@ -4,8 +4,6 @@ _:
 {
   zramSwap = {
     enable = true;
-    algorithm = "zstd";
-    memoryPercent = 50;
     priority = 100;
   };
 
@@ -20,8 +18,5 @@ _:
 
   # Kill the offending app's cgroup under sustained memory pressure instead of letting the
   # whole session thrash (applications run in their own scopes under user@.service).
-  systemd.oomd = {
-    enable = true;
-    enableUserSlices = true;
-  };
+  systemd.oomd.enableUserSlices = true;
 }

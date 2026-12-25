@@ -42,7 +42,6 @@ in
       window-padding-y = 10;
       # Spread leftover pixels (the grid rarely divides the window exactly) evenly.
       window-padding-balance = true;
-      window-padding-color = "background";
       unfocused-split-opacity = 0.9;
 
       # A thin bar cursor everywhere: by default, and at the shell prompt (the shell

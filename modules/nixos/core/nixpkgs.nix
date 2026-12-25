@@ -2,18 +2,17 @@
 
 {
   nixpkgs = {
-    # Repository packages (pkgs.workstation.*) and the fcitx5-lotus and claude-code updates.
+    # Repository packages (pkgs.workstation.*), newer fcitx5-lotus, claude-code and Dux, and
+    # Ghostty with a patch.
     overlays = [ inputs.self.overlays.default ];
 
     # Unfree software is allowed by name only, so nothing unfree arrives unnoticed.
     config.allowUnfreePredicate =
       pkg:
       builtins.elem (lib.getName pkg) [
-        "brave-origin"
         "claude-code"
         "vscode"
         "zoom"
-        "zoom-us"
       ];
   };
 }

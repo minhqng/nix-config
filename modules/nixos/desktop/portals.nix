@@ -13,11 +13,8 @@
 # Override owned here: open/save dialogs use Dux Files, falling back to the GTK dialog if
 # dfiles is unavailable (for example while the user service restarts after an update).
 {
-  xdg.portal = {
-    enable = true;
-    config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce [
-      "dfiles"
-      "gtk"
-    ];
-  };
+  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce [
+    "dfiles"
+    "gtk"
+  ];
 }

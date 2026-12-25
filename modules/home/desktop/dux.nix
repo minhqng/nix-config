@@ -15,10 +15,9 @@
 #
 # Because the seed carries no version, Dux runs none of its settings migrations on it: when
 # a release changes the format (SettingsStore.migrateToVersion), the seed and the managed
-# keys must be brought to the new format here. 2.2 (format 52) replaced the bar's CPU,
-# memory and network widgets with system-monitor widgets, turned the animation durations
-# into one speed step, and shows a dock unless one is configured. The owner's existing
-# settings file is migrated by Dux itself on first start.
+# keys must be brought to the new format here. They are in format 52 (Dux 2.2), in which Dux
+# shows a dock unless one is configured: hence the one that is off in dux-preferences.json. A
+# settings file that is there already carries its version, and Dux migrates it itself.
 #
 # The look (Mineral Jade) is the exception: its keys are `managed`, merged back on every
 # activation, so the theme stays declarative while everything else remains the user's.
@@ -93,9 +92,6 @@ let
   };
 
   settings = {
-    # Typography shared with GTK/Qt apps (system fontconfig defaults).
-    fontFamily = palette.fonts.sans;
-    monoFontFamily = palette.fonts.mono;
     clockFormat = "24h";
 
     # Idle policy in seconds (values from Dux's allowed list). Dux starts its timers again when
@@ -116,7 +112,7 @@ let
     # Fingerprint unlock on the lock screen (password always works as well).
     enableFprint = true;
 
-    # Power menu: "Restart to Windows" (one-time EFI BootNext to Windows Boot Manager).
+    # Power menu: "Reboot to Windows Boot Manager" (EFI BootNext, for one start).
     powerMenuBootEntries = [
       {
         id = "0001";
@@ -152,10 +148,9 @@ let
     m3ElevationIntensity = 10;
     m3ElevationOpacity = 26;
 
-    # Motion: short and exact, no overshoot. Dux 2.2 scales its own timings by one step
-    # instead of taking durations; "Shorter" (0, half the stock timings) gives 75/150/250 ms
-    # for short/medium/long changes, the 72/144/240 ms that 2.1's 240 ms base gave this look.
-    # Spring 0 is "Smooth", a critically damped spring.
+    # Motion: short and exact, no overshoot. "Shorter" (0) halves Dux's stock timings, to
+    # 75/150/250 ms for short/medium/long changes. Spring 0 is "Smooth", a critically damped
+    # spring.
     motionDuration = 0;
     springBounce = 0;
 

@@ -2,7 +2,8 @@
 
 # Printing: CUPS (localhost only) with driverless IPP Everywhere / AirPrint discovery via
 # Avahi, plus classic drivers for older devices. Dux Shell's printer panel manages queues
-# through cups-pk-helper (see desktop/dux.nix). Scanning: SANE with eSCL/WSD (airscan).
+# through cups-pk-helper, which the CUPS module installs. Scanning: SANE with eSCL/WSD
+# (sane-airscan, which the ipp-usb module adds).
 {
   services = {
     printing = {
@@ -15,7 +16,6 @@
       browsing = false;
       defaultShared = false;
       listenAddresses = [ "localhost:631" ];
-      webInterface = true;
     };
 
     ipp-usb.enable = true; # USB printers/scanners that speak IPP-over-USB
@@ -23,7 +23,6 @@
 
   hardware.sane = {
     enable = true;
-    extraBackends = [ pkgs.sane-airscan ];
     # sane-airscan replaces the older, slower escl backend.
     disabledDefaultBackends = [ "escl" ];
   };

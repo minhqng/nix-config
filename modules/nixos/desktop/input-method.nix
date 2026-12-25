@@ -1,13 +1,5 @@
 { pkgs, ... }:
 
-# Settings: Dux Settings > Input method (Dux 2.2) changes fcitx5's options and addons over
-# fcitx5's D-Bus controller, as the separate configuration tool does, so the tool
-# (fcitx5-configtool) is left out of fcitx5's package below. Dux shows most options; the
-# few it cannot draw it names on the addon's page, and those are set here
-# (settings.globalOptions, settings.addons). The fcitx5 tray menu's "Configure" entry,
-# which starts the tool, does nothing. Lotus keeps its own settings window. The
-# input-method list itself is declared here (see below).
-
 # Input methods: German (US) and Vietnamese (Fcitx5 Lotus), speaking the Wayland
 # input-method-v2 protocol directly to niri. Ctrl+Space toggles between them.
 #
@@ -21,8 +13,9 @@
 #
 # The list below is the single definition: Home Manager keeps ~/.config/fcitx5/profile
 # (which fcitx5 prefers over this system default) in step with it
-# (modules/home/desktop/input-method.nix). Native Wayland clients reach it through text-input-v3 (GTK3/4, Qt >= 6.8.2,
-# Chromium/Electron); X11 clients through XIM (XMODIFIERS) on xwayland-satellite.
+# (modules/home/desktop/input-method.nix). Native Wayland clients reach it through
+# text-input-v3 (GTK3/4, Qt >= 6.8.2, Chromium/Electron); X11 clients through XIM
+# (XMODIFIERS) on xwayland-satellite.
 #
 # Lotus' uinput helper server (lotus-server, `hardware.uinput`) is deliberately absent:
 # it exists for GNOME/Mutter, which lacks zwp_virtual_keyboard_v1; on niri Lotus uses that
@@ -30,6 +23,14 @@
 #
 # fcitx5 is started once per session by its XDG autostart entry, which niri.service pulls
 # in through xdg-desktop-autostart.target.
+#
+# Settings: Dux Settings > Input method (Dux 2.2) changes fcitx5's options and addons over
+# fcitx5's D-Bus controller, as the separate configuration tool does, so the tool
+# (fcitx5-configtool) is left out of fcitx5's package below. Dux shows most options; the
+# few it cannot draw it names on the addon's page, and those are set here
+# (settings.globalOptions, settings.addons). The fcitx5 tray menu's "Configure" entry,
+# which starts the tool, does nothing. Lotus keeps its own settings window. The
+# input-method list itself is declared here (see below).
 {
   i18n.inputMethod = {
     enable = true;

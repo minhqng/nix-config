@@ -9,7 +9,6 @@ in
   programs = {
     bash = {
       enable = true;
-      historySize = 10000;
       historyFileSize = 20000;
       historyControl = [
         "ignoredups"
@@ -97,10 +96,7 @@ in
       };
     };
 
-    direnv = {
-      enable = true;
-      nix-direnv.enable = true;
-    };
+    direnv.enable = true; # with nix-direnv
 
     fzf = {
       enable = true;

@@ -16,8 +16,8 @@ in
       extraGroups = [
         "wheel" # sudo / polkit administrator
         "networkmanager" # connection management without prompts
-        "video" # backlight and camera device nodes
-        "lp" # printer administration via cups-pk-helper
+        "video" # device nodes of cameras and of the display (/dev/dri/card*)
+        "lp" # SANE devices that are printers too
         "scanner" # SANE devices
       ];
     };

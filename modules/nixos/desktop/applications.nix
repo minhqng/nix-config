@@ -10,8 +10,6 @@
         # Native open/save dialogs through the portal, i.e. Dux Files.
         "widget.use-xdg-desktop-portal.file-picker" = 1;
         "widget.use-xdg-desktop-portal.mime-handler" = 1;
-        # VA-API decoding on Iris Xe (iHD driver).
-        "media.ffmpeg.vaapi.enabled" = true;
       };
     };
 
@@ -55,7 +53,6 @@
       switcheroo # converts pictures, e.g. a phone's HEIC to JPEG
       ffmpeg-headless
       pdfarranger # joins, splits and reorders PDF pages, which Papers does not
-      xdg-utils
       libnotify
       workstation.display-mode
       workstation.import-windows-fonts
@@ -77,12 +74,10 @@
       hunspellDicts.de_DE
 
       # Thumbnails of HEIC, AVIF, JPEG XL and other pictures Dux Files does not decode itself.
+      # It also uses Papers' for documents and Font Viewer's for fonts, all sandboxed with
+      # bubblewrap.
       glycin-thumbnailer
     ];
-
-    # Freedesktop thumbnailers shipped by the apps above (Papers for documents, Font Viewer
-    # for fonts, Glycin for pictures) for Dux Files; it runs them sandboxed with bubblewrap.
-    pathsToLink = [ "/share/thumbnailers" ];
 
     # Launcher entries that only get in the way: a printer page and test tools that nobody opens
     # from there, and settings that Dux owns. The programs stay. First of all, so that the MIME

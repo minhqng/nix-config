@@ -21,7 +21,6 @@ in
 
   services.btrfs.autoScrub = {
     enable = true;
-    interval = "monthly";
     # One scrub covers the whole device (all subvolumes).
     fileSystems = [ "/" ];
   };

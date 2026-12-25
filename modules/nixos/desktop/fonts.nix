@@ -79,9 +79,6 @@ let
   };
 in
 {
-  # Exposed for the typography check in tests/.
-  system.build.fontconfigFallback = fallbackConf;
-
   fonts = {
     # Curated list below instead of NixOS' small default set.
     enableDefaultPackages = false;
@@ -137,7 +134,6 @@ in
     ];
 
     fontconfig = {
-      enable = true;
       inherit defaultFonts;
       # HiDPI panel: grayscale anti-aliasing with light hinting renders cleanest and avoids
       # colour fringes on rotated or scaled surfaces (screencasts, the presentation mirror).

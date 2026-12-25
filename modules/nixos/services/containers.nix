@@ -9,8 +9,6 @@
 # Podman's docker CLI compatibility shim stays off so `docker` always means Docker.
 {
   virtualisation = {
-    containers.enable = true;
-
     podman = {
       enable = true;
       dockerCompat = false;
@@ -18,7 +16,6 @@
       defaultNetwork.settings.dns_enabled = true;
       autoPrune = {
         enable = true;
-        dates = "weekly";
         flags = [ "--all" ];
       };
     };

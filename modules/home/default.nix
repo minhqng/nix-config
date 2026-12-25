@@ -1,8 +1,8 @@
 {
   # Per-user configuration. Ownership rule: Home Manager owns files whose content is fully
   # declarative (symlinks into the store). Files an application rewrites at runtime (Dux
-  # Shell settings, niri fragments written by Dux, Zoom/VS Code settings) are seeded once
-  # by `workstation.seed` and then belong to the user.
+  # Shell, qt5ct/qt6ct, Zoom and VS Code settings) are seeded once by `workstation.seed` and
+  # then belong to the user. The niri fragments that Dux writes are Dux's alone.
   imports = [
     ./seed.nix
 

@@ -26,7 +26,7 @@ let
   # Access to touchpads for the user at the seat, for the gestures niri has no setting for
   # (touchpad-gestures, modules/home/desktop/session.nix, which only reads). Keyboards and
   # mice stay closed, unlike with the `input` group, which security.nix rules out.
-  # ID_INPUT_TOUCHPAD is set by 50-udev-default.rules.
+  # ID_INPUT_TOUCHPAD is set by 60-input-id.rules.
   touchpadUaccessRules = pkgs.writeTextDir "lib/udev/rules.d/70-touchpad-uaccess.rules" ''
     ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"
   '';
@@ -51,12 +51,10 @@ in
     };
   };
 
-  # DDC/CI access for external-monitor brightness (group created by hardware.i2c).
+  # External monitor brightness over DDC/CI (Dux Shell brightness slider, ddcutil).
+  hardware.i2c.enable = true;
   users.users.${config.workstation.user.name}.extraGroups = [ "i2c" ];
 
-  # Removable media, MTP phones, cameras and network shares for Dux Files (udisks2 + gvfs).
-  services = {
-    udisks2.enable = true;
-    gvfs.enable = true;
-  };
+  # Removable media, MTP phones, cameras and network shares for Dux Files (with udisks2).
+  services.gvfs.enable = true;
 }

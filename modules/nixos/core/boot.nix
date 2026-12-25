@@ -134,8 +134,8 @@ in
   boot.initrd.systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "100";
 
   # Dual boot: Windows lives on its own ESP. It is reached through the firmware one-shot
-  # menu (F12) or Dux's power menu "Reboot to <entry>" (EFI BootNext through pkexec, see
-  # desktop/dux.nix; added under Settings → Power & Sleep → Reboot targets), which needs
-  # efibootmgr.
+  # menu (F12) or Dux's power menu "Reboot to Windows Boot Manager" (EFI BootNext through
+  # pkexec, see desktop/dux.nix; the entry is preset in modules/home/desktop/dux.nix), which
+  # needs efibootmgr.
   environment.systemPackages = [ pkgs.efibootmgr ];
 }

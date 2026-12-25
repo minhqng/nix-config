@@ -1,4 +1,4 @@
-_:
+{ lib, ... }:
 
 # System default applications (/etc/xdg/mimeapps.list). Choices made later in Dux Files or
 # an application's "set as default" go to ~/.config/mimeapps.list, which takes precedence;
@@ -15,18 +15,10 @@ let
   fonts = "org.gnome.font-viewer.desktop";
   diskImages = "gnome-disk-image-mounter.desktop"; # GNOME Disks: opens the image as a drive
 
-  forAll =
-    app: types:
-    builtins.listToAttrs (
-      map (type: {
-        name = type;
-        value = app;
-      }) types
-    );
+  forAll = app: types: lib.genAttrs types (_: app);
 in
 {
   xdg.mime = {
-    enable = true;
     defaultApplications =
       forAll browser [
         "x-scheme-handler/http"

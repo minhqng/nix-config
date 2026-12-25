@@ -10,7 +10,6 @@ _:
         init.defaultBranch = "main";
         pull.ff = "only";
         fetch.prune = true;
-        push.default = "simple";
         push.autoSetupRemote = true;
         rerere.enabled = true;
         merge.conflictStyle = "zdiff3";

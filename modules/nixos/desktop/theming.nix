@@ -7,6 +7,9 @@
 # Ownership: these are *system defaults* (dconf system database, qt5ct/qt6ct). Dux Shell
 # writes the user's own choices on top (dconf user database, ~/.config/gtk-*/,
 # ~/.config/qt*ct/), so nothing here fights the Settings GUI.
+let
+  inherit (import ../../theme/mineral-jade.nix) fonts;
+in
 {
   qt = {
     enable = true;
@@ -18,7 +21,6 @@
     adw-gtk3 # libadwaita look for GTK3 apps; Dux toggles adw-gtk3 / adw-gtk3-dark
     adwaita-icon-theme
     gnome-themes-extra
-    hicolor-icon-theme
     glib # gsettings CLI, used by Dux to set GTK preferences
   ];
 
@@ -35,9 +37,9 @@
           accent-color = "teal";
           cursor-theme = "Adwaita";
           cursor-size = lib.gvariant.mkInt32 24;
-          font-name = "Inter 11";
+          font-name = "${fonts.sans} 11";
           document-font-name = "Noto Serif 11";
-          monospace-font-name = "JetBrainsMono Nerd Font Mono 11";
+          monospace-font-name = "${fonts.mono} 11";
           font-antialiasing = "grayscale";
           font-hinting = "slight";
           clock-format = "24h";

@@ -14,7 +14,6 @@ let
         mkdir -p validate
         cp --no-preserve=mode ${./niri.kdl} validate/config.kdl
         substituteInPlace validate/config.kdl \
-          --replace-fail @cast@ '${palette.dark.champagne}' \
           --replace-fail @jade@ '${palette.dark.jade}' \
           --replace-fail @champagne@ '${palette.dark.champagne}'
         HOME=$PWD niri validate --config validate/config.kdl
