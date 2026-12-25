@@ -16,7 +16,29 @@ _:
     "vm.watermark_scale_factor" = 125;
   };
 
-  # Kill the offending app's cgroup under sustained memory pressure instead of letting the
-  # whole session thrash (applications run in their own scopes under user@.service).
-  systemd.oomd.enableUserSlices = true;
+  systemd = {
+    # Kill the offending app's cgroup under sustained memory pressure instead of letting the
+    # whole session thrash (applications run in their own scopes under user@.service).
+    oomd.enableUserSlices = true;
+
+    # Builds run in nix-daemon.service, outside the user slices that oomd watches, and the
+    # kernel prefers the session as its victim: its processes carry an OOM score of 200, a
+    # compiler 0, which is worth 11.7 GB here. So a build gets a ceiling of its own and goes
+    # first. (One that root starts, as with `sudo nixos-rebuild`, does not pass through the
+    # daemon.)
+    services.nix-daemon.serviceConfig = {
+      OOMScoreAdjust = 500;
+      MemoryMax = "70%"; # 27 of 39 GiB; the largest update so far took 24, page cache included
+      MemorySwapMax = "6G"; # of 19 GiB zram; a percentage would count RAM (systemd 262)
+    };
+
+    # A crashed process keeps its memory until its dump is written and compressed: 18 s for an
+    # Android emulator of about 5 GB. Of a larger process only the first 2 GB are kept, usually
+    # without a usable stack; raise both sizes to examine such a crash (the larger one counts).
+    coredump.settings.Coredump = {
+      ProcessSizeMax = "2G";
+      ExternalSizeMax = "2G";
+      MaxUse = "1G"; # without the newest dump
+    };
+  };
 }
