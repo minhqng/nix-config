@@ -30,11 +30,23 @@ _:
     # Intel DPTF: the firmware expects a userspace adaptive policy (the int3400 device offers
     # no passive/active UUIDs, only its data vault). Without one, PL1 stays at the firmware's
     # 20 W in every power profile; an all-core load then settles at about 1.3 GHz with the
-    # package at 56-58 C (measured 2026-12-15). Dell's table in the data vault allows PL1
-    # from 8 to 53 W (TCPU ppcc), with passive tables per mode (balance, cool, performance,
-    # quiet, dc). thermald's adaptive mode (the NixOS module's default) applies those tables;
-    # it reads power-profiles-daemon's active profile over D-Bus as an input ("Power_slider",
-    # DEVELOPER.md) and leaves platform_profile and EPP to it.
+    # package at 56-58 C (measured 2026-12-15). thermald's adaptive mode (the NixOS module's
+    # default) applies Dell's tables from the data vault. They go by the firmware's thermal
+    # mode (OEM variable 0, int3400's odvp0), which power-profiles-daemon sets through
+    # platform_profile, and by the board sensor at the M.2 slot (NGFF):
+    #   Balanced     PL1 53 W, 45 W from 59 C; the processor throttles at 92 C
+    #   Performance  63 W, 50 W from 52 C; throttles at 100 C
+    #   Power Saver  45 W, 40 W from 50 C; 92 C (the same on battery)
+    # On battery, Balanced and Performance get 45 W, and 10 W from 66 C; 92 C.
     thermald.enable = true;
+  };
+
+  # On SIGTERM thermald sleeps twice for a second (main.cpp, thd_engine.cpp), and a shutdown with
+  # it. A clean exit would also put back the power limits that it found (thd_cdev_rapl_restore.cpp)
+  # and the thermal zones' policies; at a shutdown the next boot does that. After `systemctl stop
+  # thermald`, or a switch to a system without it, Dell's limits stay until a reboot.
+  systemd.services.thermald.serviceConfig = {
+    KillSignal = "SIGKILL";
+    SuccessExitStatus = "SIGKILL";
   };
 }
