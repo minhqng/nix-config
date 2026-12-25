@@ -13,7 +13,11 @@ _:
     "vm.swappiness" = 180;
     "vm.page-cluster" = 0;
     "vm.watermark_boost_factor" = 0;
-    "vm.watermark_scale_factor" = 125;
+    # How much the kernel keeps free for sudden needs, in 1/10000 of the memory: 0.5 GB when
+    # memory is full. The usual advice for zram is 125; here that is 1 GB, and it counts as used
+    # from the start (1.8 GB less "available" after login; 0.9 GB with 50). In a VM with full
+    # memory, 1.5 GB more took 3.2 s with 125, 3.3 s with 50 and 3.5 s with the kernel's 10.
+    "vm.watermark_scale_factor" = 50;
   };
 
   systemd = {
