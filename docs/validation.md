@@ -49,10 +49,10 @@ the BIOS, the kernel, Mesa or niri. The commands are under "Power measurements";
 | SSD | 1 % worn, no media errors | 24 December 2026 |
 | Wi-Fi at home (5 GHz, 160 MHz, one access point, -66 to -68 dBm), on battery | 223 Mbit/s down and 206 to 223 up with four connections. A ping takes 1.5 ms to the router and 27 ms to 1.1.1.1 | 1 January 2027 |
 | The same during a scan | 30 to 115 ms to the router, for two to six seconds | as above |
-| Scans while connected, before the change | GeoClue's every five minutes. wpa_supplicant's, with NetworkManager's -70 dBm: none in ten minutes at -66 to -68 dBm, but one every 32 s (15 in eight minutes) at a median of -69. With -80: none in eight minutes at a median of -67 | as above |
-| One upload of 60 MB to a server nearby | 165 to 178 Mbit/s with BBR, 135 to 188 with CUBIC. The median ping to 1.1.1.1 meanwhile is 32 ms with BBR and 37 with CUBIC | as above, seven uploads each |
-| One upload to Frankfurt or Los Angeles (170 to 220 ms away) | Stuck at 6 to 31 Mbit/s in 9 of 60 with CUBIC and in none of 42 with BBR; otherwise both bring 20 MB there in 3 s. With a scan at the start CUBIC stopped speeding up early in 4 of 4, BBR in none | as above |
-| 100 MB to Frankfurt, BBR | 89 Mbit/s with the kernel's largest send buffer (4 MiB), 96 with twice as much | as above, four uploads each |
+| Scans while connected | Before the change GeoClue's every five minutes, and wpa_supplicant's, with NetworkManager's -70 dBm, every 32 s (15 in eight minutes) at a median of -69 dBm, though none in ten minutes at -66 to -68. Since then one in ten minutes, when a program first asked for the position, at the same median of -69 dBm | as above |
+| One upload of 60 MB to a server nearby | BBR: 136 to 180 Mbit/s, median 173. CUBIC: 135 to 192, median 185. The median ping to 1.1.1.1 meanwhile is 33 ms with BBR and 39 with CUBIC | as above, twelve uploads each |
+| One upload to Frankfurt or Los Angeles (170 to 240 ms away) | Stuck at 5 to 31 Mbit/s in 10 of 66 with CUBIC and in none of 48 with BBR; otherwise both bring 20 MB there in 3 s. With a scan at the start CUBIC stopped speeding up early in 4 of 4, BBR in none | as above |
+| 100 MB to Frankfurt, BBR | With the kernel's largest send buffer (4 MiB) 89 Mbit/s in the afternoon and 75 in the evening, half of the time waiting for room in it; with 8 MiB 96 in the afternoon, with this configuration's 16 MiB 80 in the evening, without waiting | as above, three or four uploads each |
 | Two VMs with the same kernel, 200 ms and 250 Mbit/s apart (netem), 9 s | The kernel's settings 93 Mbit/s, and 10 when the delay is 60 ms longer for half a second at the start, as during a scan; this configuration 114 and 124 | as above |
 | VMs with simulated radios (mac80211_hwsim) | At -75 dBm nixpkgs' NetworkManager has a scan started at once and this one does not; at -85 dBm both do | as above |
 
@@ -171,7 +171,7 @@ For the other items there is no record here.
 - A mail address clicked in a page or a PDF opens a new message to it in Gmail
 - LocalSend finds the phone in the same network, and a file arrives in both directions
 - On Wi-Fi, with the Wi-Fi panel closed, `iw event -T` shows no `scan started` for ten minutes (GeoClue scans once an hour), also where `iw dev wlp0s20f3 link` says -75 dBm; `ss -tin` says `bbr` for the connections
-- In another place the shell's weather is that place's within minutes of joining a network there
+- In another place the shell's weather is that place's within minutes of joining a network there (not after a rebuild that restarted GeoClue: the shell connects to it once, when it starts)
 
 **Apps and data**
 - `import-windows-fonts --from-windows` imports; ONLYOFFICE lists the Windows fonts

@@ -32,10 +32,10 @@
   # How this machine sends (for a download the other side decides).
   boot.kernel.sysctl = {
     # While a connection speeds up, CUBIC, the kernel's default, takes a longer delay for a full
-    # line and then hardly grows any more (HyStart). On Wi-Fi one scan is enough for that: 9 of 60
-    # uploads to Frankfurt and Los Angeles stuck at 6 to 31 Mbit/s, and none of 42 with BBR, which
-    # is as fast as CUBIC otherwise. The kernel loads the module by itself, and since Linux 4.13
-    # BBR needs no `fq` queue.
+    # line and then hardly grows any more (HyStart). On Wi-Fi one scan is enough for that: 10 of 66
+    # uploads to Frankfurt and Los Angeles stuck at 5 to 31 Mbit/s, and none of 48 with BBR. The
+    # price is a few percent to a server nearby, where 60 MB went at 173 instead of 185 Mbit/s. The
+    # kernel loads the module by itself, and since Linux 4.13 BBR needs no `fq` queue.
     "net.ipv4.tcp_congestion_control" = "bbr";
     # The smallest, the first and the largest send buffer of a connection; only the last differs
     # from the kernel's (4 MiB), with which 100 MB to Frankfurt, 200 ms away, waited for room half

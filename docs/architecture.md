@@ -179,13 +179,14 @@ keys stay as the user or the application left them.
   scanned while the laptop was connected: GeoClue every five minutes, for the shell's weather, and
   wpa_supplicant every 30 seconds while the signal was below the -70 dBm that NetworkManager gives
   it. Neither has a setting, so each gets one other number when it is built (`dux.nix`,
-  `networking.nix`). Tying the saved network to its access point would end the second kind too, but
-  the laptop could then not join after a change of router. What this machine sends goes by BBR
+  `networking.nix`). Tying the saved network to its access point would end the second kind too,
+  but the laptop could then not join after a change of router. What this machine sends goes by BBR
   instead of CUBIC, whose start-up one scan can end for good, and with a larger send buffer for
-  distant servers. Left alone, because the alternatives were no better: the DNS servers that the
-  network hands out (5 to 6 ms for a name; 1.1.1.1 took 30, 8.8.8.8 48 and 9.9.9.9 61) and Wi-Fi
-  power saving (a reply after 27.8 ms, and after 27.0 with the radio kept awake). How fast the
-  link itself is depends on the signal, not on a setting.
+  distant servers; to a server nearby BBR is a few percent slower. Left alone, because the
+  alternatives were no better: the DNS servers that the network hands out (5 to 6 ms for a name;
+  1.1.1.1 took 30, 8.8.8.8 48 and 9.9.9.9 61) and Wi-Fi power saving (a reply after 27.8 ms, and
+  after 27.0 with the radio kept awake). How fast the link itself is depends on the signal, not on
+  a setting.
 - **Top speakers through a quirk alias.** The kernel's fixup for this board's top speakers lists the
   sibling models, not this one. `hosts/inspiron-7620/speakers.nix` names a sibling to the driver
   instead of patching the kernel, stops doing so once the kernel lists this model, and fails the
