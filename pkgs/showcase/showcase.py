@@ -68,7 +68,9 @@ ULTRAWIDE = (3440, 1399), {
 def niri(request):
     """One request on niri's IPC socket, one JSON line each way."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.settimeout(5)
+        # niri answers between two frames. Drawing in software it once took nine seconds to close six
+        # windows, and a closing that gives up does not go back to the workspace it came from.
+        connection.settimeout(30)
         connection.connect(os.environ["NIRI_SOCKET"])
         with connection.makefile("rw", encoding="utf-8") as stream:
             stream.write(json.dumps(request) + "\n")
