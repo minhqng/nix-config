@@ -85,17 +85,18 @@ the update workflow, on `update/flake-lock`:
 
 - **Binary cache:** cache.nixos.org, the official cache (CI and laptop alike), serves most of the
   system. CI and the laptop build the rest themselves: Lotus with its tests, Ghostty with its patch,
-  the unfree vendor packages (VS Code, Zoom, Claude Code), glibc locales, the generated configuration
-  and, until nixos-unstable ships Dux 2.2, the Dux suite copied into `pkgs/dux`. On CI the system took
-  4 to 6 minutes before the Dux suite came in and takes 14 to 20 with it (without Ghostty, which adds
-  four minutes on the laptop). On an input update that time counts twice, because the package diff
-  builds the old system as well. A private cache for them was tested and left out
-  (2026-12-13). magic-nix-cache was throttled by GitHub's cache API within seconds by the
-  closure's lookups. A whole-store snapshot (cache-nix-action) is larger than the 10 GB
-  cache quota. A `file://` cache of just those paths is refused by Nix, which requires
-  every path they reference to be in the cache as well. A pushed cache (Cachix, Attic)
-  would also serve the laptop, but needs a service, a signing key and a filter keeping the
-  unfree packages private; not worth it while the longest part, the Dux suite, goes away by itself.
+  NetworkManager and GeoClue with one number changed in each, the unfree vendor packages (VS Code,
+  Zoom, Claude Code), glibc locales, the generated configuration and, until nixos-unstable ships Dux
+  2.2, the Dux suite copied into `pkgs/dux`. On CI the system took 4 to 6 minutes before the Dux
+  suite came in and takes 14 to 20 with it (without Ghostty, which adds four minutes on the laptop,
+  and without NetworkManager and GeoClue, which add two). On an input update that time counts twice,
+  because the package diff builds the old system as well. A private cache for them was tested and
+  left out (2026-12-13). magic-nix-cache was throttled by GitHub's cache API within seconds by the
+  closure's lookups. A whole-store snapshot (cache-nix-action) is larger than the 10 GB cache quota.
+  A `file://` cache of just those paths is refused by Nix, which requires every path they reference
+  to be in the cache as well. A pushed cache (Cachix, Attic) would also serve the laptop, but needs
+  a service, a signing key and a filter keeping the unfree packages private; not worth it while the
+  longest part, the Dux suite, goes away by itself.
 - Changes to Markdown files or `LICENSE` alone don't run CI, although the `lint` check reads the key
   tables in `docs/`: run `nix build .#checks.x86_64-linux.lint` before you push them. Neither do pull
   requests that change nothing but `flake.lock`; that filter keeps the update workflow's pull
