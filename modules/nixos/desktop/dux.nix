@@ -98,7 +98,21 @@ in
     # Accessibility bus (screen readers, Chromium/Electron accessibility trees).
     gnome.at-spi2-core.enable = true;
     # Location for weather and automatic night light; demo agent grants per-app access.
-    geoclue2.enable = true;
+    geoclue2 = {
+      enable = true;
+      # As long as the shell runs, GeoClue scans the Wi-Fi channels for it every five minutes, and
+      # each time everything on the air is late by 30 to 110 ms for three to six seconds. Once an
+      # hour is enough for the weather: it also takes note of every other scan, such as the one
+      # with which NetworkManager finds the network in a new place. (A program that asks for the
+      # street still gets a scan every ten seconds.) There is no setting for this; when the source
+      # no longer has the old value, the build fails here.
+      package = pkgs.geoclue2.overrideAttrs (old: {
+        postPatch = old.postPatch + ''
+          substituteInPlace src/gclue-wifi.c \
+            --replace-fail 'WIFI_SCAN_TIMEOUT_LOW_ACCURACY  300' 'WIFI_SCAN_TIMEOUT_LOW_ACCURACY  3600'
+        '';
+      });
+    };
   };
 
   environment.systemPackages = [
