@@ -6,6 +6,18 @@
 {
   networking.networkmanager = {
     enable = true;
+    # A scan delays everything on the air by 30 to 110 ms for some seconds. Below -70 dBm
+    # NetworkManager has wpa_supplicant scan every 30 seconds for a better access point of the same
+    # network, also where it knows of only one, as at home. At -68 dBm the link still carries
+    # 220 Mbit/s, so the search now starts at -80. Networks with several known access points and
+    # 802.1X ones keep their own rule (-65). NetworkManager has no setting for this; when its
+    # source no longer has the old value, the build fails here.
+    package = pkgs.networkmanager.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace src/core/supplicant/nm-supplicant-config.c \
+          --replace-fail '"simple:30:-70:86400"' '"simple:30:-80:86400"'
+      '';
+    });
     # Dux imports .ovpn (OpenVPN) and .conf (WireGuard, native in NM) profiles.
     plugins = with pkgs; [
       networkmanager-openvpn
