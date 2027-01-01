@@ -475,6 +475,9 @@ pkgs.testers.runNixOSTest {
         wait_as_user("! pgrep -x 'rmatrix|cbonsai'", timeout=10)
         assert as_user(focused) == before
 
+    with subtest("the kernel finds the module for the congestion control that is set"):
+        assert machine.succeed("sysctl -n net.ipv4.tcp_congestion_control").strip() == "bbr"
+
     with subtest("no failed units"):
         print(machine.succeed("systemctl --failed --no-legend"))
         print(as_user("systemctl --user --failed --no-legend"))
